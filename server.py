@@ -4,12 +4,16 @@ import json
 import time
 from pathlib import Path
 
+import socket
+import concurrent.futures
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.middleware.sessions import SessionMiddleware
 from pydantic import BaseModel
 
 # ==================== 路径配置 ====================
+
+CONFIG_FILE = Path.cwd() / '.wrnrc'
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = Path(sys._MEIPASS)
@@ -51,6 +55,21 @@ class Connection(BaseModel):
 
 # ==================== 数据持久化 ====================
 
+def load_config() -> dict:
+    if CONFIG_FILE.exists():
+        try:
+            return json.loads(CONFIG_FILE.read_text(encoding='utf-8'))
+        except:
+            pass
+    return {}
+
+def save_config(data: dict):
+    CONFIG_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+
+def clear_config():
+    if CONFIG_FILE.exists():
+        CONFIG_FILE.unlink()
+
 def load_connections() -> list:
     if CONNS_FILE.exists():
         try:
@@ -68,6 +87,31 @@ app = FastAPI(title='WRN', docs_url=None, redoc_url=None)
 app.add_middleware(SessionMiddleware, secret_key='wrn-secret-key-2026')
 
 # ==================== Auth API ====================
+
+class ConfigSave(BaseModel):
+    username: str
+    password: str
+
+@app.post('/api/config/save')
+def api_config_save(body: ConfigSave):
+    save_config({
+        'username': body.username.strip(),
+        'password': body.password,
+        'loginTime': time.strftime('%Y-%m-%d %H:%M:%S')
+    })
+    return {'success': True}
+
+@app.get('/api/config/load')
+def api_config_load():
+    cfg = load_config()
+    if not cfg.get('username') or not cfg.get('password'):
+        return {'success': False, 'data': None}
+    return {'success': True, 'data': cfg}
+
+@app.delete('/api/config/clear')
+def api_config_clear():
+    clear_config()
+    return {'success': True}
 
 @app.post('/api/login')
 def api_login(request: Request, body: LoginReq):
@@ -97,6 +141,26 @@ def api_logout(request: Request):
     return {'success': True}
 
 # ==================== Connections API ====================
+
+def _ping(host: str, port: int) -> bool:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(1.5)
+        r = s.connect_ex((host, port))
+        s.close()
+        return r == 0
+    except:
+        return False
+
+@app.get('/api/connections/ping-all')
+def api_ping_all():
+    conns = load_connections()
+    results = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+        fut = {pool.submit(_ping, c['host'], c['port']): c['id'] for c in conns}
+        for f in concurrent.futures.as_completed(fut):
+            results[fut[f]] = 'online' if f.result() else 'offline'
+    return results
 
 @app.get('/api/connections')
 def get_connections():

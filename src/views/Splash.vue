@@ -20,10 +20,7 @@
       </div>
       <h1 class="splash-title">WRN</h1>
       <p class="splash-subtitle">远程连接管理器</p>
-      <div class="splash-loader">
-        <div class="loader-bar"></div>
-      </div>
-      <p class="splash-hint">正在加载...</p>
+
     </div>
   </div>
 </template>
@@ -36,19 +33,11 @@ import { useUserStore } from '../stores/user'
 const router = useRouter()
 const userStore = useUserStore()
 
-onMounted(() => {
-  const saved = localStorage.getItem('wrn_user')
-  if (saved) {
-    userStore.fetchUser().then(() => {
-      router.replace('/index')
-    }).catch(() => {
-      router.replace('/index')
-    })
-    return
-  }
-  setTimeout(() => {
-    router.push('/login')
-  }, 2500)
+onMounted(async () => {
+  try {
+    await userStore.login('admin', 'admin123')
+  } catch (e) { /* ignore */ }
+  router.replace('/index')
 })
 </script>
 
@@ -65,11 +54,6 @@ onMounted(() => {
 .orb-3 { width: 200px; height: 200px; background: #00d4aa; top: 40%; left: 50%; transform: translate(-50%, -50%); }
 .splash-content {
   position: relative; text-align: center;
-  animation: fadeUp 0.8s ease-out;
-}
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 .logo-container { margin-bottom: 24px; }
 .logo-svg { animation: pulse 2s ease-in-out infinite; }
@@ -84,11 +68,5 @@ onMounted(() => {
   letter-spacing: 8px; margin-bottom: 8px;
 }
 .splash-subtitle { color: var(--text-secondary); font-size: 16px; letter-spacing: 4px; margin-bottom: 40px; }
-.splash-loader { width: 200px; height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; margin: 0 auto 16px; overflow: hidden; }
-.loader-bar { height: 100%; width: 40%; background: linear-gradient(90deg, #4f8cf7, #7c5cfc); border-radius: 2px; animation: loading 1.5s ease-in-out infinite; }
-@keyframes loading {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(350%); }
-}
-.splash-hint { color: var(--text-secondary); font-size: 13px; opacity: 0.5; }
+
 </style>

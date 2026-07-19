@@ -73,10 +73,18 @@ async function handleLogin() {
   errorMsg.value = ''
   loading.value = true
   const result = await userStore.login(username.value, password.value)
-  loading.value = false
   if (result.success) {
+    try {
+      await fetch('/api/config/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username.value, password: password.value })
+      })
+    } catch (e) { /* 缓存非关键 */ }
+    loading.value = false
     router.push('/index')
   } else {
+    loading.value = false
     errorMsg.value = result.message
   }
 }
