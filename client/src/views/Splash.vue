@@ -28,16 +28,15 @@
 <script setup>
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useUserStore } from '../stores/user'
+
 
 const router = useRouter()
-const userStore = useUserStore()
 
-onMounted(async () => {
-  try {
-    await userStore.login('admin', 'admin123')
-  } catch (e) { /* ignore */ }
-  router.replace('/index')
+
+onMounted(() => {
+  setTimeout(() => {
+    router.replace('/login')
+  }, 1500)
 })
 </script>
 

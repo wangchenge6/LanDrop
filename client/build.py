@@ -11,8 +11,12 @@ import argparse
 
 APP_NAME = 'WRN'
 ENTRY_POINT = 'main.py'
-DIST_SRC = 'dist'
-OUTPUT_DIR = 'output'
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+# dist/ 优先 client/dist/，否则回退到 ../dist/（根目录旧产物）
+_DIST_CLIENT = os.path.join(_SCRIPT_DIR, 'dist')
+_DIST_ROOT = os.path.join(_SCRIPT_DIR, '..', 'dist')
+DIST_SRC = _DIST_CLIENT if os.path.isdir(_DIST_CLIENT) else _DIST_ROOT
+OUTPUT_DIR = os.path.join(_SCRIPT_DIR, '..', 'output')
 
 
 def build(onefile=False):
@@ -24,16 +28,17 @@ def build(onefile=False):
         print('[!] 未找到 dist/ 目录，请先运行 npm run build')
         sys.exit(1)
 
-    # 清理旧的构建产物
+    # 清理旧的打包文件
     for d in ['build', OUTPUT_DIR]:
         p = os.path.join(base_dir, d)
         if os.path.isdir(p):
             shutil.rmtree(p)
+            print(f'  已清理: {d}/')
 
     # 构建参数
     sep = ';' if sys.platform == 'win32' else ':'
     cmd = [
-        'pyinstaller',
+        sys.executable, '-m', 'PyInstaller',
         '--noconfirm',
         '--windowed',
         '--exclude-module=PyQt5',
@@ -45,7 +50,8 @@ def build(onefile=False):
         '--exclude-module=pandas',
         '--exclude-module=PIL',
         '--name', APP_NAME,
-        f'--add-data={DIST_SRC}{sep}{DIST_SRC}',
+        f'--add-data={DIST_SRC}{sep}dist',
+        f'--add-data=p2p{sep}p2p',
         '--hidden-import=uvicorn',
         '--hidden-import=uvicorn.logging',
         '--hidden-import=uvicorn.loops.auto',
@@ -55,11 +61,20 @@ def build(onefile=False):
         '--hidden-import=starlette',
         '--hidden-import=starlette.middleware.sessions',
         '--hidden-import=pydantic',
+        '--hidden-import=pyautogui',
+        '--hidden-import=p2p',
+        '--hidden-import=p2p.config',
+        '--hidden-import=p2p.protocol',
+        '--hidden-import=p2p.stun',
+        '--hidden-import=p2p.server',
+        '--hidden-import=p2p.peer',
+        '--hidden-import=p2p.manager',
         '--collect-all=webview',
         '--collect-all=uvicorn',
         '--collect-all=fastapi',
         '--collect-all=starlette',
         '--collect-all=pydantic',
+        '--collect-all=pyautogui',
         f'--distpath={OUTPUT_DIR}',
         '--workpath=build',
     ]
