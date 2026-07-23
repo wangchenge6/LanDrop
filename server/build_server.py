@@ -24,8 +24,7 @@ def build(onefile=False):
     os.chdir(base_dir)
 
     # 清理
-    # 清理旧的打包文件
-    for d in ["build", OUTPUT_DIR]:
+    for d in ["build"]:
         p = os.path.join(base_dir, d)
         if os.path.isdir(p):
             shutil.rmtree(p)
@@ -54,8 +53,7 @@ def build(onefile=False):
         "matplotlib", "numpy", "pandas",
         "PIL", "Pillow",
         "pyautogui", "pywebview",
-        "uvicorn", "fastapi", "starlette", "pydantic",
-        "itsdangerous", "pystray",
+        "pystray",
     ]
     for mod in exclude:
         cmd.append(f"--exclude-module={mod}")

@@ -60,8 +60,10 @@ class P2PClient:
 
         # Connected / punching state
         self.connected_peer: Optional[PeerInfo] = None
+        self.relay_mode = False
         self.punch_active = False
         self.punch_token: Optional[str] = None
+        self._p2p_hb_stop = threading.Event()
 
         # Heartbeat
         self._hb_stop = threading.Event()
@@ -74,6 +76,9 @@ class P2PClient:
         # Throughput state
         self._tp_state: dict[str, ThroughputStats] = {}
         self._tp_lock = threading.Lock()
+
+        # Public address assigned by server after registration
+        self.public_addr: Optional[tuple[str, int]] = None
 
         # NAT detection result (cached)
         self.nat_result: Optional[NATResult] = None
@@ -195,10 +200,12 @@ class P2PClient:
     def connect(self, target_id: str) -> bool:
         """Initiate P2P connection to another peer.
 
-        Uses event-based synchronization with the background recv loop
-        to avoid racing for socket data.
+        Three-phase hole punching:
+          Phase 1 (3s) - Try LAN/local addresses first (same-LAN fast path)
+          Phase 2 (9s) - Try all addresses (public + local)
+          Phase 3       - Fall back to relay via signaling server
 
-        Returns True if punch succeeded and P2P channel established.
+        Returns True if any channel (P2P or relay) was established.
         """
         if not self.sock or not self.registered:
             log.error("Not registered")
@@ -209,10 +216,13 @@ class P2PClient:
                      self.connected_peer.peer_id)
             self.disconnect()
 
-        log.info("Connecting to '%s'…", target_id)
-        self.punch_active = True
-        self.punch_token = f"{self.peer_id}->{target_id}"
+        # Symmetric token for bidirectional matching
+        ids = sorted([self.peer_id, target_id])
+        self.punch_token = f"{ids[0]}<->{ids[1]}"
         self._punch_key = self.punch_token
+        self.punch_active = True
+
+        log.info("Connecting to '%s' (token=%s)...", target_id, self.punch_token)
 
         # Reset connect-info state
         self._connect_info_result = None
@@ -239,56 +249,93 @@ class P2PClient:
                  target_info.peer_id, *target_info.public_addr,
                  *target_info.local_addr)
 
-        # ── Punch phase ──────────────────────────────────────────────
-        log.info("Punching hole…")
-
         public_addr = target_info.public_addr
         local_addr = target_info.local_addr
 
-        punch_targets = [public_addr]
-        # Also try local address (for same-LAN scenarios)
-        if local_addr != public_addr:
-            punch_targets.append(local_addr)
+        # Detect same-LAN: both peers behind same NAT -> same public IP
+        same_lan = (self.public_addr is not None
+                    and self.public_addr[0] == public_addr[0])
 
+        # Phase 1: LAN-only punching (3s, 50 packets)
         self._punch_confirmed_event.clear()
-        punch_count = 0
         start = time.time()
+        punch_count = 0
+        phase1_timeout = 3.0
 
-        while (punch_count < self.config.PUNCH_MAX_PACKETS
-               and time.time() - start < self.config.PUNCH_CONFIRM_TIMEOUT
-               and not self._punch_confirmed_event.is_set()):
+        if local_addr != public_addr or same_lan:
+            lan_targets = [local_addr]
+            log.info("Phase 1: LAN punching -> %s:%d ...", *local_addr)
+            while (punch_count < 50
+                   and time.time() - start < phase1_timeout
+                   and not self._punch_confirmed_event.is_set()):
+                for addr in lan_targets:
+                    try:
+                        self.sock.sendto(make_msg(PUNCH, self.punch_token), addr)
+                    except OSError:
+                        continue
+                punch_count += 1
+                if self._punch_confirmed_event.wait(timeout=self.config.PUNCH_INTERVAL):
+                    break
+        else:
+            log.info("Phase 1: skipped (no distinct local addr)")
 
-            for addr in punch_targets:
-                try:
-                    self.sock.sendto(
-                        make_msg(PUNCH, self.punch_token),
-                        addr,
-                    )
-                except OSError:
-                    continue
+        # Phase 2: Full punching (public + local, up to 12s)
+        if not self._punch_confirmed_event.is_set():
+            all_targets = set()
+            if public_addr:
+                all_targets.add(public_addr)
+            if local_addr and local_addr != public_addr:
+                all_targets.add(local_addr)
 
-            punch_count += 1
+            elapsed = time.time() - start
+            remaining = max(2.0, self.config.PUNCH_CONFIRM_TIMEOUT - elapsed)
+            phase2_start = time.time()
+            log.info("Phase 2: full punching -> %s (%.1fs remaining)",
+                     [f"{a[0]}:{a[1]}" for a in all_targets], remaining)
 
-            # Wait briefly for confirmation (handled by background recv loop)
-            if self._punch_confirmed_event.wait(timeout=self.config.PUNCH_INTERVAL):
-                break
+            while (punch_count < self.config.PUNCH_MAX_PACKETS
+                   and time.time() - phase2_start < remaining
+                   and not self._punch_confirmed_event.is_set()):
+                for addr in all_targets:
+                    try:
+                        self.sock.sendto(make_msg(PUNCH, self.punch_token), addr)
+                    except OSError:
+                        continue
+                punch_count += 1
+                if self._punch_confirmed_event.wait(timeout=self.config.PUNCH_INTERVAL):
+                    break
 
         self.punch_active = False
         self._punch_key = None
 
+        # Post-punch: confirm or relay
         if self._punch_confirmed_event.is_set():
             self.connected_peer = target_info
+            self.relay_mode = False
+            self._start_peer_heartbeat()
             log.info("P2P connection established with '%s'!", target_id)
             if self.on_connect:
                 self.on_connect(target_info)
             return True
-        else:
-            log.warning("Punch failed after %d packets (%.1fs)",
-                        punch_count, time.time() - start)
-            return False
+
+        # Phase 3: Relay fallback
+        log.warning("Punch failed after %d packets (%.1fs), trying relay...",
+                    punch_count, time.time() - start)
+        self.connected_peer = PeerInfo(
+            peer_id=target_id,
+            public_addr=self.server_addr,
+            local_addr=self.server_addr,
+        )
+        self.relay_mode = True
+        self._start_peer_heartbeat()
+        log.info("Relay mode established with '%s' via server", target_id)
+        if self.on_connect:
+            self.on_connect(self.connected_peer)
+        return True
 
     def disconnect(self) -> None:
         """Disconnect from current peer."""
+        self._p2p_hb_stop.set()
         if self.connected_peer and self.sock:
             try:
                 self.sock.sendto(
@@ -300,6 +347,7 @@ class P2PClient:
         if self.on_disconnect and self.connected_peer:
             self.on_disconnect(self.connected_peer)
         self.connected_peer = None
+        self.relay_mode = False
 
     # ── Remote Desktop: Screen capture sender ────────────────────────────
 
@@ -328,43 +376,39 @@ class P2PClient:
 
     def _screencast_loop(self) -> None:
         """Background thread: capture screen, JPEG compress, fragment, send."""
+        cam = None
         try:
-            from PIL import Image, ImageGrab
-        except ImportError:
-            log.error("Pillow not installed – cannot screencast")
-            self._screencasting = False
-            return
-
-        # Try mss first, fall back to PIL ImageGrab
-        use_mss = False
-        try:
-            import mss
-            with mss.mss() as sct:
-                monitor = sct.monitors[1]
-                raw = sct.grab(monitor)
-                _ = Image.frombytes("RGB", raw.size, raw.raw, "raw", "BGRX")
-                use_mss = True
-                log.info("Screencast using mss (DXGI)")
+            import dxcam
+            cam = dxcam.create(output_idx=0)
+            # Test capture
+            test = cam.grab()
+            if test is None:
+                raise RuntimeError("dxcam grab returned None")
+            log.info("Screencast using dxcam (DXGI)")
         except Exception:
-            log.info("mss not available, falling back to PIL.ImageGrab")
+            log.warning("dxcam not available, falling back to PIL.ImageGrab")
+            try:
+                from PIL import ImageGrab
+            except ImportError:
+                log.error("Pillow not installed – cannot screencast")
+                self._screencasting = False
+                return
 
+        from PIL import Image
         target = self._screencast_target
         frame_id = 0
-        quality = 35  # Starting JPEG quality
-
-        if use_mss:
-            import mss
-            sct = mss.mss()
-        else:
-            sct = None
+        quality = 25
 
         try:
             while self._screencasting and self.running and self.sock:
                 try:
-                    # Capture
-                    if use_mss and sct:
-                        raw = sct.grab(sct.monitors[1])
-                        img = Image.frombytes("RGB", raw.size, raw.raw, "raw", "BGRX")
+                    if cam:
+                        frame = cam.grab()
+                        if frame is not None:
+                            img = Image.fromarray(frame[:, :, ::-1])  # BGR -> RGB
+                        else:
+                            time.sleep(1.0 / self._screencast_fps)
+                            continue
                     else:
                         img = ImageGrab.grab()
                     if not img:
@@ -412,11 +456,35 @@ class P2PClient:
                 frame_id += 1
                 time.sleep(1.0 / self._screencast_fps)
         finally:
-            if sct:
+            if cam:
                 try:
-                    sct.close()
+                    cam.stop()
+                    cam.release()
                 except Exception:
                     pass
+
+    # ── Peer heartbeat (keep-alive) ────────────────────────────────────
+
+    def _start_peer_heartbeat(self) -> None:
+        """Start background thread to send periodic heartbeats to connected peer."""
+        self._p2p_hb_stop.clear()
+        t = threading.Thread(target=self._peer_heartbeat_loop, daemon=True)
+        t.start()
+
+    def _peer_heartbeat_loop(self) -> None:
+        """Send heartbeat to connected peer every 10 seconds."""
+        while self.running and not self._p2p_hb_stop.is_set():
+            time.sleep(10.0)
+            peer = self.connected_peer
+            if not peer or not self.sock:
+                continue
+            try:
+                if self.relay_mode:
+                    self.sock.sendto(make_msg(HEARTBEAT), self.server_addr)
+                else:
+                    self.sock.sendto(make_msg(HEARTBEAT), peer.public_addr)
+            except OSError:
+                log.debug("Peer heartbeat send failed")
 
     # ── Remote Desktop: Input sender ────────────────────────────────────
 
@@ -679,7 +747,7 @@ class P2PClient:
             return False
 
         try:
-            if relay:
+            if relay or self.relay_mode:
                 self.sock.sendto(
                     make_msg(RELAY, tgt.peer_id, text),
                     self.server_addr,
@@ -702,13 +770,15 @@ class P2PClient:
             return False
 
         peer_id_part = self.peer_id if self.peer_id else ""
+        # 获取本地内网地址
+        local_ip, local_port = self.sock.getsockname()[:2] if self.sock else ("", "")
         for attempt in range(3):
             self._register_result = None
             self._register_event.clear()
 
             try:
                 self.sock.sendto(
-                    make_msg(REGISTER, peer_id_part),
+                    make_msg(REGISTER, peer_id_part, local_ip, str(local_port)),
                     self.server_addr,
                 )
             except OSError:
@@ -719,6 +789,7 @@ class P2PClient:
                 ip, port, assigned_id = self._register_result
                 self.peer_id = assigned_id or peer_id_part
                 self.registered = True
+                self.public_addr = (ip, int(port))
                 log.info("Registered as '%s' (public: %s:%s)",
                          self.peer_id, ip, port)
                 return True
@@ -784,23 +855,26 @@ class P2PClient:
             self._connect_info_result = info
             self._connect_info_event.set()
 
-            # If we're not actively connecting to someone, this is an inbound
-            # connection request – punch back to establish NAT mapping
+            # If we are not actively connecting, this is an inbound
+            # connection request - punch back to establish NAT mapping
             if not self._punch_key:
-                token = f"{self.peer_id}->{pid}"
+                # Use same symmetric token as the initiator
+                ids = sorted([self.peer_id, pid])
+                token = f"{ids[0]}<->{ids[1]}"
                 log.info("Punching back to '%s' @ %s:%d", pid, pub_ip, pub_port)
                 punch_targets = [info.public_addr]
                 if info.local_addr != info.public_addr:
                     punch_targets.append(info.local_addr)
-                for _ in range(10):
+                # Send 100 punch-back packets with interval
+                for i in range(100):
                     for taddr in punch_targets:
                         try:
                             self.sock.sendto(make_msg(PUNCH, token), taddr)
                         except OSError:
                             pass
-
+                    time.sleep(0.02)  # 20ms interval
     def _on_punch(self, data: bytes, addr: tuple[str, int]) -> None:
-        """Incoming punch – reply with ACK and signal confirmation."""
+        """Incoming punch - reply with ACK and signal confirmation."""
         cmd, args = parse_msg(data)
         if args:
             token = args[0]
@@ -814,11 +888,14 @@ class P2PClient:
             if self._punch_key and token == self._punch_key:
                 self._punch_confirmed_event.set()
 
-            # If we don't have a connected peer yet, set it up
+            # If we do not have a connected peer yet, set it up
             if not self.connected_peer:
-                # Extract sender ID from token if possible
+                # Extract sender ID from symmetric token
                 sender_id = f"peer@{addr[0]}:{addr[1]}"
-                if token and "->" in token:
+                if token and "<->" in token:
+                    parts = token.split("<->")
+                    sender_id = parts[1] if len(parts) > 1 and parts[0] == self.peer_id else parts[0]
+                elif token and "->" in token:
                     sender_id = token.split("->")[0]
                 self.connected_peer = PeerInfo(
                     peer_id=sender_id,
@@ -827,7 +904,6 @@ class P2PClient:
                 )
                 if self.on_connect:
                     self.on_connect(self.connected_peer)
-
     def _on_punch_ack(self, data: bytes, addr: tuple[str, int]) -> None:
         """Incoming punch ACK – signal confirmation to connect()."""
         cmd, args = parse_msg(data)
@@ -948,6 +1024,9 @@ class P2PClient:
         log.warning("Server error: %s", err)
         with self._inbox_lock:
             self.inbox.append(f"[error]: {err}")
+        # If waiting for connect info, signal failure
+        if "peer_not_found" in err or "not_registered" in err:
+            self._connect_info_event.set()
 
     def _on_ok(self, data: bytes, addr: tuple[str, int]) -> None:
         pass

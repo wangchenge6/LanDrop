@@ -1,90 +1,97 @@
-# Central Server - WRN 中央认证与设备管理服务器
-# 双击运行，HTTP 端口 8110，P2P 信令 UDP 端口 8110
-# 账号文件: users.txt (格式: 用户名:密码 每行)
-# 设备文件: devices.txt (JSON 格式)
-# pylint: disable=unused-import
+"""WRN Central Server — FastAPI implementation
+HTTP API port 8110, P2P signaling UDP port 8110
+"""
 
-import json
-import os
-import sys
-import time
-import threading
+import json, os, sys, time, threading, logging
+from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+import uvicorn
 
 HOST = "0.0.0.0"
 HTTP_PORT = 8110
 P2P_UDP_PORT = 8110
 
-# 打包后 exe 同级目录；开发时脚本目录
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).parent
 else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-USERS_FILE = os.path.join(BASE_DIR, "users.txt")
-DEVICES_FILE = os.path.join(BASE_DIR, "devices.txt")
+    BASE_DIR = Path(__file__).parent
+USERS_FILE = BASE_DIR / "users.txt"
+DEVICES_FILE = BASE_DIR / "devices.txt"
 
+log = logging.getLogger("central_server")
+
+# ── Pydantic 模型 ──────────────────────────────────
+
+class LoginReq(BaseModel):
+    username: str
+    password: str
+    device_name: str = ""
+    device_ip: str = ""
+
+class RegisterReq(BaseModel):
+    username: str
+    password: str
+
+class DeviceHeartbeatReq(BaseModel):
+    username: str
+    device_name: str = ""
+    device_ip: str = ""
 
 # ── 数据层 ──────────────────────────────────────────
 
 def init_files():
-    """初始化 txt 文件（主程序同级目录）"""
-    if not os.path.exists(USERS_FILE):
-        with open(USERS_FILE, "w", encoding="utf-8") as f:
-            f.write("# 格式: 用户名:密码 每行一个用户\n")
-            f.write("admin:admin123\n")
-            f.write("test:test123\n")
-            f.write("user:pass123\n")
-        print(f"[*] 已创建 {USERS_FILE}")
-    if not os.path.exists(DEVICES_FILE):
-        with open(DEVICES_FILE, "w", encoding="utf-8") as f:
-            f.write("[]")
-        print(f"[*] 已创建 {DEVICES_FILE}")
-
+    if not USERS_FILE.exists():
+        USERS_FILE.write_text(
+            "# \u683c\u5f0f: \u7528\u6237\u540d:\u5bc6\u7801 \u6bcf\u884c\u4e00\u4e2a\u7528\u6237\n"
+            "111:111\n222:222\n",
+            encoding="utf-8"
+        )
+        print(f"[*] \u5df2\u521b\u5efa {USERS_FILE}")
+    if not DEVICES_FILE.exists():
+        DEVICES_FILE.write_text("[]", encoding="utf-8")
+        print(f"[*] \u5df2\u521b\u5efa {DEVICES_FILE}")
 
 def load_users():
-    """从 users.txt 加载用户列表。每行: 用户名:密码"""
     users = {}
-    if os.path.exists(USERS_FILE):
-        with open(USERS_FILE, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line or ":" not in line:
-                    continue
-                user, pwd = line.split(":", 1)
-                users[user.strip()] = pwd.strip()
+    if USERS_FILE.exists():
+        for line in USERS_FILE.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or ":" not in line:
+                continue
+            user, pwd = line.split(":", 1)
+            users[user.strip()] = pwd.strip()
     return users
 
-
 def load_devices():
-    if os.path.exists(DEVICES_FILE):
+    if DEVICES_FILE.exists():
         try:
-            with open(DEVICES_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except (json.JSONDecodeError, Exception):
+            return json.loads(DEVICES_FILE.read_text(encoding="utf-8"))
+        except Exception:
             pass
     return []
 
-
 def save_devices(devices):
-    with open(DEVICES_FILE, "w", encoding="utf-8") as f:
-        json.dump(devices, f, ensure_ascii=False, indent=2)
+    DEVICES_FILE.write_text(json.dumps(devices, ensure_ascii=False, indent=2), encoding="utf-8")
 
-
-def get_user_devices(username):
+def get_user_devices(username, exclude_device_id=None):
     devices = load_devices()
     result = [d for d in devices if d.get("username") == username]
+    if exclude_device_id:
+        result = [d for d in result if d.get("id") != exclude_device_id]
     result.sort(key=lambda d: (0 if d.get("online") else 1, d.get("last_seen", "") or ""))
     return result
 
-
 def register_device(username, device_name, device_ip, device_port=18723):
     devices = load_devices()
-    hostname = device_name
+    hostname = device_name or "unknown_client"
     device_id = f"{username}_{hostname}"
     p2p_id = f"{username}_{hostname}"
     now = time.strftime("%Y-%m-%d %H:%M:%S")
-
     for d in devices:
         if d.get("id") == device_id:
             d["online"] = True
@@ -93,23 +100,24 @@ def register_device(username, device_name, device_ip, device_port=18723):
             d["port"] = device_port
             save_devices(devices)
             return d
-
+    # 清理本账号下旧的错误设备
+    server_hostname = os.environ.get("COMPUTERNAME", "")
+    if server_hostname:
+        for old_d in list(devices):
+            if old_d.get("username") == username and old_d.get("hostname") == server_hostname and old_d.get("id") != device_id:
+                devices.remove(old_d)
+                log.info("Removed stale device: %s" % old_d.get("id"))
+    
     device = {
-        "id": device_id,
-        "username": username,
-        "device_name": hostname,
-        "hostname": hostname,
-        "ip": device_ip,
-        "port": device_port or 18723,
-        "p2p_peer_id": p2p_id,
-        "online": True,
-        "first_seen": now,
-        "last_seen": now,
+        "id": device_id, "username": username,
+        "device_name": hostname, "hostname": hostname,
+        "ip": device_ip, "port": device_port or 18723,
+        "p2p_peer_id": p2p_id, "online": True,
+        "first_seen": now, "last_seen": now,
     }
     devices.append(device)
     save_devices(devices)
     return device
-
 
 def cleanup_stale():
     devices = load_devices()
@@ -118,7 +126,7 @@ def cleanup_stale():
     for d in devices:
         try:
             last_ts = time.mktime(time.strptime(d.get("last_seen", ""), "%Y-%m-%d %H:%M:%S"))
-        except (ValueError, Exception):
+        except Exception:
             last_ts = 0
         if d.get("online") and (now_ts - last_ts) > 120:
             d["online"] = False
@@ -126,176 +134,103 @@ def cleanup_stale():
     if changed:
         save_devices(devices)
 
+# ── FastAPI 应用 ────────────────────────────────────
 
-# ── HTTP 请求处理器 ─────────────────────────────────
+app = FastAPI(title="WRN Central Server", docs_url=None, redoc_url=None)
 
-class Handler(BaseHTTPRequestHandler):
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-    def _send_json(self, data, status=200):
-        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+# ── Auth API ────────────────────────────────────────
 
-    def _read_body(self):
-        length = int(self.headers.get("Content-Length", 0))
-        if length > 0:
-            return json.loads(self.rfile.read(length).decode("utf-8"))
-        return {}
+@app.post("/api/login")
+def api_login(body: LoginReq):
+    username = body.username.strip()
+    password = body.password
+    if not username or not password:
+        return JSONResponse(400, content={"success": False, "message": "\u7528\u6237\u540d\u548c\u5bc6\u7801\u4e0d\u80fd\u4e3a\u7a7a"})
+    users = load_users()
+    if username not in users:
+        return JSONResponse(401, content={"success": False, "message": "\u7528\u6237\u4e0d\u5b58\u5728"})
+    if users[username] != password:
+        return JSONResponse(401, content={"success": False, "message": "\u5bc6\u7801\u9519\u8bef"})
+    device = register_device(username, body.device_name, body.device_ip)
+    return {"success": True, "user": {"username": username}, "device": device}
 
-    def do_OPTIONS(self):
-        self._send_json({})
+@app.post("/api/register")
+def api_register(body: RegisterReq):
+    username = body.username.strip()
+    password = body.password.strip()
+    if not username or not password:
+        return JSONResponse(400, content={"success": False, "message": "\u7528\u6237\u540d\u548c\u5bc6\u7801\u4e0d\u80fd\u4e3a\u7a7a"})
+    users = load_users()
+    if username in users:
+        return JSONResponse(409, content={"success": False, "message": "\u7528\u6237\u540d\u5df2\u5b58\u5728"})
+    with open(USERS_FILE, "a", encoding="utf-8") as f:
+        f.write(f"{username}:{password}\n")
+    return {"success": True, "message": "\u6ce8\u518c\u6210\u529f"}
 
-    def do_POST(self):
-        path = urlparse(self.path).path
-        body = self._read_body()
+# ── Device API ──────────────────────────────────────
 
-        if path == "/api/login":
-            username = body.get("username", "").strip()
-            password = body.get("password", "")
-            users = load_users()
-            if not username or not password:
-                self._send_json({"success": False, "message": "用户名和密码不能为空"}, 400)
-                return
-            if username not in users:
-                self._send_json({"success": False, "message": "用户不存在"}, 401)
-            elif users[username] != password:
-                self._send_json({"success": False, "message": "密码错误"}, 401)
-            else:
-                device_name = body.get("device_name", "")
-                device_ip = body.get("device_ip", "")
-                device = register_device(username, device_name, device_ip)
-                self._send_json({
-                    "success": True,
-                    "user": {"username": username},
-                    "device": device,
-                })
+@app.get("/api/devices")
+def api_devices(username: str = "", exclude_device_id: str = ""):
+    if not username:
+        return JSONResponse(400, content={"error": "username required"})
+    devices = get_user_devices(username, exclude_device_id=exclude_device_id or None)
+    return {"devices": devices}
 
-        elif path == "/api/register":
-            username = body.get("username", "").strip()
-            password = body.get("password", "").strip()
-            if not username or not password:
-                self._send_json({"success": False, "message": "用户名和密码不能为空"}, 400)
-                return
-            users = load_users()
-            if username in users:
-                self._send_json({"success": False, "message": "用户名已存在"}, 409)
-                return
-            # 追加到 users.txt
-            with open(USERS_FILE, "a", encoding="utf-8") as f:
-                f.write(f"{username}:{password}\n")
-            self._send_json({"success": True, "message": "注册成功"})
+@app.post("/api/devices/heartbeat")
+def api_devices_heartbeat(body: DeviceHeartbeatReq):
+    device = register_device(body.username, body.device_name, body.device_ip)
+    return {"success": True, "device": device}
 
-        elif path == "/api/devices/register":
-            username = body.get("username", "")
-            device_name = body.get("device_name", "")
-            device_ip = body.get("device_ip", "")
-            device = register_device(username, device_name, device_ip)
-            self._send_json({"success": True, "device": device})
+@app.get("/api/health")
+def api_health():
+    return {"status": "ok", "time": time.strftime("%Y-%m-%d %H:%M:%S")}
 
-        elif path == "/api/devices/heartbeat":
-            username = body.get("username", "")
-            device_name = body.get("device_name", "")
-            device_ip = body.get("device_ip", "")
-            device = register_device(username, device_name, device_ip)
-            self._send_json({"success": True, "device": device})
-
-        else:
-            self._send_json({"error": "not_found"}, 404)
-
-    def do_GET(self):
-        parsed = urlparse(self.path)
-        path = parsed.path
-        params = parse_qs(parsed.query)
-
-        if path == "/api/devices":
-            username = params.get("username", [None])[0]
-            if not username:
-                self._send_json({"error": "username required"}, 400)
-                return
-            devices = get_user_devices(username)
-            self._send_json({"devices": devices})
-
-        elif path == "/api/health":
-            self._send_json({"status": "ok", "time": time.strftime("%Y-%m-%d %H:%M:%S")})
-
-        else:
-            self._send_json({"error": "not_found"}, 404)
-
-    def log_message(self, fmt, *args):
-        method = args[0] if len(args) > 0 else "?"
-        path = args[1] if len(args) > 1 else "?"
-        code = args[2] if len(args) > 2 else "?"
-        print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] HTTP {method} {path} -> {code}")
-
-
-# ── P2P 信令服务器线程 ─────────────────────────────
+# ── P2P 信令 ────────────────────────────────────────
 
 def start_p2p_signaling():
-    """在后台启动 P2P UDP 信令服务器。"""
     try:
-        import sys as _sys
-        _sys.path.insert(0, BASE_DIR)
+        sys.path.insert(0, str(BASE_DIR))
         from p2p.server import SignalingServer
         from p2p.config import Config
         cfg = Config()
         cfg.SERVER_PORT = P2P_UDP_PORT
         srv = SignalingServer(config=cfg)
-        print(f"[*] P2P 信令服务器启动在 UDP 端口 {P2P_UDP_PORT}")
-        # 给 p2p logger 添加控制台输出
-        import logging
-        p2p_log = logging.getLogger("p2p_server")
-        p2p_log.setLevel(logging.INFO)
+        print(f"[*] P2P \u4fe1\u4ee4\u670d\u52a1\u5668\u542f\u52a8\u5728 UDP \u7aef\u53e3 {P2P_UDP_PORT}")
+        logging.getLogger("p2p.server").setLevel(logging.INFO)
         ch = logging.StreamHandler()
         ch.setFormatter(logging.Formatter("[%(asctime)s] UDP %(message)s", datefmt="%Y-%m-%d %H:%M:%S"))
-        p2p_log.addHandler(ch)
+        logging.getLogger("p2p.server").addHandler(ch)
+        log.addHandler(ch)
         srv.start()
     except Exception as e:
-        print(f"[!] P2P 信令服务器未启动: {e}")
-        print("    这不会影响 HTTP 服务，但 P2P 连接将不可用")
-
-
-# ── 清理线程 ────────────────────────────────────────
+        print(f"[!] P2P \u4fe1\u4ee4\u670d\u52a1\u5668\u672a\u542f\u52a8: {e}")
 
 def cleanup_loop():
     while True:
         time.sleep(30)
         cleanup_stale()
 
-
-# ── 主入口 ──────────────────────────────────────────
-
-def main():
-    init_files()
-    print("=" * 50)
-    print("  WRN 中央服务器")
-    print(f"  HTTP API: 端口 {HTTP_PORT}")
-    print(f"  P2P 信令: UDP 端口 {P2P_UDP_PORT}")
-    print(f"  用户文件: {USERS_FILE}")
-    print(f"  设备文件: {DEVICES_FILE}")
-    print("=" * 50)
-
-    # 启动信令
-    t = threading.Thread(target=start_p2p_signaling, daemon=True)
-    t.start()
-
-    # 启动清理
-    threading.Thread(target=cleanup_loop, daemon=True).start()
-
-    # 启动 HTTP
-    server = HTTPServer((HOST, HTTP_PORT), Handler)
-    print(f"[*] HTTP 服务运行在 http://{HOST}:{HTTP_PORT}")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\n[*] 服务器关闭")
-        server.server_close()
-
+# ── 启动入口 ────────────────────────────────────────
 
 if __name__ == "__main__":
-    main()
+    init_files()
+    print("=" * 50)
+    print("  WRN \u4e2d\u592e\u670d\u52a1\u5668 (FastAPI)")
+    print(f"  HTTP API: \u7aef\u53e3 {HTTP_PORT}")
+    print(f"  P2P \u4fe1\u4ee4: UDP \u7aef\u53e3 {P2P_UDP_PORT}")
+    print(f"  \u7528\u6237\u6587\u4ef6: {USERS_FILE}")
+    print(f"  \u8bbe\u5907\u6587\u4ef6: {DEVICES_FILE}")
+    print("=" * 50)
+    threading.Thread(target=start_p2p_signaling, daemon=True).start()
+    threading.Thread(target=cleanup_loop, daemon=True).start()
+    uvicorn.run(app, host=HOST, port=HTTP_PORT, log_level="info")
+
+

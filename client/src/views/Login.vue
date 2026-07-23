@@ -1,5 +1,11 @@
 <template>
   <div class="login-page">
+    <button class="login-close" @click="exitApp" title="关闭程序">
+      <svg viewBox="0 0 24 24" width="16" height="16">
+        <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="1.5"/>
+        <line x1="6" y1="18" x2="18" y2="6" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+    </button>
     <div class="login-bg">
       <div class="orb orb-1"></div>
       <div class="orb orb-2"></div>
@@ -47,7 +53,6 @@
           <span v-if="loading" class="spinner"></span>
           <span v-else>登 录</span>
         </button>
-        <p class="hint">无需注册，任意账户密码即可登录</p>
       </form>
     </div>
   </div>
@@ -74,13 +79,6 @@ async function handleLogin() {
   loading.value = true
   const result = await userStore.login(username.value, password.value)
   if (result.success) {
-    try {
-      await fetch('/api/config/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.value, password: password.value })
-      })
-    } catch (e) { /* 缓存非关键 */ }
     loading.value = false
     router.push('/index')
   } else {
@@ -88,9 +86,36 @@ async function handleLogin() {
     errorMsg.value = result.message
   }
 }
+
+function exitApp() {
+  if (window.pywebview?.api) {
+    window.pywebview.api.exit_app()
+  }
+}
 </script>
 
 <style scoped>
+.login-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.login-close:hover {
+  background: #ff4d4f;
+  color: #fff;
+}
 .login-page {
   width: 100%; height: 100%;
   display: flex; align-items: center; justify-content: center;
@@ -138,5 +163,4 @@ async function handleLogin() {
   border-radius: 50%; animation: spin 0.7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.hint { text-align: center; color: var(--text-secondary); font-size: 12px; }
 </style>

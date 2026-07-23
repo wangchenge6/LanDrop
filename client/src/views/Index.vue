@@ -37,7 +37,7 @@
 <div class="menu-section">
 <div class="section-title" @click="userExpanded=!userExpanded">
 <svg viewBox="0 0 24 24" width="16" height="16" class="title-icon"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 22c0-4.418 3.582-8 8-8s8 3.582 8 8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-<span>{{userName}}</span>
+<span>{{userName}}</span><span class="dev-tag" v-if="deviceName"> {{deviceName}}</span>
 <svg viewBox="0 0 24 24" width="12" height="12" class="arrow" :class="{r:userExpanded}"><polyline points="6 9 12 15 18 9" fill="none" stroke="currentColor" stroke-width="2"/></svg>
 </div>
 <div class="device-list" v-show="userExpanded">
@@ -61,8 +61,14 @@
 </div>
 <div class="p2p-controls">
 <label class="ctrl"><input type="checkbox" v-model="inputOn" /> 键盘/鼠标控制</label>
+<div class="p2p-msg-box">
+<input v-model="msgText" type="text" placeholder="测试消息..." class="msg-input" @keyup.enter="sendP2PMsg" />
+<button class="msg-send" @click="sendP2PMsg">发送</button>
+</div>
 <span class="fps" v-if="fps>0">{{fps}} FPS</span>
 <span class="dev-info" v-if="activeDevice">{{activeDevice.hostname}}</span>
+<span class="p2p-status" :class="p2pOnline?&quot;on&quot;:&quot;off&quot;">{{p2pOnline?&quot;已打洞&quot;:&quot;未连接&quot;}}</span>
+<span class="dev-info" v-if="p2pPublic" title="外层地址">{{p2pPublic}}</span>
 </div></div></div>
 <div v-else-if="currentConn" class="conn-card">
 <div class="conn-header">
@@ -92,17 +98,31 @@ const userExpanded=ref(false)
 let frameTimer=null;let deviceTimer=null
 let frameCount=0;let lastFps=Date.now();let lastFid=null
 const userName=computed(()=>userStore.currentUser?.username||"用户")
+const deviceName=computed(()=>userStore.currentDeviceName||"")
 const activeDevice=computed(()=>activeDeviceId.value?devices.value.find(d=>d.id===activeDeviceId.value)||null:null)
 const sortedDevices=computed(()=>{const l=[...devices.value];l.sort((a,b)=>{if(a.online!==b.online)return a.online?-1:1;return(b.last_seen||"")>(a.last_seen||"")?1:-1});return l})
-async function fetchDevices(){try{const r=await fetch("/api/devices");if(r.ok){const d=await r.json();if(d.devices)devices.value=d.devices}}catch(e){}}
+async function fetchDevices(){try{const did=userStore.currentDeviceId;const r=await fetch((import.meta.env.VITE_CENTRAL_API||"http://118.178.242.223:8110")+"/api/devices?username="+encodeURIComponent(userName.value)+(did?"&exclude_device_id="+encodeURIComponent(did):""));if(r.ok){const d=await r.json();if(d.devices)devices.value=d.devices.filter(x=>x.device_name&&!x.device_name.startsWith("unknown"))}}catch(e){}}
 function selectDevice(d){if(!d.online)return;activeDeviceId.value=d.id;connectP2P(d)}
 function closeP2PView(){disconnectP2P();activeDeviceId.value=null}
 async function connectP2P(d){if(connecting.value)return;connecting.value=d.id;connectMsg.value="正在连接P2P网络..."
-const s=await api("/api/p2p/status");if(!s||!s.running){await api("/api/p2p/start",{method:"POST",body:JSON.stringify({server_host:"118.178.242.223",server_port:8110,peer_id:""})})}
+const s=await api("/api/p2p/status");if(!s||!s.running){const myPeerId = userStore.currentDeviceName ? (userName.value + "_" + userStore.currentDeviceName) : "";await api("/api/p2p/start",{method:"POST",body:JSON.stringify({server_host:"118.178.242.223",server_port:8110,peer_id:myPeerId})})}
 connectMsg.value="正在打洞连接 "+d.p2p_peer_id+" ..."
 const r=await api("/api/p2p/connect",{method:"POST",body:JSON.stringify({peer_id:d.p2p_peer_id})})
-if(r&&r.success){connecting.value="";connectMsg.value="";await api("/api/p2p/screen/request",{method:"POST",body:JSON.stringify({start:true})});startFrame()}else{connectMsg.value="连接失败";setTimeout(()=>{connecting.value=""},2000)}}
-async function disconnectP2P(){stopFrame();await api("/api/p2p/stop",{method:"POST"});connecting.value=""}
+if(r&&r.success){connecting.value="";connectMsg.value="";await api("/api/p2p/screen/request",{method:"POST",body:JSON.stringify({start:true})});startFrame();startP2PStatus()}else{connectMsg.value="连接失败";setTimeout(()=>{connecting.value=""},2000)}}
+const p2pOnline=ref(false)
+const p2pAddr=ref("")
+const p2pPublic=ref("")
+const msgText=ref("")
+let p2pStatusTimer=null
+
+async function checkP2PStatus(){try{const s=await api("/api/p2p/status");p2pOnline.value=!!(s&&s.connected);p2pAddr.value=s?.local_addr||"";p2pPublic.value=s?.public_addr||""}catch(e){p2pOnline.value=false}}
+
+async function sendP2PMsg(){if(!msgText.value.trim())return;const r=await api("/api/p2p/message",{method:"POST",body:JSON.stringify({text:msgText.value,relay:false})});if(r&&r.success){msgText.value=""}else{msgText.value="发送失败"}}
+
+function startP2PStatus(){stopP2PStatus();checkP2PStatus();p2pStatusTimer=setInterval(checkP2PStatus,3000)}
+function stopP2PStatus(){if(p2pStatusTimer){clearInterval(p2pStatusTimer);p2pStatusTimer=null}}
+
+async function disconnectP2P(){stopP2PStatus();stopFrame();await api("/api/p2p/stop",{method:"POST"});connecting.value=""}
 function startFrame(){stopFrame();frameCount=0;lastFps=Date.now();lastFid=null;frameTimer=setInterval(pollFrame,200)}
 function stopFrame(){if(frameTimer){clearInterval(frameTimer);frameTimer=null}}
 async function pollFrame(){if(!activeDeviceId.value)return;const r=await api("/api/p2p/screen/latest");if(r&&r.b64&&r.frame_id!==lastFid){lastFid=r.frame_id;renderFrame(r.b64);frameCount++;const n=Date.now();if(n-lastFps>1000){fps.value=frameCount;frameCount=0;lastFps=n}}}
@@ -120,7 +140,7 @@ function refreshAll(){fetchDevices()}
 function minimizeWindow(){if(window.pywebview?.api)window.pywebview.api.minimize_window()}
 function closeWindow(){if(window.pywebview?.api)window.pywebview.api.hide_window();else if(window.pywebview)window.pywebview.minimize()}
 async function logout(){await userStore.logout();router.push("/login")}
-function startPoll(){if(deviceTimer)clearInterval(deviceTimer);fetchDevices();deviceTimer=setInterval(fetchDevices,3000)}
+function startPoll(){if(deviceTimer)clearInterval(deviceTimer);fetchDevices();deviceTimer=setInterval(fetchDevices,60000)}
 function stopPoll(){if(deviceTimer){clearInterval(deviceTimer);deviceTimer=null}}
 onMounted(()=>{startPoll();window.addEventListener("keydown",onKeyDown);window.addEventListener("keyup",onKeyUp)})
 onUnmounted(()=>{stopPoll();stopFrame();window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp)})
@@ -161,6 +181,7 @@ onUnmounted(()=>{stopPoll();stopFrame();window.removeEventListener("keydown",onK
 .device-item.muted:hover{background:transparent}
 .dev-icon{color:#777;display:flex;align-items:center}
 .device-item.active .dev-icon{color:#06f}
+.dev-tag{font-size:11px;color:#888;font-weight:400}
 .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .dot.on{background:#52c41a;box-shadow:0 0 4px rgba(82,196,26,.6)}
 .dot.off{background:#cfd2d6}
@@ -191,6 +212,14 @@ onUnmounted(()=>{stopPoll();stopFrame();window.removeEventListener("keydown",onK
 .ctrl{display:flex;align-items:center;gap:4px;cursor:pointer;color:#555}
 .ctrl input{margin:0}
 .fps{margin-left:auto;color:#0a0;font-family:monospace}
+.p2p-msg-box{display:flex;align-items:center;gap:4px}
+.msg-input{width:100px;padding:3px 6px;border:1px solid #d0d2d6;border-radius:4px;font-size:12px;outline:none}
+.msg-input:focus{border-color:#06f}
+.msg-send{padding:3px 8px;background:#06f;color:#fff;border:none;border-radius:4px;font-size:11px;cursor:pointer}
+.msg-send:hover{background:#0052cc}
+.p2p-status{font-size:11px;font-weight:500;padding:2px 6px;border-radius:3px}
+.p2p-status.on{background:#e6f7e6;color:#52c41a}
+.p2p-status.off{background:#e4e6eb;color:#65676b}
 .dev-info{color:#888;font-family:monospace;font-size:11px}
 .conn-card{background:#fff;border-radius:8px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .conn-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
@@ -206,3 +235,5 @@ onUnmounted(()=>{stopPoll();stopFrame();window.removeEventListener("keydown",onK
 .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#888;font-size:14px;gap:12px}
 .empty-icon{opacity:.3}
 </style>
+
+

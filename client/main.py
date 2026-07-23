@@ -3,7 +3,7 @@ import uvicorn, webview
 
 try:
     import pystray
-    from PIL import Image
+    from PIL import Image, ImageDraw
     HAS_TRAY = True
 except ImportError:
     HAS_TRAY = False
@@ -19,32 +19,52 @@ DEV = '--dev' in sys.argv
 vite_proc = None
 tray_icon = None
 
+# 窗口状态: "normal" / "minimized" / "hidden"
+_window_state = "normal"
+
 
 class Api:
     def __init__(self):
         self._window = None
 
     def hide_window(self):
+        global _window_state
         if self._window:
-            self._window.hide()
+            self._window.minimize()
+            _window_state = "minimized"
             if HAS_TRAY and tray_icon:
                 tray_icon.visible = True
 
     def minimize_window(self):
+        global _window_state
         if self._window:
             self._window.minimize()
+            _window_state = "minimized"
+            if HAS_TRAY and tray_icon:
+                tray_icon.visible = True
+
+    def exit_app(self):
+        global tray_icon
+        if tray_icon:
+            tray_icon.stop()
+        if self._window:
+            self._window.destroy()
+        os._exit(0)
 
     def show_window(self):
+        global _window_state
         if self._window:
             self._window.show()
             self._window.restore()
+            _window_state = "normal"
+            if HAS_TRAY and tray_icon:
+                pass
 
 
 def start_vite():
     global vite_proc
     if not DEV:
         return None
-    # 检查 Vite 是否已在运行
     try:
         urllib.request.urlopen('http://localhost:5173', timeout=1)
         print('[dev] 检测到 Vite 已在运行')
@@ -53,7 +73,6 @@ def start_vite():
         pass
     vite_cmd = os.path.join(BASE_DIR, 'node_modules', '.bin', 'vite.cmd')
     if not os.path.exists(vite_cmd):
-        # 可能是从 root 运行的，node_modules 在上级目录
         parent = os.path.dirname(BASE_DIR)
         vite_cmd = os.path.join(parent, 'node_modules', '.bin', 'vite.cmd')
     if not os.path.exists(vite_cmd):
@@ -98,44 +117,82 @@ def start_tray(window):
     if not HAS_TRAY:
         return
     global tray_icon
-    img = Image.new('RGBA', (16, 16), (79, 140, 247, 255))
-    def on_show():
+
+    # Create icon: blue circle with white W
+    icon_size = 64
+    img = Image.new("RGBA", (icon_size, icon_size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.ellipse([2, 2, icon_size - 2, icon_size - 2], fill=(79, 140, 247, 255))
+    draw.text((icon_size // 2 - 8, icon_size // 2 - 9), "W", fill=(255, 255, 255, 255))
+    img = img.resize((16, 16), Image.LANCZOS)
+
+    def on_show(icon, item):
+        global _window_state
         window.show()
         window.restore()
-        if tray_icon:
-            tray_icon.visible = False
-    def on_quit():
+        _window_state = "normal"
+        icon.visible = False
+
+    def on_quit(icon, item):
+        global tray_icon
         if tray_icon:
             tray_icon.stop()
         window.destroy()
+        os._exit(0)
+
     menu = pystray.Menu(
-        pystray.MenuItem('显示', on_show, default=True),
-        pystray.MenuItem('退出', on_quit)
+        pystray.MenuItem("显示窗口", on_show, default=True),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("退出", on_quit),
     )
-    tray_icon = pystray.Icon('WRN', img, 'WRN', menu)
-    tray_icon.visible = False
+    tray_icon = pystray.Icon("WRN", img, "WRN 远程", menu)
     tray_icon.run()
-
-
 if __name__ == '__main__':
-    # 启动后端（dev 模式带 reload）
     start_uvicorn()
     time.sleep(1)
-    # 启动 Vite（dev 模式）
     frontend_url = start_vite()
     if not frontend_url:
         frontend_url = f'http://127.0.0.1:{PORT}'
     print(f'[*] 前端地址: {frontend_url}')
     if DEV:
         print('    热重载: Vue 文件改后自动刷新，Python 文件改后自动重启')
-    # 打开窗口
     api = Api()
     window = webview.create_window('WRN', frontend_url, width=960, height=660, resizable=True, text_select=False, frameless=True, js_api=api)
     api._window = window
     if HAS_TRAY:
         threading.Thread(target=start_tray, args=(window,), daemon=True).start()
-        window.events.closed += lambda: tray_icon.stop() if tray_icon else None
-        window.events.shown += lambda: setattr(tray_icon, 'visible', False) if tray_icon else None
-    webview.start()
+
+        def _on_shown():
+            global _window_state
+            _window_state = "normal"
+
+        def _on_minimized():
+            global _window_state
+            _window_state = "minimized"
+            if HAS_TRAY and tray_icon:
+                tray_icon.visible = True
+
+        def _on_restored():
+            global _window_state
+            _window_state = "normal"
+            if HAS_TRAY and tray_icon:
+                tray_icon.visible = False
+
+        def _on_closed():
+            if tray_icon:
+                tray_icon.stop()
+
+        window.events.closed += _on_closed
+        window.events.shown += _on_shown
+        window.events.minimized += _on_minimized
+        window.events.restored += _on_restored
+    webview.start(debug=DEV)
     if vite_proc:
         vite_proc.terminate()
+
+
+
+
+
+
+

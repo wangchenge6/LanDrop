@@ -29,7 +29,7 @@ def build(onefile=False):
         sys.exit(1)
 
     # 清理旧的打包文件
-    for d in ['build', OUTPUT_DIR]:
+    for d in ['build']:
         p = os.path.join(base_dir, d)
         if os.path.isdir(p):
             shutil.rmtree(p)
@@ -62,6 +62,8 @@ def build(onefile=False):
         '--hidden-import=starlette.middleware.sessions',
         '--hidden-import=pydantic',
         '--hidden-import=pyautogui',
+        '--hidden-import=dxcam',
+        '--hidden-import=dxcam._config',
         '--hidden-import=p2p',
         '--hidden-import=p2p.config',
         '--hidden-import=p2p.protocol',
