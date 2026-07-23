@@ -124,6 +124,12 @@ class P2PManager:
             )
             return {"success": True}
 
+    def get_inbox(self) -> list[str]:
+        with self._lock:
+            if not self._client or not self._client.running:
+                return []
+        return self._client.pop_inbox()
+
     def send_message(self, text: str, relay: bool = False) -> dict:
         with self._lock:
             client = self._client

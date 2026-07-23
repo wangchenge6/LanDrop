@@ -70,6 +70,9 @@
 <span class="p2p-status" :class="p2pOnline?&quot;on&quot;:&quot;off&quot;">{{p2pOnline?&quot;已打洞&quot;:&quot;未连接&quot;}}</span>
 <span class="dev-info" v-if="p2pPublic" title="外层地址">{{p2pPublic}}</span>
 </div></div></div>
+<div class="p2p-message-log" ref="messageLogRef" v-if="messageLog.length>0">
+<div v-for="(msg,i) in messageLog" :key="i" class="msg-item"><span class="msg-time">{{msg.time}}</span><span class="msg-text">{{msg.text}}</span></div>
+</div>
 <div v-else-if="currentConn" class="conn-card">
 <div class="conn-header">
 <span class="tag off">离线</span>
@@ -95,7 +98,10 @@ const activeDeviceId=ref(null);const connecting=ref("")
 const connectMsg=ref("");const inputOn=ref(false)
 const fps=ref(0);const myDevicesExpanded=ref(true)
 const userExpanded=ref(false)
+const messageLog=ref([])
+const messageLogRef=ref(null)
 let frameTimer=null;let deviceTimer=null
+let inboxTimer=null
 let frameCount=0;let lastFps=Date.now();let lastFid=null
 const userName=computed(()=>userStore.currentUser?.username||"用户")
 const deviceName=computed(()=>userStore.currentDeviceName||"")
@@ -106,9 +112,9 @@ function selectDevice(d){if(!d.online)return;activeDeviceId.value=d.id;connectP2
 function closeP2PView(){disconnectP2P();activeDeviceId.value=null}
 async function connectP2P(d){if(connecting.value)return;connecting.value=d.id;connectMsg.value="正在连接P2P网络..."
 const s=await api("/api/p2p/status");if(!s||!s.running){const myPeerId = userStore.currentDeviceName ? (userName.value + "_" + userStore.currentDeviceName) : "";await api("/api/p2p/start",{method:"POST",body:JSON.stringify({server_host:"118.178.242.223",server_port:8110,peer_id:myPeerId})})}
-connectMsg.value="正在打洞连接 "+d.p2p_peer_id+" ..."
+connectMsg.value="正在打洞连接 "+d.p2p_peer_id+" ...";logToInbox("开始打洞 -> "+d.p2p_peer_id+" ("+d.ip+":"+d.port+")")
 const r=await api("/api/p2p/connect",{method:"POST",body:JSON.stringify({peer_id:d.p2p_peer_id})})
-if(r&&r.success){connecting.value="";connectMsg.value="";await api("/api/p2p/screen/request",{method:"POST",body:JSON.stringify({start:true})});startFrame();startP2PStatus()}else{connectMsg.value="连接失败";setTimeout(()=>{connecting.value=""},2000)}}
+if(r&&r.success){connecting.value="";connectMsg.value="";logToInbox("P2P 连接成功: "+d.p2p_peer_id);await api("/api/p2p/screen/request",{method:"POST",body:JSON.stringify({start:true})});startFrame();startInboxPoll();startP2PStatus()}else{connectMsg.value="连接失败";setTimeout(()=>{connecting.value=""},2000)}}
 const p2pOnline=ref(false)
 const p2pAddr=ref("")
 const p2pPublic=ref("")
@@ -122,7 +128,31 @@ async function sendP2PMsg(){if(!msgText.value.trim())return;const r=await api("/
 function startP2PStatus(){stopP2PStatus();checkP2PStatus();p2pStatusTimer=setInterval(checkP2PStatus,3000)}
 function stopP2PStatus(){if(p2pStatusTimer){clearInterval(p2pStatusTimer);p2pStatusTimer=null}}
 
-async function disconnectP2P(){stopP2PStatus();stopFrame();await api("/api/p2p/stop",{method:"POST"});connecting.value=""}
+function logToInbox(msg){
+    messageLog.value.push({text:msg,time:new Date().toLocaleTimeString()})
+}
+async function pollInbox(){
+    const r=await api("/api/p2p/inbox")
+    if(r&&r.messages&&r.messages.length>0){
+        for(const m of r.messages){
+            messageLog.value.push({text:m,time:new Date().toLocaleTimeString()})
+        }
+        // Keep max 200 messages
+        if(messageLog.value.length>200) messageLog.value=messageLog.value.slice(-200)
+        // Auto scroll to bottom
+        setTimeout(()=>{
+            if(messageLogRef.value) messageLogRef.value.scrollTop=messageLogRef.value.scrollHeight
+        },50)
+    }
+}
+function startInboxPoll(){
+    stopInboxPoll()
+    inboxTimer=setInterval(pollInbox,1500)
+}
+function stopInboxPoll(){
+    if(inboxTimer){clearInterval(inboxTimer);inboxTimer=null}
+}
+async function disconnectP2P(){stopP2PStatus();stopFrame();stopInboxPoll();await api("/api/p2p/stop",{method:"POST"});connecting.value=""}
 function startFrame(){stopFrame();frameCount=0;lastFps=Date.now();lastFid=null;frameTimer=setInterval(pollFrame,200)}
 function stopFrame(){if(frameTimer){clearInterval(frameTimer);frameTimer=null}}
 async function pollFrame(){if(!activeDeviceId.value)return;const r=await api("/api/p2p/screen/latest");if(r&&r.b64&&r.frame_id!==lastFid){lastFid=r.frame_id;renderFrame(r.b64);frameCount++;const n=Date.now();if(n-lastFps>1000){fps.value=frameCount;frameCount=0;lastFps=n}}}
@@ -142,8 +172,8 @@ function closeWindow(){if(window.pywebview?.api)window.pywebview.api.hide_window
 async function logout(){await userStore.logout();router.push("/login")}
 function startPoll(){if(deviceTimer)clearInterval(deviceTimer);fetchDevices();deviceTimer=setInterval(fetchDevices,60000)}
 function stopPoll(){if(deviceTimer){clearInterval(deviceTimer);deviceTimer=null}}
-onMounted(()=>{startPoll();window.addEventListener("keydown",onKeyDown);window.addEventListener("keyup",onKeyUp)})
-onUnmounted(()=>{stopPoll();stopFrame();window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp)})
+onMounted(()=>{startPoll();startInboxPoll();window.addEventListener("keydown",onKeyDown);window.addEventListener("keyup",onKeyUp)})
+onUnmounted(()=>{stopPoll();stopFrame();stopInboxPoll();window.removeEventListener("keydown",onKeyDown);window.removeEventListener("keyup",onKeyUp)})
 </script>
 <style scoped>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -208,6 +238,10 @@ onUnmounted(()=>{stopPoll();stopFrame();window.removeEventListener("keydown",onK
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.7);color:#aaa;gap:12px;font-size:13px}
 .spin{width:28px;height:28px;border:3px solid rgba(255,255,255,.15);border-top-color:#06f;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
+.p2p-message-log{height:90px;overflow-y:auto;background:#1a1a2e;color:#ccc;padding:6px 12px;font-size:11px;font-family:monospace;border-top:1px solid #333;line-height:1.6}
+.msg-item{opacity:0.95}
+.msg-time{color:#666;margin-right:8px;white-space:nowrap}
+.msg-text{word-break:break-all}
 .p2p-controls{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#f8f9fa;border-top:1px solid #eee;font-size:12px}
 .ctrl{display:flex;align-items:center;gap:4px;cursor:pointer;color:#555}
 .ctrl input{margin:0}

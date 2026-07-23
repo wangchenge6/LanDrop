@@ -193,6 +193,10 @@ def api_p2p_screen_latest():
 def api_p2p_input(body: P2PInputReq):
     return p2p_manager.send_input(body.type, body.x, body.y, body.button, body.key)
 
+@app.get("/api/p2p/inbox")
+def api_p2p_inbox():
+    return {"messages": p2p_manager.get_inbox()}
+
 @app.post("/api/p2p/message")
 def api_p2p_message(body: P2PMsgReq):
     return p2p_manager.send_message(body.text, body.relay)

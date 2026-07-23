@@ -771,14 +771,13 @@ class P2PClient:
 
         peer_id_part = self.peer_id if self.peer_id else ""
         # 获取本地内网地址
-        local_ip, local_port = self.sock.getsockname()[:2] if self.sock else ("", "")
         for attempt in range(3):
             self._register_result = None
             self._register_event.clear()
 
             try:
                 self.sock.sendto(
-                    make_msg(REGISTER, peer_id_part, local_ip, str(local_port)),
+                    make_msg(REGISTER, peer_id_part),
                     self.server_addr,
                 )
             except OSError:
@@ -856,23 +855,25 @@ class P2PClient:
             self._connect_info_event.set()
 
             # If we are not actively connecting, this is an inbound
-            # connection request - punch back to establish NAT mapping
+            # connection request - punch back in a separate thread
             if not self._punch_key:
-                # Use same symmetric token as the initiator
                 ids = sorted([self.peer_id, pid])
                 token = f"{ids[0]}<->{ids[1]}"
                 log.info("Punching back to '%s' @ %s:%d", pid, pub_ip, pub_port)
                 punch_targets = [info.public_addr]
                 if info.local_addr != info.public_addr:
                     punch_targets.append(info.local_addr)
-                # Send 100 punch-back packets with interval
-                for i in range(100):
-                    for taddr in punch_targets:
-                        try:
-                            self.sock.sendto(make_msg(PUNCH, token), taddr)
-                        except OSError:
-                            pass
-                    time.sleep(0.02)  # 20ms interval
+                # Send punch-back in a thread so recv loop is not blocked
+                def _do_punch_back(tgt=token, targets=punch_targets):
+                    for _ in range(100):
+                        for taddr in targets:
+                            try:
+                                self.sock.sendto(make_msg(PUNCH, tgt), taddr)
+                            except OSError:
+                                pass
+                        time.sleep(0.02)
+                t = threading.Thread(target=_do_punch_back, daemon=True)
+                t.start()  # 20ms interval
     def _on_punch(self, data: bytes, addr: tuple[str, int]) -> None:
         """Incoming punch - reply with ACK and signal confirmation."""
         cmd, args = parse_msg(data)
