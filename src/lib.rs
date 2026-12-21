@@ -1,0 +1,403 @@
+pub mod clipboard;
+pub mod config;
+pub mod network;
+pub mod notify;
+pub mod protocol;
+pub mod state;
+pub mod transfer;
+
+#[cfg(test)]
+mod tests {
+    use crate::clipboard::{cleanup_pasted_files, inspect_paths, save_pasted_image};
+    use crate::network::{list_interfaces, send_bye_sync, spawn_discovery, DiscoveryConfig};
+    use crate::notify::{build_toast_xml, escape_xml};
+    use crate::protocol::{
+        sanitize_filename, sanitize_rel_path, unique_dest_dir, unique_dest_path, GroupInfo,
+    };
+    use crate::state::{AppState, EventSink, TransferEvent};
+    use crate::transfer::{
+        bind_tcp_listener, connect_peer_manual, notify_group_leave, scan_folder, send_chat,
+        send_custom_group_chat, send_group_chat, spawn_tcp_server, start_send_file,
+        start_send_folder_with_plan, sync_group_to_members,
+    };
+    use std::collections::HashMap;
+    use std::path::PathBuf;
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+    use tokio::sync::broadcast;
+
+    struct TestSink {
+        tx: broadcast::Sender<(String, serde_json::Value)>,
+        events: Mutex<Vec<(String, serde_json::Value)>>,
+    }
+
+    impl TestSink {
+        fn new() -> Self {
+            let (tx, _) = broadcast::channel(256);
+            Self {
+                tx,
+                events: Mutex::new(Vec::new()),
+            }
+        }
+        fn subscribe(&self) -> broadcast::Receiver<(String, serde_json::Value)> {
+            self.tx.subscribe()
+        }
+        fn snapshot(&self) -> Vec<(String, serde_json::Value)> {
+            self.events.lock().unwrap().clone()
+        }
+    }
+
+    impl EventSink for TestSink {
+        fn emit(&self, event: &str, payload: serde_json::Value) {
+            self.events
+                .lock()
+                .unwrap()
+                .push((event.to_string(), payload.clone()));
+            let _ = self.tx.send((event.to_string(), payload));
+        }
+    }
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!("landrop-test-{}-{}", tag, uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    async fn spawn_node(
+        name: &str,
+        save_dir: PathBuf,
+        auto_accept: bool,
+        disc_port: u16,
+    ) -> (Arc<AppState>, Arc<TestSink>, DiscoveryConfig) {
+        let listener = bind_tcp_listener(0).await.unwrap();
+        let tcp_port = listener.local_addr().unwrap().port();
+        let sink = Arc::new(TestSink::new());
+        let state = Arc::new(AppState::new(
+            uuid::Uuid::new_v4().to_string(),
+            name.to_string(),
+            "Windows".to_string(),
+            tcp_port,
+            disc_port,
+            save_dir,
+            auto_accept,
+            None,
+            true,
+            true,
+            Vec::new(),
+            false,
+            None,
+            None,
+            sink.clone(),
+        ));
+        spawn_tcp_server(state.clone(), listener);
+        let cfg = DiscoveryConfig {
+            port: disc_port,
+            enable_broadcast: false,
+            announce_interval: Duration::from_millis(200),
+            peer_ttl: Duration::from_secs(3),
+            ..DiscoveryConfig::with_port(disc_port)
+        };
+        if disc_port != 0 {
+            spawn_discovery(state.clone(), cfg.clone());
+        }
+        (state, sink, cfg)
+    }
+
+    async fn wait_for_transfer_status(
+        sink: &TestSink,
+        rx: &mut broadcast::Receiver<(String, serde_json::Value)>,
+        id: &str,
+        target: &str,
+    ) -> TransferEvent {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+        loop {
+            for (ev, val) in sink.snapshot() {
+                if ev == "transfer-update" {
+                    if let Ok(te) = serde_json::from_value::<TransferEvent>(val) {
+                        if te.id == id && te.status == target {
+                            return te;
+                        }
+                    }
+                }
+            }
+            let rem = deadline.saturating_duration_since(tokio::time::Instant::now());
+            if rem.is_zero() {
+                panic!("timed out waiting for transfer {id} -> {target}");
+            }
+            let _ = tokio::time::timeout(Duration::from_millis(100), rx.recv()).await;
+        }
+    }
+
+    #[test]
+    fn test_interfaces_sanitize_and_toast_xml() {
+        let ifaces = list_interfaces();
+        for i in &ifaces {
+            assert!(i.ip.parse::<std::net::Ipv4Addr>().is_ok());
+        }
+
+        assert_eq!(sanitize_filename("../../evil/secret.txt"), "secret.txt");
+        assert_eq!(sanitize_filename(r"C:\Users\a\报:告?.pdf"), "报_告_.pdf");
+        assert_eq!(sanitize_filename("CON.txt"), "_CON.txt");
+        assert_eq!(sanitize_filename("   ...  "), "unnamed_file");
+
+        assert!(sanitize_rel_path("../etc/passwd").is_err());
+        assert!(sanitize_rel_path("a/../../b").is_err());
+        assert!(sanitize_rel_path("").is_err());
+        let ok_rel = sanitize_rel_path("子目录/sub/测试?.txt").unwrap();
+        assert_eq!(ok_rel, PathBuf::from("子目录").join("sub").join("测试_.txt"));
+
+        assert_eq!(escape_xml("A&B<C>\"'"), "A&amp;B&lt;C&gt;&quot;&apos;");
+        let xml = build_toast_xml("王 <测试>", "你好 & 世界\n第二行", false);
+        assert!(xml.contains("王 &lt;测试&gt;"));
+        assert!(xml.contains("Notification.IM"));
+
+        let dir = temp_dir("uniq");
+        let p1 = unique_dest_path(&dir, "demo.bin");
+        std::fs::write(&p1, b"1").unwrap();
+        assert_eq!(unique_dest_path(&dir, "demo.bin").file_name().unwrap(), "demo (1).bin");
+
+        let d1 = unique_dest_dir(&dir, "proj.v1");
+        std::fs::create_dir(&d1).unwrap();
+        assert_eq!(unique_dest_dir(&dir, "proj.v1").file_name().unwrap(), "proj.v1 (1)");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_clipboard_image_and_inspect() {
+        let item = save_pasted_image(b"\x89PNG\r\n\x1a\ntest", "image/png").unwrap();
+        assert!(item.name.ends_with(".png"));
+        assert_eq!(item.size, 12);
+        assert!(!item.is_dir);
+        let p = PathBuf::from(&item.path);
+        assert!(p.exists());
+
+        let inspected = inspect_paths(&[item.path.clone()]);
+        assert_eq!(inspected.len(), 1);
+        assert_eq!(inspected[0].size, 12);
+
+        cleanup_pasted_files();
+        assert!(!p.exists());
+    }
+
+    #[tokio::test]
+    async fn test_discovery_rename_chat_and_bye() {
+        let dir_a = temp_dir("da");
+        let dir_b = temp_dir("db");
+        let disc_port = 47893;
+        let (a, _sink_a, cfg_a) = spawn_node("Alice-PC", dir_a.clone(), false, disc_port).await;
+        let (b, sink_b, _cfg_b) = spawn_node("Bob-PC", dir_b.clone(), false, disc_port).await;
+
+        let mut found = false;
+        for _ in 0..40 {
+            if a.get_peer(&b.id).is_some() && b.get_peer(&a.id).is_some() {
+                found = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(found, "two local nodes should discover each other via UDP multicast");
+
+        a.set_name("Alice-新名字").unwrap();
+        let mut renamed = false;
+        for _ in 0..30 {
+            if b.get_peer(&a.id).map(|p| p.name).as_deref() == Some("Alice-新名字") {
+                renamed = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(renamed);
+
+        let sent = send_chat(a.clone(), b.id.clone(), "你好 Bob！".to_string()).await.unwrap();
+        assert_eq!(sent.status, "sent");
+
+        let grp = send_group_chat(a.clone(), "大家好".to_string()).await.unwrap();
+        assert_eq!(grp.status, "sent");
+        assert!(sink_b
+            .snapshot()
+            .into_iter()
+            .any(|(ev, v)| ev == "chat-message" && v["text"] == "大家好" && v["is_group"] == true));
+
+        a.stop();
+        send_bye_sync(&a, &cfg_a);
+        let mut gone = false;
+        for _ in 0..20 {
+            if b.get_peer(&a.id).is_none() {
+                gone = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert!(gone);
+        b.stop();
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
+    }
+
+    #[tokio::test]
+    async fn test_asymmetric_tcp_reply_and_happy_eyeballs() {
+        let dir_a = temp_dir("asym_a");
+        let dir_b = temp_dir("asym_b");
+        let (a, sink_a, _) = spawn_node("A", dir_a.clone(), false, 0).await;
+        let (b, _, _) = spawn_node("B", dir_b.clone(), false, 0).await;
+
+        a.upsert_peer(
+            b.id.clone(),
+            "B".to_string(),
+            "Windows".to_string(),
+            "192.0.2.1".to_string(),
+            vec!["127.0.0.1".to_string()],
+            b.tcp_port,
+            true,
+            true,
+        );
+        let start = Instant::now();
+        let sent = send_chat(a.clone(), b.id.clone(), "hi".to_string()).await.unwrap();
+        assert_eq!(sent.status, "sent");
+        assert!(start.elapsed() < Duration::from_secs(3));
+        assert_eq!(a.get_peer(&b.id).unwrap().ip, "127.0.0.1");
+
+        // B had no entry for A and should auto-register and reply
+        assert!(b.get_peer(&a.id).is_some());
+        let reply = send_chat(b.clone(), a.id.clone(), "pong".to_string()).await.unwrap();
+        assert_eq!(reply.status, "sent");
+        assert!(sink_a
+            .snapshot()
+            .into_iter()
+            .any(|(ev, v)| ev == "chat-message" && v["text"] == "pong"));
+
+        a.stop();
+        b.stop();
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
+    }
+
+    #[tokio::test]
+    async fn test_file_and_folder_transfer() {
+        let dir_a = temp_dir("fa");
+        let dir_b = temp_dir("fb");
+        let (a, sink_a, _) = spawn_node("Sender", dir_a.clone(), false, 0).await;
+        let (b, sink_b, _) = spawn_node("Receiver", dir_b.clone(), false, 0).await;
+        connect_peer_manual(a.clone(), "127.0.0.1".to_string(), b.tcp_port)
+            .await
+            .unwrap();
+
+        // Single 2 MiB file
+        let src_file = dir_a.join("测试.bin");
+        let data: Vec<u8> = (0..(2 * 1024 * 1024)).map(|i| (i * 17 + 3) as u8).collect();
+        std::fs::write(&src_file, &data).unwrap();
+        let mut rx_a = sink_a.subscribe();
+        let mut rx_b = sink_b.subscribe();
+        let init = start_send_file(a.clone(), b.id.clone(), src_file, false, None, None)
+            .await
+            .unwrap();
+        wait_for_transfer_status(&sink_b, &mut rx_b, &init.id, "pending").await;
+        b.respond_offer(&init.id, true).unwrap();
+        let done_b = wait_for_transfer_status(&sink_b, &mut rx_b, &init.id, "completed").await;
+        assert_eq!(std::fs::read(PathBuf::from(done_b.save_path.unwrap())).unwrap(), data);
+
+        // Nested folder with empty subdir & Chinese filenames
+        let folder = dir_a.join("项目资料.v1");
+        std::fs::create_dir_all(folder.join("docs").join("空目录")).unwrap();
+        std::fs::write(folder.join("readme.txt"), b"hello folder").unwrap();
+        std::fs::write(folder.join("docs").join("设计.bin"), &data[..300_000]).unwrap();
+        std::fs::write(folder.join("empty.txt"), b"").unwrap();
+
+        let plan = scan_folder(folder.clone()).await.unwrap();
+        assert_eq!(plan.files.len(), 3);
+        assert_eq!(plan.dirs.len(), 2);
+
+        let finit = start_send_folder_with_plan(a.clone(), b.id.clone(), plan.clone(), false, None, None)
+            .await
+            .unwrap();
+        assert!(finit.is_dir);
+        wait_for_transfer_status(&sink_b, &mut rx_b, &finit.id, "pending").await;
+        b.respond_offer(&finit.id, true).unwrap();
+        let fdone_b = wait_for_transfer_status(&sink_b, &mut rx_b, &finit.id, "completed").await;
+        wait_for_transfer_status(&sink_a, &mut rx_a, &finit.id, "completed").await;
+
+        let saved_dir = PathBuf::from(fdone_b.save_path.unwrap());
+        assert_eq!(saved_dir.file_name().unwrap(), "项目资料.v1");
+        assert!(saved_dir.join("docs").join("空目录").is_dir());
+        assert_eq!(std::fs::read(saved_dir.join("readme.txt")).unwrap(), b"hello folder");
+        assert_eq!(
+            std::fs::read(saved_dir.join("docs").join("设计.bin")).unwrap(),
+            &data[..300_000]
+        );
+        assert_eq!(std::fs::read(saved_dir.join("empty.txt")).unwrap(), b"");
+
+        // Decline folder
+        let finit2 = start_send_folder_with_plan(a.clone(), b.id.clone(), plan.clone(), false, None, None)
+            .await
+            .unwrap();
+        wait_for_transfer_status(&sink_b, &mut rx_b, &finit2.id, "pending").await;
+        b.respond_offer(&finit2.id, false).unwrap();
+        wait_for_transfer_status(&sink_a, &mut rx_a, &finit2.id, "declined").await;
+
+        // Auto-accept dedup folder name
+        b.set_auto_accept(true);
+        let finit3 = start_send_folder_with_plan(a.clone(), b.id.clone(), plan, false, None, None)
+            .await
+            .unwrap();
+        let fdone3 = wait_for_transfer_status(&sink_b, &mut rx_b, &finit3.id, "completed").await;
+        assert_eq!(
+            PathBuf::from(fdone3.save_path.unwrap()).file_name().unwrap(),
+            "项目资料.v1 (1)"
+        );
+
+        a.stop();
+        b.stop();
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
+    }
+
+    #[tokio::test]
+    async fn test_custom_group_sync_chat_and_leave() {
+        let dir_a = temp_dir("ga");
+        let dir_b = temp_dir("gb");
+        let dir_c = temp_dir("gc");
+        let (a, _, _) = spawn_node("A", dir_a.clone(), true, 0).await;
+        let (b, sink_b, _) = spawn_node("B", dir_b.clone(), true, 0).await;
+        let (c, sink_c, _) = spawn_node("C", dir_c.clone(), true, 0).await;
+
+        connect_peer_manual(a.clone(), "127.0.0.1".to_string(), b.tcp_port).await.unwrap();
+        connect_peer_manual(a.clone(), "127.0.0.1".to_string(), c.tcp_port).await.unwrap();
+
+        let gid = uuid::Uuid::new_v4().to_string();
+        let group = a.upsert_group(GroupInfo {
+            id: gid.clone(),
+            name: "研发小群".to_string(),
+            members: vec![a.id.clone(), b.id.clone()],
+            member_names: HashMap::new(),
+            creator_id: a.id.clone(),
+        });
+        let synced = sync_group_to_members(a.clone(), group.clone(), Vec::new()).await;
+        assert_eq!(synced, 1);
+        assert_eq!(b.get_group(&gid).unwrap().name, "研发小群");
+        assert!(c.get_group(&gid).is_none());
+
+        // Send message to group (only B receives, not C)
+        let res = send_custom_group_chat(a.clone(), gid.clone(), "仅限研发群".to_string())
+            .await
+            .unwrap();
+        assert_eq!(res.status, "sent");
+        assert!(sink_b.snapshot().into_iter().any(|(ev, v)| {
+            ev == "chat-message" && v["group_id"] == gid && v["text"] == "仅限研发群"
+        }));
+        assert!(!sink_c.snapshot().into_iter().any(|(ev, v)| {
+            ev == "chat-message" && v["text"] == "仅限研发群"
+        }));
+
+        // B leaves group -> A updates member list
+        let removed = b.remove_group(&gid).unwrap();
+        notify_group_leave(b.clone(), removed).await;
+        assert_eq!(a.get_group(&gid).unwrap().members, vec![a.id.clone()]);
+
+        a.stop();
+        b.stop();
+        c.stop();
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
+        let _ = std::fs::remove_dir_all(&dir_c);
+    }
+}
