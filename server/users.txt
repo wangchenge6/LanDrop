@@ -1,7 +1,0 @@
-# users.txt
-# 格式: 用户名:密码
-# 每行一个用户，可添加多个
-admin:admin123
-test:test123
-user:pass123
-111:111

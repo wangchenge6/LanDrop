@@ -1,26 +1,3 @@
-# Python 
-__pycache__/ 
-*.py[cod] 
-*.so 
-*.egg-info/ 
-.venv/ 
-venv/ 
-.env 
- 
-# Node 
-node_modules/ 
- 
-# Build output 
-dist/ 
-build/ 
-output/ 
-*.spec 
- 
-# IDE 
-.vscode/ 
- 
-# App runtime 
-.wrnrc 
-*.log 
-.DS_Store 
-Thumbs.db
+/target
+/gen
+/dist
