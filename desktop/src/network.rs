@@ -67,6 +67,10 @@ pub fn same_subnet(addr: Ipv4Addr, iface: &NetInterface) -> bool {
     (u32::from(addr) & mask) == (u32::from(iface_ip) & mask)
 }
 
+pub fn ip_matches_interface(ip: Ipv4Addr, iface: &NetInterface) -> bool {
+    ip.is_loopback() || same_subnet(ip, iface)
+}
+
 fn looks_virtual(name: &str, desc: &str) -> bool {
     let lower_name = name.to_ascii_lowercase();
     if lower_name.starts_with("br-")
@@ -480,10 +484,11 @@ pub fn bind_discovery_receiver(
     let _ = sock.set_multicast_loop_v4(true);
 
     let _ = sock.join_multicast_v4(&multicast_addr, &Ipv4Addr::LOCALHOST);
-    if selected_nic.is_none() {
+    let active_ifaces = list_active_interfaces_for(selected_nic);
+    if active_ifaces.is_empty() && selected_nic.is_none() {
         let _ = sock.join_multicast_v4(&multicast_addr, &Ipv4Addr::UNSPECIFIED);
     }
-    for iface in list_active_interfaces_for(selected_nic) {
+    for iface in active_ifaces {
         if let Ok(ip) = iface.ip.parse::<Ipv4Addr>() {
             let _ = sock.join_multicast_v4(&multicast_addr, &ip);
         }
@@ -516,6 +521,9 @@ fn send_on_interface(ip: Ipv4Addr, bcast: Option<Ipv4Addr>, payload: &[u8], cfg:
                 let _ = sock.send_to(payload, SocketAddrV4::new(bc, cfg.port));
             }
         }
+        // Also send limited broadcast on each bound NIC so devices on routers
+        // filtering multicast or directed broadcast can still discover us.
+        let _ = sock.send_to(payload, SocketAddrV4::new(Ipv4Addr::BROADCAST, cfg.port));
     }
 }
 
@@ -627,6 +635,10 @@ pub fn spawn_discovery(state: Arc<AppState>, cfg: DiscoveryConfig) {
                     }
                 };
 
+                let mut last_iface_ips: Vec<String> = list_active_interfaces_for(selected.as_deref())
+                    .into_iter()
+                    .map(|i| i.ip)
+                    .collect();
                 let mut rejoin_tick = tokio::time::interval(Duration::from_secs(10));
                 rejoin_tick.tick().await; // skip immediate first tick
 
@@ -641,7 +653,14 @@ pub fn spawn_discovery(state: Arc<AppState>, cfg: DiscoveryConfig) {
                         }
                         _ = rejoin_tick.tick() => {
                             let cur_sel = state.selected_nic();
-                            for iface in list_active_interfaces_for(cur_sel.as_deref()) {
+                            let cur_ifaces = list_active_interfaces_for(cur_sel.as_deref());
+                            let cur_ips: Vec<String> = cur_ifaces.iter().map(|i| i.ip.clone()).collect();
+                            if cur_ips != last_iface_ips {
+                                last_iface_ips = cur_ips;
+                                state.announce_notify.notify_one();
+                                break;
+                            }
+                            for iface in cur_ifaces {
                                 if let Ok(ip) = iface.ip.parse::<Ipv4Addr>() {
                                     let _ = recv_sock.join_multicast_v4(cfg.multicast_addr, ip);
                                 }
@@ -734,10 +753,10 @@ pub fn spawn_discovery(state: Arc<AppState>, cfg: DiscoveryConfig) {
         tokio::spawn(async move {
             let mut tick = tokio::time::interval(cfg.announce_interval);
             loop {
-                tokio::select! {
-                    _ = tick.tick() => {}
-                    _ = state.announce_notify.notified() => {}
-                }
+                let burst = tokio::select! {
+                    _ = tick.tick() => false,
+                    _ = state.announce_notify.notified() => true,
+                };
                 if state.is_stopped() {
                     break;
                 }
@@ -748,6 +767,19 @@ pub fn spawn_discovery(state: Arc<AppState>, cfg: DiscoveryConfig) {
                     broadcast_packet_sync(&payload, &cfg_clone, selected.as_deref());
                 })
                 .await;
+                if burst && !state.is_stopped() {
+                    tokio::time::sleep(Duration::from_millis(350)).await;
+                    if state.is_stopped() {
+                        break;
+                    }
+                    let payload = make_announce(&state);
+                    let cfg_clone = cfg.clone();
+                    let selected = state.selected_nic();
+                    let _ = tokio::task::spawn_blocking(move || {
+                        broadcast_packet_sync(&payload, &cfg_clone, selected.as_deref());
+                    })
+                    .await;
+                }
             }
         });
     }

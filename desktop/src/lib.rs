@@ -1,3 +1,4 @@
+pub mod autostart;
 pub mod clipboard;
 pub mod config;
 pub mod network;
@@ -83,6 +84,7 @@ mod tests {
             None,
             true,
             true,
+            false,
             Vec::new(),
             false,
             None,
@@ -160,6 +162,87 @@ mod tests {
         std::fs::create_dir(&d1).unwrap();
         assert_eq!(unique_dest_dir(&dir, "proj.v1").file_name().unwrap(), "proj.v1 (1)");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_normalize_windows_path() {
+        use crate::protocol::normalize_windows_path_str;
+        assert_eq!(
+            normalize_windows_path_str(r"\\?\D:\QuickStart\Downloads\LanDrop\a.pdf"),
+            PathBuf::from(r"D:\QuickStart\Downloads\LanDrop\a.pdf")
+        );
+        assert_eq!(
+            normalize_windows_path_str(r"\\?\UNC\server\share\dir/file.txt"),
+            PathBuf::from(r"\\server\share\dir\file.txt")
+        );
+        assert_eq!(
+            normalize_windows_path_str(r"D:/Downloads/LanDrop/sub"),
+            PathBuf::from(r"D:\Downloads\LanDrop\sub")
+        );
+    }
+
+    #[test]
+    fn test_nic_filtering_auto_vs_pinned() {
+        use crate::network::NetInterface;
+        use crate::state::PeerInfo;
+
+        let iface_a = NetInterface {
+            name: "WLAN".to_string(),
+            description: String::new(),
+            ip: "192.168.0.10".to_string(),
+            netmask: "255.255.255.0".to_string(),
+            prefix_len: 24,
+            broadcast: Some("192.168.0.255".to_string()),
+            is_virtual: false,
+        };
+        let iface_b = NetInterface {
+            name: "以太网".to_string(),
+            description: String::new(),
+            ip: "192.168.1.20".to_string(),
+            netmask: "255.255.255.0".to_string(),
+            prefix_len: 24,
+            broadcast: Some("192.168.1.255".to_string()),
+            is_virtual: false,
+        };
+        let mk_peer = |id: &str, ip: &str, ips: Vec<&str>| PeerInfo {
+            id: id.to_string(),
+            name: id.to_string(),
+            os: "Windows".to_string(),
+            ip: ip.to_string(),
+            ips: ips.into_iter().map(String::from).collect(),
+            tcp_port: 45455,
+            manual: false,
+            user_manual: false,
+            verified_ip: None,
+            last_udp_src: None,
+            last_seen: Instant::now(),
+        };
+
+        let peer_a = mk_peer("only-a", "192.168.0.55", vec!["192.168.0.55"]);
+        let peer_b = mk_peer("only-b", "192.168.1.66", vec!["192.168.1.66"]);
+        let peer_both = mk_peer("dual", "192.168.0.77", vec!["192.168.0.77", "192.168.1.88"]);
+        let peer_local = mk_peer("local", "127.0.0.1", vec!["127.0.0.1"]);
+
+        // Auto mode (None) keeps every peer
+        assert!(AppState::filter_peer_for_nic(peer_a.clone(), None).is_some());
+        assert!(AppState::filter_peer_for_nic(peer_b.clone(), None).is_some());
+        assert!(AppState::filter_peer_for_nic(peer_both.clone(), None).is_some());
+
+        // Pinned to iface_a (192.168.0.x): keeps only-a, dual (rewritten to 0.77), and local
+        assert!(AppState::filter_peer_for_nic(peer_a.clone(), Some(&iface_a)).is_some());
+        assert!(AppState::filter_peer_for_nic(peer_b.clone(), Some(&iface_a)).is_none());
+        let dual_on_a = AppState::filter_peer_for_nic(peer_both.clone(), Some(&iface_a)).unwrap();
+        assert_eq!(dual_on_a.ip, "192.168.0.77");
+        assert_eq!(dual_on_a.ips, vec!["192.168.0.77"]);
+        assert!(AppState::filter_peer_for_nic(peer_local.clone(), Some(&iface_a)).is_some());
+
+        // Pinned to iface_b (192.168.1.x): keeps only-b, dual (rewritten to 1.88), and local
+        assert!(AppState::filter_peer_for_nic(peer_a, Some(&iface_b)).is_none());
+        assert!(AppState::filter_peer_for_nic(peer_b, Some(&iface_b)).is_some());
+        let dual_on_b = AppState::filter_peer_for_nic(peer_both, Some(&iface_b)).unwrap();
+        assert_eq!(dual_on_b.ip, "192.168.1.88");
+        assert_eq!(dual_on_b.ips, vec!["192.168.1.88"]);
+        assert!(AppState::filter_peer_for_nic(peer_local, Some(&iface_b)).is_some());
     }
 
     #[test]

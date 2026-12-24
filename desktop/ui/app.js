@@ -83,6 +83,7 @@
     chkAutoAccept: $("chkAutoAccept"),
     chkNotify: $("chkNotify"),
     chkCloseToTray: $("chkCloseToTray"),
+    chkAutoStart: $("chkAutoStart"),
     saveDirText: $("saveDirText"),
     btnOpenSaveDir: $("btnOpenSaveDir"),
     btnChangeSaveDir: $("btnChangeSaveDir"),
@@ -279,6 +280,7 @@
     el.chkAutoAccept.checked = !!state.self.auto_accept;
     el.chkNotify.checked = state.self.notify_enabled !== false;
     el.chkCloseToTray.checked = state.self.close_to_tray !== false;
+    if (el.chkAutoStart) el.chkAutoStart.checked = !!state.self.auto_start;
     el.saveDirText.textContent = state.self.save_dir;
     el.saveDirText.title = state.self.save_dir;
     el.btnOpenSaveDirMain.title = `打开接收目录\n${state.self.save_dir}`;
@@ -1387,6 +1389,18 @@
     const enabled = await invoke("set_close_to_tray", { enabled: el.chkCloseToTray.checked });
     if (state.self) state.self.close_to_tray = enabled;
     toast(enabled ? "关闭窗口时将最小化到系统托盘" : "关闭窗口时将直接退出程序", "info", 2000);
+  });
+  el.chkAutoStart.addEventListener("change", async () => {
+    const desired = el.chkAutoStart.checked;
+    try {
+      const actual = await invoke("set_auto_start", { enabled: desired });
+      if (state.self) state.self.auto_start = actual;
+      el.chkAutoStart.checked = actual;
+      toast(actual ? "已开启开机自启" : "已关闭开机自启", "success", 2000);
+    } catch (err) {
+      el.chkAutoStart.checked = !desired;
+      toast(String(err), "error", 3200);
+    }
   });
   el.btnOpenSaveDir.addEventListener("click", () => invoke("open_save_dir").catch((e) => toast(String(e), "error")));
   el.btnChangeSaveDir.addEventListener("click", async () => {

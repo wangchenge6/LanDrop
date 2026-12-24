@@ -1,6 +1,6 @@
 [package]
 name = "lan-drop"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "去中心化局域网聊天与任意文件/文件夹快传工具"
 
@@ -49,6 +49,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Com",
     "Win32_System_Diagnostics_Debug",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

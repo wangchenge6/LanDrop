@@ -1,11 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use lan_drop::autostart;
 use lan_drop::clipboard::{self, StagedItem};
 use lan_drop::config::{self, current_os};
 use lan_drop::network::{self, list_interfaces, DiscoveryConfig, NetInterface};
 use lan_drop::notify;
 use lan_drop::protocol::{
-    sanitize_device_name, GroupInfo, DEFAULT_DISCOVERY_PORT, DEFAULT_TCP_PORT,
+    normalize_windows_path, sanitize_device_name, GroupInfo, DEFAULT_DISCOVERY_PORT,
+    DEFAULT_TCP_PORT,
 };
 use lan_drop::state::{AppState, ChatEvent, EventSink, PeerInfo, SelfInfo, TransferEvent};
 use lan_drop::transfer::{
@@ -17,6 +19,7 @@ use serde::Serialize;
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
+#[cfg(not(target_os = "windows"))]
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
@@ -145,13 +148,12 @@ async fn select_interface(
         .await;
 
         state.set_selected_nic(normalized, true);
-        state.clear_auto_peers();
-        state.rerank_all_peers();
+        state.prune_peers_for_selected_nic();
         state.rebind_notify.notify_waiters();
         tokio::time::sleep(std::time::Duration::from_millis(60)).await;
         state.announce_notify.notify_one();
     } else {
-        state.rerank_all_peers();
+        state.prune_peers_for_selected_nic();
         state.announce_notify.notify_one();
     }
 
@@ -298,6 +300,12 @@ fn set_close_to_tray(state: State<'_, Arc<AppState>>, enabled: bool) -> bool {
 #[tauri::command]
 fn set_notify_enabled(state: State<'_, Arc<AppState>>, enabled: bool) -> bool {
     state.set_notify_enabled(enabled)
+}
+
+#[tauri::command]
+fn set_auto_start(state: State<'_, Arc<AppState>>, enabled: bool) -> Result<bool, String> {
+    let actual = autostart::set_auto_start(enabled)?;
+    Ok(state.set_auto_start(actual))
 }
 
 #[tauri::command]
@@ -551,7 +559,7 @@ fn cancel_transfer(state: State<'_, Arc<AppState>>, transfer_id: String) -> bool
 
 #[tauri::command]
 fn open_save_dir(state: State<'_, Arc<AppState>>) -> Result<(), String> {
-    let dir = state.save_dir();
+    let dir = normalize_windows_path(&state.save_dir());
     std::fs::create_dir_all(&dir).map_err(|e| format!("无法创建目录: {e}"))?;
     open_path_in_os(&dir, false)
 }
@@ -566,23 +574,106 @@ fn open_file(state: State<'_, Arc<AppState>>, path: String) -> Result<(), String
 
 #[tauri::command]
 fn reveal_in_folder(state: State<'_, Arc<AppState>>, path: String) -> Result<(), String> {
-    let allowed = state
-        .resolve_allowed_file(&path)
-        .ok_or_else(|| "文件不存在或不在允许范围内".to_string())?;
-    open_path_in_os(&allowed, true)
+    if let Some(allowed) = state.resolve_allowed_file(&path) {
+        return open_path_in_os(&allowed, true);
+    }
+    let dir = normalize_windows_path(&state.save_dir());
+    if dir.exists() {
+        open_path_in_os(&dir, false)
+    } else {
+        Err("文件已移动或被删除，且接收目录不存在".to_string())
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn to_wide_null(s: &str) -> Vec<u16> {
+    use std::os::windows::ffi::OsStrExt;
+    std::ffi::OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+}
+
+#[cfg(target_os = "windows")]
+fn shell_execute_open(path: &std::path::Path) -> Result<(), String> {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let clean = normalize_windows_path(path);
+    let op = to_wide_null("open");
+    let target = to_wide_null(&clean.to_string_lossy());
+    let hinst = unsafe {
+        ShellExecuteW(
+            None,
+            PCWSTR(op.as_ptr()),
+            PCWSTR(target.as_ptr()),
+            None,
+            None,
+            SW_SHOWNORMAL,
+        )
+    };
+    if (hinst.0 as isize) <= 32 {
+        return Err(format!("打开失败（错误码 {}）: {}", hinst.0 as isize, clean.display()));
+    }
+    Ok(())
 }
 
 fn open_path_in_os(path: &std::path::Path, reveal: bool) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        let mut cmd = Command::new("explorer.exe");
-        if reveal {
-            cmd.arg(format!("/select,{}", path.to_string_lossy()));
-        } else {
-            cmd.arg(path);
+        let clean = normalize_windows_path(path);
+        if !clean.exists() {
+            return Err(format!("路径不存在: {}", clean.display()));
         }
-        cmd.spawn().map_err(|e| format!("打开失败: {e}"))?;
-        Ok(())
+        if !reveal {
+            return shell_execute_open(&clean);
+        }
+
+        // Run SHParseDisplayName + SHOpenFolderAndSelectItems on a dedicated STA thread
+        // so COM never collides with WebView2 and Explorer never falls back to C:\Documents.
+        let target = clean.clone();
+        let res = std::thread::spawn(move || -> Result<(), String> {
+            use windows::core::PCWSTR;
+            use windows::Win32::System::Com::{
+                CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED,
+            };
+            use windows::Win32::UI::Shell::Common::ITEMIDLIST;
+            use windows::Win32::UI::Shell::{SHOpenFolderAndSelectItems, SHParseDisplayName};
+
+            let wide = to_wide_null(&target.to_string_lossy());
+            let com_hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+            let mut pidl: *mut ITEMIDLIST = std::ptr::null_mut();
+            let parse_res = unsafe {
+                SHParseDisplayName(PCWSTR(wide.as_ptr()), None, &mut pidl, 0, None)
+            };
+            let result = if parse_res.is_ok() && !pidl.is_null() {
+                let open_res = unsafe { SHOpenFolderAndSelectItems(pidl, None, 0) };
+                unsafe { CoTaskMemFree(Some(pidl.cast())) };
+                open_res.map_err(|e| e.to_string())
+            } else {
+                Err(parse_res
+                    .err()
+                    .map(|e| e.to_string())
+                    .unwrap_or_else(|| "无法解析目录项".to_string()))
+            };
+            if com_hr.is_ok() {
+                unsafe { CoUninitialize() };
+            }
+            result
+        })
+        .join()
+        .map_err(|_| "打开目录线程异常".to_string())?;
+
+        match res {
+            Ok(()) => Ok(()),
+            Err(_) => {
+                // Fall back to opening the actual parent directory (or folder itself) directly.
+                let fallback = if clean.is_dir() {
+                    clean.as_path()
+                } else {
+                    clean.parent().unwrap_or(clean.as_path())
+                };
+                shell_execute_open(fallback)
+            }
+        }
     }
     #[cfg(target_os = "macos")]
     {
@@ -678,11 +769,21 @@ fn main() {
             let handle = app.handle().clone();
             let loaded = config::load_or_init();
 
+            let launched_via_autostart = std::env::args().any(|a| a == "--autostart");
             let available_ifaces = list_interfaces();
             let initial_nic = loaded
                 .config
                 .selected_nic
                 .filter(|sel| available_ifaces.iter().any(|i| &i.ip == sel));
+            let initial_auto_start = if loaded.is_primary {
+                let os_enabled = autostart::is_auto_start_enabled();
+                if os_enabled {
+                    autostart::sync_auto_start_if_enabled(true);
+                }
+                os_enabled
+            } else {
+                loaded.config.auto_start
+            };
 
             let state = tauri::async_runtime::block_on(async move {
                 let listener = bind_tcp_listener(DEFAULT_TCP_PORT).await?;
@@ -699,6 +800,7 @@ fn main() {
                     initial_nic,
                     loaded.config.close_to_tray,
                     loaded.config.notify_enabled,
+                    initial_auto_start,
                     loaded.config.groups,
                     loaded.is_primary,
                     Some(loaded.config_path),
@@ -715,6 +817,12 @@ fn main() {
 
             let tray_ok = build_tray(app, &format!("LanDrop - {}", state.name()));
             let flags = Arc::new(RuntimeFlags::new(tray_ok));
+
+            if launched_via_autostart && state.close_to_tray() && tray_ok {
+                if let Some(win) = app.get_webview_window("main") {
+                    let _ = win.hide();
+                }
+            }
 
             app.manage(state);
             app.manage(flags);
@@ -781,6 +889,7 @@ fn main() {
             set_auto_accept,
             set_close_to_tray,
             set_notify_enabled,
+            set_auto_start,
             update_unread_count,
             trigger_notification,
             pick_save_dir,

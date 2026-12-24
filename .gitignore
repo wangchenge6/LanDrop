@@ -1,3 +1,22 @@
-/target
-/gen
-/dist
+# Desktop (Rust / Tauri)
+desktop/target/
+desktop/gen/
+desktop/dist/
+dist/
+
+# Android (Gradle / Keystore)
+android/.gradle/
+android/build/
+android/app/build/
+android/keystore/
+*.jks
+local.properties
+.idea/
+*.iml
+
+# Build artifacts & OS files
+*.exe
+*.apk
+*.AppImage
+.DS_Store
+Thumbs.db

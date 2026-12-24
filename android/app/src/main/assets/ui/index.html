@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>LanDrop</title>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Home Shell (3 Tabs) -->
+    <div id="homeView" class="home-view">
+      <!-- Tab 1: Devices & Groups -->
+      <section id="tabDevices" class="tab-page active">
+        <header class="m-header">
+          <div class="m-brand">
+            <div class="m-logo" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 9h14m0 0-3.5-3.5M19 9l-3.5 3.5"/>
+                <path d="M19 15H5m0 0 3.5-3.5M5 15l3.5 3.5"/>
+              </svg>
+            </div>
+            <div class="m-self" id="btnTapSelf">
+              <div class="m-self-name" id="selfName">LanDrop</div>
+              <div class="m-self-addr" id="selfAddr">正在启动...</div>
+            </div>
+          </div>
+          <div class="m-header-actions">
+            <button class="m-icon-btn" id="btnCreateGroup" aria-label="创建群组" title="创建群组">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="8.5" cy="7" r="4"/>
+                <line x1="20" y1="8" x2="20" y2="14"/>
+                <line x1="23" y1="11" x2="17" y2="11"/>
+              </svg>
+            </button>
+            <button class="m-icon-btn" id="btnAddPeer" aria-label="手动添加IP" title="手动添加IP">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+            <button class="m-icon-btn" id="btnRefresh" aria-label="刷新设备" title="刷新设备">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+                <polyline points="21 3 21 8 16 8"/>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- NIC Switcher Bar -->
+        <div class="m-nic-wrap">
+          <button type="button" class="m-nic-pill" id="btnOpenNicSheet" aria-haspopup="dialog" aria-controls="nicModal">
+            <svg class="m-nic-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <line x1="12" y1="20" x2="12.01" y2="20"/>
+            </svg>
+            <span class="m-nic-pill-text" id="nicCurrentLabel">自动（全部网卡）</span>
+            <span class="m-nic-pill-badge" id="nicCurrentBadge">全部</span>
+            <svg class="m-nic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="m-scroll" id="peerList"></div>
+      </section>
+
+      <!-- Tab 2: Received Files -->
+      <section id="tabFiles" class="tab-page">
+        <header class="m-header">
+          <div class="m-page-title">接收的文件</div>
+          <button class="m-pill-btn" id="btnOpenDirTop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+            打开目录
+          </button>
+        </header>
+        <div class="m-scroll">
+          <div class="m-dir-card" id="btnDirBanner">
+            <div class="m-dir-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div class="m-dir-meta">
+              <div class="m-dir-title">手机下载目录</div>
+              <div class="m-dir-path" id="filesDirText">Download/LanDrop</div>
+            </div>
+            <span class="m-chevron">›</span>
+          </div>
+          <div id="receivedList"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Settings -->
+      <section id="tabSettings" class="tab-page">
+        <header class="m-header">
+          <div class="m-page-title">设置</div>
+          <span class="m-version" id="versionTag">v0.4.0</span>
+        </header>
+        <div class="m-scroll m-settings-scroll">
+          <div class="m-group-card">
+            <button class="m-setting-row" id="btnSetName">
+              <div class="m-setting-info">
+                <div class="m-setting-title">本机名称</div>
+                <div class="m-setting-desc" id="settingNameVal">--</div>
+              </div>
+              <span class="m-chevron">›</span>
+            </button>
+            <button class="m-setting-row" id="btnCopyAddr">
+              <div class="m-setting-info">
+                <div class="m-setting-title">本机局域网地址</div>
+                <div class="m-setting-desc" id="settingAddrVal">--</div>
+              </div>
+              <span class="m-action-txt">复制</span>
+            </button>
+            <button type="button" class="m-setting-row" id="btnOpenNicSheetSettings" aria-haspopup="dialog" aria-controls="nicModal">
+              <div class="m-setting-info">
+                <div class="m-setting-title">网卡选择</div>
+                <div class="m-setting-desc" id="settingNicDesc">自动（全部网卡）</div>
+              </div>
+              <span class="m-setting-right">
+                <span class="m-action-txt">切换</span>
+                <span class="m-chevron">›</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="m-group-card">
+            <label class="m-setting-row">
+              <div class="m-setting-info">
+                <div class="m-setting-title">自动接收文件</div>
+                <div class="m-setting-desc">收到文件或文件夹后直接保存到下载目录</div>
+              </div>
+              <input type="checkbox" id="chkAutoAccept" />
+              <span class="m-switch"></span>
+            </label>
+            <label class="m-setting-row">
+              <div class="m-setting-info">
+                <div class="m-setting-title">消息通知</div>
+                <div class="m-setting-desc">应用在后台时弹出系统通知提醒</div>
+              </div>
+              <input type="checkbox" id="chkNotify" checked />
+              <span class="m-switch"></span>
+            </label>
+            <button class="m-setting-row" id="btnOpenDirSettings">
+              <div class="m-setting-info">
+                <div class="m-setting-title">保存位置</div>
+                <div class="m-setting-desc" id="settingSaveDir">Download/LanDrop</div>
+              </div>
+              <span class="m-action-txt">打开</span>
+            </button>
+          </div>
+
+          <div class="m-group-card">
+            <div class="m-setting-row">
+              <div class="m-setting-info">
+                <div class="m-setting-title">后台服务</div>
+                <div class="m-setting-desc">保持常驻接收，支持息屏与切后台</div>
+              </div>
+              <span class="m-status-on">运行中</span>
+            </div>
+            <button class="m-setting-row m-danger-row" id="btnQuitApp">
+              <div class="m-setting-info">
+                <div class="m-setting-title">退出 LanDrop</div>
+                <div class="m-setting-desc">停止后台服务并广播下线</div>
+              </div>
+            </button>
+          </div>
+          <p class="m-hint-foot">提示：若同一 Wi-Fi 下无法自动发现对方，请点击右上角「+」手动输入电脑上显示的 IP 地址直连，并确认路由器未开启 AP 隔离。</p>
+        </div>
+      </section>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="m-tabbar" aria-label="主导航">
+        <button class="m-tab active" data-tab="tabDevices">
+          <span class="m-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <line x1="8" y1="21" x2="16" y2="21"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+            <span class="m-tab-badge hidden" id="navUnreadBadge">0</span>
+          </span>
+          <span class="m-tab-label">设备</span>
+        </button>
+        <button class="m-tab" data-tab="tabFiles">
+          <span class="m-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+          </span>
+          <span class="m-tab-label">文件</span>
+        </button>
+        <button class="m-tab" data-tab="tabSettings">
+          <span class="m-tab-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </span>
+          <span class="m-tab-label">设置</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Full-Screen Chat View -->
+    <div id="chatView" class="chat-view hidden">
+      <header class="m-chat-header">
+        <button class="m-icon-btn" id="btnBack" aria-label="返回">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="m-chat-peer">
+          <div class="m-chat-title-row">
+            <span class="m-chat-title" id="chatTitle">设备</span>
+            <span class="m-tag hidden" id="chatTag">在线</span>
+          </div>
+          <div class="m-chat-sub" id="chatSub"></div>
+        </div>
+        <div class="m-chat-actions">
+          <button class="m-text-btn hidden" id="btnManageGroup">群管理</button>
+          <button class="m-text-btn m-muted" id="btnClearChat">清空</button>
+        </div>
+      </header>
+
+      <div class="m-messages" id="messages"></div>
+
+      <!-- Attachment Drawer -->
+      <div class="m-drawer hidden" id="attachDrawer">
+        <button class="m-drawer-item" id="actPickFiles">
+          <span class="m-drawer-icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+          </span>
+          <span>发送文件</span>
+        </button>
+        <button class="m-drawer-item" id="actPickFolder">
+          <span class="m-drawer-icon amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+          </span>
+          <span>发送文件夹</span>
+        </button>
+        <button class="m-drawer-item" id="actPasteClipboard">
+          <span class="m-drawer-icon green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2" width="6" height="4" rx="1"/>
+              <path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/>
+            </svg>
+          </span>
+          <span>粘贴发送</span>
+        </button>
+      </div>
+
+      <footer class="m-composer">
+        <button class="m-plus-btn" id="btnToggleDrawer" aria-label="展开附件菜单">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+        <textarea id="msgInput" rows="1" placeholder="输入消息..."></textarea>
+        <button class="m-send-btn" id="btnSend">发送</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Rename Sheet -->
+  <div class="m-modal-bg hidden" id="renameModal">
+    <div class="m-sheet">
+      <div class="m-sheet-title">修改设备名称</div>
+      <input type="text" id="inputRename" class="m-input" maxlength="48" placeholder="输入设备名称" />
+      <div class="m-err hidden" id="renameErr"></div>
+      <div class="m-sheet-btns">
+        <button class="m-btn m-btn-ghost" data-close="renameModal">取消</button>
+        <button class="m-btn m-btn-primary" id="btnConfirmRename">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Peer Sheet -->
+  <div class="m-modal-bg hidden" id="addPeerModal">
+    <div class="m-sheet">
+      <div class="m-sheet-title">手动添加设备</div>
+      <p class="m-sheet-desc">输入对方显示的 IP 地址和端口进行直连。</p>
+      <div class="m-row-inputs">
+        <input type="text" id="inputPeerIp" class="m-input" style="flex:1" placeholder="例如 192.168.1.50" inputmode="decimal" />
+        <input type="number" id="inputPeerPort" class="m-input" style="width:94px" value="45455" inputmode="numeric" />
+      </div>
+      <div class="m-err hidden" id="addPeerErr"></div>
+      <div class="m-sheet-btns">
+        <button class="m-btn m-btn-ghost" data-close="addPeerModal">取消</button>
+        <button class="m-btn m-btn-primary" id="btnConfirmAddPeer">连接</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group Sheet -->
+  <div class="m-modal-bg hidden" id="groupModal">
+    <div class="m-sheet">
+      <div class="m-sheet-title" id="groupModalTitle">创建群组</div>
+      <input type="text" id="inputGroupName" class="m-input" maxlength="40" placeholder="群组名称（如：办公室）" />
+      <div class="m-member-label">选择成员（已包含本机）</div>
+      <div class="m-member-list" id="groupMemberList"></div>
+      <div class="m-err hidden" id="groupErr"></div>
+      <div class="m-sheet-btns">
+        <button class="m-btn m-btn-danger hidden" id="btnLeaveGroup">退出</button>
+        <button class="m-btn m-btn-ghost" data-close="groupModal">取消</button>
+        <button class="m-btn m-btn-primary" id="btnConfirmGroup">创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NIC Picker Sheet -->
+  <div class="m-modal-bg hidden" id="nicModal" role="dialog" aria-modal="true" aria-labelledby="nicModalTitle">
+    <div class="m-sheet m-nic-sheet">
+      <div class="m-sheet-handle" aria-hidden="true"></div>
+      <div class="m-sheet-head">
+        <div class="m-sheet-head-text">
+          <div class="m-sheet-title" id="nicModalTitle">选择网络接口</div>
+          <p class="m-sheet-desc">自动模式扫描全部活跃网卡，指定后仅显示对应网段设备</p>
+        </div>
+        <button type="button" class="m-icon-btn m-nic-refresh" id="btnRefreshNics" aria-label="刷新网卡列表" title="刷新网卡列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+            <polyline points="21 3 21 8 16 8"/>
+          </svg>
+        </button>
+      </div>
+      <div class="m-nic-list" id="nicOptionList"></div>
+      <button type="button" class="m-btn m-btn-ghost m-nic-cancel" data-close="nicModal">取消</button>
+    </div>
+  </div>
+
+  <div id="toasts" class="m-toasts"></div>
+  <script src="mobile.js"></script>
+</body>
+</html>

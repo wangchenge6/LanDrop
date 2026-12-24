@@ -23,6 +23,8 @@ pub struct AppConfig {
     #[serde(default = "default_true")]
     pub notify_enabled: bool,
     #[serde(default)]
+    pub auto_start: bool,
+    #[serde(default)]
     pub groups: Vec<GroupInfo>,
 }
 
@@ -113,6 +115,7 @@ pub fn load_or_init() -> LoadedConfig {
             selected_nic: None,
             close_to_tray: true,
             notify_enabled: true,
+            auto_start: false,
             groups: Vec::new(),
         });
 

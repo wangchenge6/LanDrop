@@ -343,6 +343,28 @@ pub fn unique_dest_path(dir: &Path, sanitized_name: &str) -> PathBuf {
     dir.join(format!("{}_{}", uuid::Uuid::new_v4(), sanitized_name))
 }
 
+pub fn normalize_windows_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        normalize_windows_path_str(&path.to_string_lossy())
+    }
+    #[cfg(not(windows))]
+    {
+        path.to_path_buf()
+    }
+}
+
+pub fn normalize_windows_path_str(raw: &str) -> PathBuf {
+    let stripped = if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = raw.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        raw.to_string()
+    };
+    PathBuf::from(stripped.replace('/', r"\"))
+}
+
 pub fn sanitize_device_name(raw: &str) -> Result<String, String> {
     let trimmed: String = raw
         .chars()
