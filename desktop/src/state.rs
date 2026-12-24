@@ -1,5 +1,5 @@
 use crate::config::{save_config, AppConfig};
-use crate::network::{list_active_interfaces_for, same_subnet, NetInterface};
+use crate::network::{ip_matches_interface, list_active_interfaces_for, same_subnet, NetInterface};
 use crate::protocol::{sanitize_device_name, GroupInfo};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -74,6 +74,7 @@ pub struct SelfInfo {
     pub auto_accept: bool,
     pub close_to_tray: bool,
     pub notify_enabled: bool,
+    pub auto_start: bool,
     pub is_primary: bool,
     pub config_path: String,
     pub version: String,
@@ -240,6 +241,7 @@ pub struct AppState {
     auto_accept: AtomicBool,
     close_to_tray: AtomicBool,
     notify_enabled: AtomicBool,
+    auto_start: AtomicBool,
     peers: RwLock<HashMap<String, PeerInfo>>,
     groups: RwLock<HashMap<String, GroupInfo>>,
     pending_offers: RwLock<HashMap<String, oneshot::Sender<bool>>>,
@@ -266,6 +268,7 @@ impl AppState {
         selected_nic: Option<String>,
         close_to_tray: bool,
         notify_enabled: bool,
+        auto_start: bool,
         initial_groups: Vec<GroupInfo>,
         is_primary: bool,
         config_path: Option<PathBuf>,
@@ -291,6 +294,7 @@ impl AppState {
             auto_accept: AtomicBool::new(auto_accept),
             close_to_tray: AtomicBool::new(close_to_tray),
             notify_enabled: AtomicBool::new(notify_enabled),
+            auto_start: AtomicBool::new(auto_start),
             peers: RwLock::new(HashMap::new()),
             groups: RwLock::new(group_map),
             pending_offers: RwLock::new(HashMap::new()),
@@ -329,6 +333,10 @@ impl AppState {
         self.notify_enabled.load(Ordering::Relaxed)
     }
 
+    pub fn auto_start(&self) -> bool {
+        self.auto_start.load(Ordering::Relaxed)
+    }
+
     pub fn stop(&self) {
         self.stopped.store(true, Ordering::SeqCst);
         self.announce_notify.notify_waiters();
@@ -354,6 +362,7 @@ impl AppState {
             selected_nic: self.selected_nic(),
             close_to_tray: self.close_to_tray(),
             notify_enabled: self.notify_enabled(),
+            auto_start: self.auto_start(),
             groups: self.list_groups(),
         };
         let _ = save_config(path, &cfg);
@@ -396,6 +405,12 @@ impl AppState {
         enabled
     }
 
+    pub fn set_auto_start(&self, enabled: bool) -> bool {
+        self.auto_start.store(enabled, Ordering::Relaxed);
+        self.persist_if_primary();
+        enabled
+    }
+
     pub fn set_selected_nic(&self, ip: Option<String>, persist: bool) -> Option<String> {
         let normalized = ip
             .map(|s| s.trim().to_string())
@@ -407,20 +422,30 @@ impl AppState {
         normalized
     }
 
-    pub fn clear_auto_peers(&self) {
-        let changed = {
+    pub fn prune_peers_for_selected_nic(&self) {
+        let selected = self.selected_nic();
+        let active_iface = selected
+            .as_deref()
+            .and_then(|sel| list_active_interfaces_for(Some(sel)).into_iter().next());
+        {
             let mut map = self.peers.write().unwrap();
-            let before = map.len();
-            map.retain(|_, p| p.manual);
-            // Reset verified_ip on remaining manual peers so next connect re-evaluates on new NIC.
+            if let Some(ref iface) = active_iface {
+                map.retain(|_, p| {
+                    p.ips
+                        .iter()
+                        .chain(std::iter::once(&p.ip))
+                        .filter_map(|s| s.parse::<Ipv4Addr>().ok())
+                        .any(|addr| ip_matches_interface(addr, iface))
+                });
+            } else if selected.is_some() {
+                map.clear();
+            }
             for p in map.values_mut() {
                 p.verified_ip = None;
             }
-            map.len() != before
-        };
-        if changed {
-            self.emit_peers();
         }
+        self.rerank_all_peers();
+        self.emit_peers();
     }
 
     pub fn rerank_all_peers(&self) {
@@ -479,6 +504,7 @@ impl AppState {
             auto_accept: self.auto_accept(),
             close_to_tray: self.close_to_tray(),
             notify_enabled: self.notify_enabled(),
+            auto_start: self.auto_start(),
             is_primary: self.is_primary,
             config_path: self
                 .config_path
@@ -648,14 +674,67 @@ impl AppState {
         }
     }
 
+    pub fn filter_peer_for_nic(mut peer: PeerInfo, active_iface: Option<&NetInterface>) -> Option<PeerInfo> {
+        let Some(iface) = active_iface else {
+            return Some(peer);
+        };
+        let mut matched: Vec<String> = Vec::new();
+        let mut loopback: Vec<String> = Vec::new();
+        for raw in std::iter::once(&peer.ip).chain(peer.ips.iter()) {
+            let Ok(v4) = raw.parse::<Ipv4Addr>() else {
+                continue;
+            };
+            if !ip_matches_interface(v4, iface) {
+                continue;
+            }
+            let s = v4.to_string();
+            if v4.is_loopback() {
+                if !loopback.contains(&s) {
+                    loopback.push(s);
+                }
+            } else if !matched.contains(&s) {
+                matched.push(s);
+            }
+        }
+        matched.extend(loopback);
+        if matched.is_empty() {
+            return None;
+        }
+        peer.ip = matched[0].clone();
+        peer.ips = matched;
+        Some(peer)
+    }
+
     pub fn list_peers(&self) -> Vec<PeerInfo> {
-        let mut list: Vec<PeerInfo> = self.peers.read().unwrap().values().cloned().collect();
+        let selected = self.selected_nic();
+        let active_iface = selected
+            .as_deref()
+            .and_then(|sel| list_active_interfaces_for(Some(sel)).into_iter().next());
+        if selected.is_some() && active_iface.is_none() {
+            return Vec::new();
+        }
+        let mut list: Vec<PeerInfo> = self
+            .peers
+            .read()
+            .unwrap()
+            .values()
+            .cloned()
+            .filter_map(|p| Self::filter_peer_for_nic(p, active_iface.as_ref()))
+            .collect();
         list.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then(a.id.cmp(&b.id)));
         list
     }
 
     pub fn get_peer(&self, id: &str) -> Option<PeerInfo> {
-        self.peers.read().unwrap().get(id).cloned()
+        let selected = self.selected_nic();
+        let active_iface = selected
+            .as_deref()
+            .and_then(|sel| list_active_interfaces_for(Some(sel)).into_iter().next());
+        if selected.is_some() && active_iface.is_none() {
+            return None;
+        }
+        let raw = self.peers.read().unwrap().get(id).cloned()?;
+        Self::filter_peer_for_nic(raw, active_iface.as_ref())
     }
 
     /// Returns `(is_new, changed)`.
@@ -779,7 +858,7 @@ impl AppState {
             }
         };
 
-        if changed {
+        if is_new || changed {
             self.emit_peers();
         }
         (is_new, changed)
