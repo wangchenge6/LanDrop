@@ -1,9 +1,9 @@
-use crate::network::advertised_ips_for;
+use crate::network::{advertised_ips_for, list_interfaces};
 use crate::protocol::{
     read_frame, sanitize_filename, sanitize_rel_path, unique_dest_dir, unique_dest_path,
     write_frame, GroupInfo, WireMessage, MAX_FOLDER_ENTRIES, STREAM_CHUNK_SIZE,
 };
-use crate::state::{AppState, CancelHandle, ChatEvent, PeerInfo, TransferEvent};
+use crate::state::{is_local_non_loopback, AppState, CancelHandle, ChatEvent, PeerInfo, TransferEvent};
 use serde_json::json;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4};
@@ -181,6 +181,8 @@ async fn connect_peer_tcp(
             candidates.push(ip.clone());
         }
     }
+    let all_local = list_interfaces();
+    candidates.retain(|ip| !is_local_non_loopback(ip, &all_local));
     if candidates.is_empty() {
         return Err("目标设备没有可用的 IP 地址".to_string());
     }

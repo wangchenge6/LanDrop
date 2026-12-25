@@ -772,7 +772,7 @@
     el.settingAddrVal.textContent = `${state.self.primary_ip}:${state.self.tcp_port}`;
     el.settingSaveDir.textContent = state.self.save_dir || "Download/LanDrop";
     el.filesDirText.textContent = state.self.save_dir || "Download/LanDrop";
-    el.versionTag.textContent = `v${state.self.version || "0.4.1"}`;
+    el.versionTag.textContent = `v${state.self.version || "0.4.2"}`;
     el.chkAutoAccept.checked = !!state.self.auto_accept;
     el.chkNotify.checked = state.self.notify_enabled !== false;
     renderNicControls();

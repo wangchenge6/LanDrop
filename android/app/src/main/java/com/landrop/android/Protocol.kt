@@ -21,7 +21,7 @@ object ProtocolConstants {
     const val STREAM_CHUNK_SIZE = 256 * 1024
     const val MAX_NAME_CHARS = 48
     const val MAX_FOLDER_ENTRIES = 500_000
-    const val APP_VERSION = "0.4.1"
+    const val APP_VERSION = "0.4.2"
 }
 
 data class NetInterface(

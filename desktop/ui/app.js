@@ -822,7 +822,10 @@
     });
     el.multiTag.classList.toggle("hidden", state.self.is_primary);
     el.chkAutoAccept.checked = !!state.self.auto_accept;
-    el.chkNotify.checked = state.self.notify_enabled !== false;
+    const notifySupported = state.self.notify_supported !== false;
+    el.chkNotify.checked = notifySupported && state.self.notify_enabled !== false;
+    const notifyRow = el.chkNotify.closest(".setting-item");
+    if (notifyRow) notifyRow.classList.toggle("hidden", !notifySupported);
     el.chkCloseToTray.checked = state.self.close_to_tray !== false;
     if (el.chkAutoStart) el.chkAutoStart.checked = !!state.self.auto_start;
     el.saveDirText.textContent = state.self.save_dir;
@@ -2067,7 +2070,8 @@
       const roomId = resolveRoomIdForEvent(msg);
       upsertRoomItem(roomId, { kind: "chat", ...msg });
 
-      if (!msg.outgoing && state.self && state.self.notify_enabled !== false) {
+      if (!msg.outgoing && state.self) {
+        const canNotify = state.self.notify_supported !== false && state.self.notify_enabled !== false;
         let title = msg.from_name || t("notif.newMessage");
         if (msg.group_id) {
           const g = state.groups.get(msg.group_id);
@@ -2077,10 +2081,10 @@
         }
         const focused = isWindowActive();
         if (!focused) {
-          invoke("trigger_notification", { title, body: msg.text || "", roomId }).catch(() => {});
+          if (canNotify) invoke("trigger_notification", { title, body: msg.text || "", roomId }).catch(() => {});
         } else if (state.activeId !== roomId) {
           toast(`${title}：${(msg.text || "").slice(0, 40)}`, "info", 3200);
-          invoke("trigger_notification", { title, body: "", roomId, forceSoundOnly: true }).catch(() => {});
+          if (canNotify) invoke("trigger_notification", { title, body: "", roomId, forceSoundOnly: true }).catch(() => {});
         }
       }
     });
@@ -2104,7 +2108,7 @@
 
       upsertRoomItem(roomId, { kind: "file", ...tr });
 
-      const notifyOn = state.self && state.self.notify_enabled !== false;
+      const notifyOn = state.self && state.self.notify_supported !== false && state.self.notify_enabled !== false;
       const focused = isWindowActive();
       const noun = tr.is_dir ? t("notif.nounFolder") : t("notif.nounFile");
       if (isNewPending) {

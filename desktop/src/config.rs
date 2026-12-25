@@ -82,24 +82,48 @@ pub fn config_dir() -> PathBuf {
         .join("LanDrop")
 }
 
-fn acquire_instance_slot(dir: &Path) -> (u32, Option<File>) {
-    for slot in 1..=32u32 {
-        let path = dir.join(format!("instance-{slot}.lock"));
-        if let Ok(file) = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .open(&path)
-        {
-            if file.try_lock().is_ok() {
-                return (slot, Some(file));
-            }
-        }
+/// 单实例锁：已有 LanDrop 在运行时返回 None（调用方负责唤醒已运行实例并退出）。
+pub fn try_acquire_instance_lock(dir: &Path) -> Option<File> {
+    let _ = fs::create_dir_all(dir);
+    let path = dir.join("instance.lock");
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .open(&path)
+        .ok()?;
+    if file.try_lock().is_ok() {
+        Some(file)
+    } else {
+        None
     }
-    (0, None)
 }
 
-pub fn load_or_init() -> LoadedConfig {
+/// 通知已运行的实例把主窗口显示/前置（主实例在 127.0.0.1 的随机端口监听，端口写在 instance.ipc）。
+pub fn signal_existing_instance(dir: &Path) -> bool {
+    use std::io::Write;
+    use std::net::{SocketAddr, TcpStream};
+    use std::time::Duration;
+    let ipc_file = dir.join("instance.ipc");
+    for _ in 0..30 {
+        if let Ok(text) = fs::read_to_string(&ipc_file) {
+            if let Ok(port) = text.trim().parse::<u16>() {
+                let addr = SocketAddr::from(([127, 0, 0, 1], port));
+                if let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(250)) {
+                    let _ = stream.set_write_timeout(Some(Duration::from_millis(400)));
+                    if stream.write_all(b"SHOW\n").is_ok() {
+                        let _ = stream.flush();
+                        return true;
+                    }
+                }
+            }
+        }
+        std::thread::sleep(Duration::from_millis(80));
+    }
+    false
+}
+
+pub fn load_or_init(lock_file: Option<File>) -> LoadedConfig {
     let dir = config_dir();
     let _ = fs::create_dir_all(&dir);
     let config_path = dir.join("config.json");
@@ -129,26 +153,11 @@ pub fn load_or_init() -> LoadedConfig {
         config.save_dir = default_save_dir();
     }
 
-    let (slot, lock_file) = acquire_instance_slot(&dir);
-    let is_primary = slot == 1;
-
-    if is_primary {
-        let _ = save_config(&config_path, &config);
-    } else {
-        // Running a second instance on the same PC gets an isolated ephemeral ID
-        // so both instances can discover and transfer to each other without clobbering config.
-        config.device_id = Uuid::new_v4().to_string();
-        if slot > 1 {
-            config.device_name = format!("{} #{}", config.device_name, slot);
-        } else {
-            config.device_name = format!("{} #{}", config.device_name, &config.device_id[..4]);
-        }
-    }
-
+    let _ = save_config(&config_path, &config);
     LoadedConfig {
         config,
         config_path,
-        is_primary,
+        is_primary: true,
         lock_file,
     }
 }
