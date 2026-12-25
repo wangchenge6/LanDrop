@@ -1,8 +1,10 @@
 pub mod autostart;
+pub mod cli;
 pub mod clipboard;
 pub mod config;
 pub mod network;
 pub mod notify;
+pub mod ops;
 pub mod protocol;
 pub mod state;
 pub mod transfer;
@@ -12,6 +14,7 @@ mod tests {
     use crate::clipboard::{cleanup_pasted_files, inspect_paths, save_pasted_image};
     use crate::network::{list_interfaces, send_bye_sync, spawn_discovery, DiscoveryConfig};
     use crate::notify::{build_toast_xml, escape_xml};
+    use crate::ops;
     use crate::protocol::{
         sanitize_filename, sanitize_rel_path, unique_dest_dir, unique_dest_path, GroupInfo,
     };
@@ -482,5 +485,68 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir_a);
         let _ = std::fs::remove_dir_all(&dir_b);
         let _ = std::fs::remove_dir_all(&dir_c);
+    }
+
+    #[tokio::test]
+    async fn test_cli_ops_send_text_files_wait_and_listen_filter() {
+        let dir_a = temp_dir("cli_a");
+        let dir_b = temp_dir("cli_b");
+        let (a, _, _) = spawn_node("CLI-Sender", dir_a.clone(), false, 0).await;
+        let (b, sink_b, _) = spawn_node("CLI-Receiver", dir_b.clone(), true, 0).await;
+        connect_peer_manual(a.clone(), "127.0.0.1".to_string(), b.tcp_port)
+            .await
+            .unwrap();
+
+        // Text via shared ops helper, including response formatting used by CLI/RPC
+        let evt = ops::send_text_to(a.clone(), b.id.clone(), "hello cli".to_string())
+            .await
+            .unwrap();
+        let text_resp = ops::send_text_response(evt);
+        assert_eq!(text_resp["ok"], true);
+        assert!(sink_b
+            .snapshot()
+            .into_iter()
+            .any(|(ev, v)| ev == "chat-message" && v["text"] == "hello cli" && v["outgoing"] == false));
+
+        // File send + wait_transfers using the same subscribe-before-send pattern as CLI
+        let src = dir_a.join("cli-report.txt");
+        std::fs::write(&src, b"cli payload").unwrap();
+        let rx = a.subscribe_events();
+        let ops::SendFilesResult {
+            transfers: initial,
+            errors,
+        } = ops::send_files_to(
+            a.clone(),
+            b.id.clone(),
+            vec![src.to_string_lossy().to_string()],
+        )
+        .await
+        .unwrap();
+        assert!(errors.is_empty());
+        assert_eq!(initial.len(), 1);
+        let (final_transfers, timed_out) =
+            ops::wait_transfers(rx, &initial, Duration::from_secs(10)).await;
+        assert!(!timed_out);
+        assert_eq!(final_transfers[0].status, "completed");
+        let received = PathBuf::from(final_transfers[0].save_path.clone().unwrap());
+        assert_eq!(std::fs::read(received).unwrap(), b"cli payload");
+
+        let resp = ops::send_files_response(errors, final_transfers, timed_out, true);
+        assert_eq!(resp["ok"], true);
+
+        // listen filter: incoming chat and incoming completed transfer pass, outgoing ones do not
+        let chat_payload = serde_json::json!({"outgoing": false, "text": "hi"});
+        assert!(ops::listen_event_payload("chat-message", &chat_payload).is_some());
+        let outgoing_transfer = serde_json::json!({"outgoing": true, "status": "completed"});
+        assert!(ops::listen_event_payload("transfer-update", &outgoing_transfer).is_none());
+        let incoming_done = serde_json::json!({"outgoing": false, "status": "completed"});
+        assert!(ops::listen_event_payload("transfer-update", &incoming_done).is_some());
+        let incoming_progress = serde_json::json!({"outgoing": false, "status": "transferring"});
+        assert!(ops::listen_event_payload("transfer-update", &incoming_progress).is_none());
+
+        a.stop();
+        b.stop();
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
     }
 }

@@ -43,6 +43,11 @@ pub fn build_toast_xml(title: &str, body: &str, silent: bool) -> String {
     )
 }
 
+/// Linux 端未做系统通知（notify-send 无法点击跳转且发行版差异大），设置里直接隐藏消息通知。
+pub fn supports_notifications() -> bool {
+    cfg!(windows)
+}
+
 #[cfg(windows)]
 pub fn init_app_id(config_dir: &Path, icon_png: &[u8]) {
     use windows::core::HSTRING;

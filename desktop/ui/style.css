@@ -127,7 +127,7 @@ button, input, textarea {
   height: 6px;
   border-radius: 50%;
   background: var(--success);
-  animation: pulse 2s ease-in-out infinite;
+  animation: pulse 2s ease-in-out 3;
 }
 
 @keyframes pulse {
@@ -879,7 +879,7 @@ button, input, textarea {
   inset: 0;
   border-radius: 50%;
   border: 1.5px solid rgba(37, 99, 235, 0.22);
-  animation: radar 3s ease-out infinite;
+  animation: radar 3s ease-out 2;
 }
 
 .ring.r2 {

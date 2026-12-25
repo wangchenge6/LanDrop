@@ -1,5 +1,5 @@
 use crate::config::{save_config, AppConfig};
-use crate::network::{ip_matches_interface, list_active_interfaces_for, same_subnet, NetInterface};
+use crate::network::{ip_matches_interface, list_active_interfaces_for, list_interfaces, same_subnet, NetInterface};
 use crate::protocol::{sanitize_device_name, GroupInfo};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
-use tokio::sync::{oneshot, Mutex as AsyncMutex, Notify};
+use tokio::sync::{broadcast, oneshot, Mutex as AsyncMutex, Notify};
 
 pub trait EventSink: Send + Sync + 'static {
     fn emit(&self, event: &str, payload: serde_json::Value);
@@ -74,6 +74,7 @@ pub struct SelfInfo {
     pub auto_accept: bool,
     pub close_to_tray: bool,
     pub notify_enabled: bool,
+    pub notify_supported: bool,
     pub auto_start: bool,
     pub is_primary: bool,
     pub config_path: String,
@@ -161,6 +162,20 @@ pub fn ipv4_priority(ip: &str) -> u8 {
     }
 }
 
+/// 本机网卡自身的 IP（非回环）不可能是对端地址：VMware NAT 等环境可能把对端广播
+/// 以本机另一块网卡的源 IP 送回，若当候选会把本机 IP 误判为对端（导致连到自己）。
+pub(crate) fn is_local_non_loopback(ip: &str, local_ifaces: &[NetInterface]) -> bool {
+    let Ok(v4) = ip.trim().parse::<Ipv4Addr>() else {
+        return false;
+    };
+    if v4.is_loopback() || v4.is_unspecified() {
+        return false;
+    }
+    local_ifaces
+        .iter()
+        .any(|i| i.ip.parse::<Ipv4Addr>().ok() == Some(v4))
+}
+
 fn score_candidate_ip(
     ip: &str,
     verified_ip: Option<&str>,
@@ -205,9 +220,13 @@ fn merge_and_rank_ips(
     selected_nic: Option<&str>,
 ) -> Vec<String> {
     let mut list: Vec<String> = Vec::with_capacity(existing.len() + incoming.len() + 2);
+    let all_local = list_interfaces();
     for ip in incoming.iter().chain(existing.iter()) {
         let trimmed = ip.trim();
         if trimmed.is_empty() || trimmed == "0.0.0.0" {
+            continue;
+        }
+        if is_local_non_loopback(trimmed, &all_local) {
             continue;
         }
         if let Ok(v4) = trimmed.parse::<Ipv4Addr>() {
@@ -252,6 +271,7 @@ pub struct AppState {
     pub rebind_notify: Arc<Notify>,
     stopped: AtomicBool,
     sink: Arc<dyn EventSink>,
+    events: broadcast::Sender<(String, serde_json::Value)>,
     _lock_file: Mutex<Option<File>>,
 }
 
@@ -305,6 +325,7 @@ impl AppState {
             rebind_notify: Arc::new(Notify::new()),
             stopped: AtomicBool::new(false),
             sink,
+            events: broadcast::channel(512).0,
             _lock_file: Mutex::new(lock_file),
         }
     }
@@ -504,6 +525,7 @@ impl AppState {
             auto_accept: self.auto_accept(),
             close_to_tray: self.close_to_tray(),
             notify_enabled: self.notify_enabled(),
+            notify_supported: crate::notify::supports_notifications(),
             auto_start: self.auto_start(),
             is_primary: self.is_primary,
             config_path: self
@@ -516,7 +538,12 @@ impl AppState {
     }
 
     pub fn emit(&self, event: &str, payload: serde_json::Value) {
+        let _ = self.events.send((event.to_string(), payload.clone()));
         self.sink.emit(event, payload);
+    }
+
+    pub fn subscribe_events(&self) -> broadcast::Receiver<(String, serde_json::Value)> {
+        self.events.subscribe()
     }
 
     pub fn emit_peers(&self) {
@@ -755,6 +782,7 @@ impl AppState {
         }
         let selected = self.selected_nic();
         let local_ifaces = list_active_interfaces_for(selected.as_deref());
+        let observed_is_local = is_local_non_loopback(observed_ip.trim(), &list_interfaces());
         let mut incoming_ips = Vec::with_capacity(advertised_ips.len() + 1);
         if !observed_ip.trim().is_empty() {
             incoming_ips.push(observed_ip.trim().to_string());
@@ -779,9 +807,9 @@ impl AppState {
                         existing.tcp_port = tcp_port;
                         changed = true;
                     }
-                    if tcp_verified && !observed_ip.is_empty() {
+                    if tcp_verified && !observed_is_local && !observed_ip.is_empty() {
                         existing.verified_ip = Some(observed_ip.clone());
-                    } else if !from_manual && !observed_ip.is_empty() {
+                    } else if !from_manual && !observed_is_local && !observed_ip.is_empty() {
                         existing.last_udp_src = Some(observed_ip.clone());
                     }
 
@@ -812,12 +840,12 @@ impl AppState {
                     (false, changed)
                 }
                 None => {
-                    let verified = if tcp_verified && !observed_ip.is_empty() {
+                    let verified = if tcp_verified && !observed_is_local && !observed_ip.is_empty() {
                         Some(observed_ip.clone())
                     } else {
                         None
                     };
-                    let udp_src = if !from_manual && !tcp_verified && !observed_ip.is_empty() {
+                    let udp_src = if !from_manual && !tcp_verified && !observed_is_local && !observed_ip.is_empty() {
                         Some(observed_ip.clone())
                     } else {
                         None
@@ -830,10 +858,9 @@ impl AppState {
                         &local_ifaces,
                         selected.as_deref(),
                     );
-                    let best = ranked
-                        .first()
-                        .cloned()
-                        .unwrap_or_else(|| observed_ip.clone());
+                    let Some(best) = ranked.first().cloned() else {
+                        return (false, false);
+                    };
                     if best.is_empty() {
                         return (false, false);
                     }
@@ -865,6 +892,9 @@ impl AppState {
     }
 
     pub fn mark_peer_verified_ip(&self, peer_id: &str, ip: &str) {
+        if is_local_non_loopback(ip, &list_interfaces()) {
+            return;
+        }
         let selected = self.selected_nic();
         let local_ifaces = list_active_interfaces_for(selected.as_deref());
         let mut changed = false;

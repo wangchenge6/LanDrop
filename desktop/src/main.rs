@@ -1,24 +1,23 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use lan_drop::autostart;
+use lan_drop::cli;
 use lan_drop::clipboard::{self, StagedItem};
 use lan_drop::config::{self, current_os};
 use lan_drop::network::{self, list_interfaces, DiscoveryConfig, NetInterface};
 use lan_drop::notify;
+use lan_drop::ops;
 use lan_drop::protocol::{
     normalize_windows_path, sanitize_device_name, GroupInfo, DEFAULT_DISCOVERY_PORT,
     DEFAULT_TCP_PORT,
 };
-use lan_drop::state::{AppState, ChatEvent, EventSink, PeerInfo, SelfInfo, TransferEvent};
+use lan_drop::state::{AppState, ChatEvent, EventSink, PeerInfo, SelfInfo};
 use lan_drop::transfer::{
     self, bind_tcp_listener, connect_peer_manual, notify_group_leave, notify_rename_to_peers,
-    scan_folder, send_chat, send_custom_group_chat, send_group_chat, start_send_file,
-    start_send_folder_with_plan, sync_group_to_members,
+    sync_group_to_members,
 };
-use serde::Serialize;
 use serde_json::json;
 use std::collections::HashMap;
-use std::path::PathBuf;
 #[cfg(not(target_os = "windows"))]
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -57,18 +56,235 @@ impl RuntimeFlags {
     }
 }
 
-#[derive(Serialize)]
-struct SendFilesResult {
-    transfers: Vec<TransferEvent>,
-    errors: Vec<String>,
-}
-
 fn show_and_focus_main(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.show();
         let _ = win.unminimize();
         let _ = win.set_focus();
     }
+}
+
+/// 单实例 IPC + 本地 CLI 桥接：本机再次启动时通过 `instance.ipc` 里的端口唤醒已有窗口；
+/// `LanDrop cli ...` 也走这个端口，把操作转发给正在运行的 GUI。
+fn start_instance_ipc(cfg_dir: std::path::PathBuf, handle: AppHandle) {
+    let Ok(listener) = std::net::TcpListener::bind(("127.0.0.1", 0)) else {
+        return;
+    };
+    let Ok(addr) = listener.local_addr() else {
+        return;
+    };
+    let _ = std::fs::write(cfg_dir.join("instance.ipc"), addr.port().to_string());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(stream) = stream else {
+                continue;
+            };
+            let handle = handle.clone();
+            std::thread::spawn(move || handle_ipc_connection(stream, handle));
+        }
+    });
+}
+
+fn handle_ipc_connection(mut stream: std::net::TcpStream, handle: AppHandle) {
+    use std::io::{BufRead, BufReader, Write};
+    use std::time::Duration;
+
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
+    let mut reader = match stream.try_clone() {
+        Ok(s) => BufReader::new(s),
+        Err(_) => return,
+    };
+    let mut line = String::new();
+    if reader.read_line(&mut line).is_err() {
+        return;
+    }
+    let line = line.trim();
+    if line.is_empty() {
+        return;
+    }
+    if line == "SHOW" {
+        std::thread::spawn(move || {
+            // 主实例可能刚启动、窗口尚未创建，短暂重试直到窗口可用。
+            for _ in 0..50 {
+                if handle.get_webview_window("main").is_some() {
+                    show_and_focus_main(&handle);
+                    let _ = handle.emit("window-focused", json!({}));
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
+        return;
+    }
+
+    let req: serde_json::Value = match serde_json::from_str(line) {
+        Ok(v) => v,
+        Err(e) => {
+            let resp = json!({ "ok": false, "error": format!("无效的 IPC 请求: {e}") });
+            let _ = writeln!(stream, "{resp}");
+            let _ = stream.flush();
+            return;
+        }
+    };
+    let Some(app_state) = handle.try_state::<Arc<AppState>>() else {
+        let resp = json!({ "ok": false, "error": "LanDrop 仍在启动中，请稍后重试" });
+        let _ = writeln!(stream, "{resp}");
+        let _ = stream.flush();
+        return;
+    };
+    let state = app_state.inner().clone();
+    let cmd = req.get("cmd").and_then(|v| v.as_str()).unwrap_or("");
+    match cmd {
+        "snapshot" => {
+            let resp = json!({
+                "ok": true,
+                "self": state.self_info(list_interfaces()),
+                "peers": state.list_peers(),
+                "groups": state.list_groups(),
+            });
+            let _ = writeln!(stream, "{resp}");
+        }
+        "send_text" => {
+            let peer_id = req
+                .get("peer_id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let text = req
+                .get("text")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let resp = if peer_id.is_empty() {
+                json!({ "ok": false, "error": "缺少 peer_id" })
+            } else {
+                match tauri::async_runtime::block_on(ops::send_text_to(state, peer_id, text)) {
+                    Ok(evt) => ops::send_text_response(evt),
+                    Err(e) => json!({ "ok": false, "error": e }),
+                }
+            };
+            let _ = writeln!(stream, "{resp}");
+        }
+        "send_files" => {
+            let peer_id = req
+                .get("peer_id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let paths: Vec<String> = req
+                .get("paths")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(ToString::to_string))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let wait = req.get("wait").and_then(|v| v.as_bool()).unwrap_or(true);
+            let timeout_secs = req
+                .get("timeout_secs")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(300);
+            let resp = if peer_id.is_empty() || paths.is_empty() {
+                json!({ "ok": false, "error": "缺少 peer_id 或 paths" })
+            } else {
+                let rx = state.subscribe_events();
+                match tauri::async_runtime::block_on(ops::send_files_to(
+                    state.clone(),
+                    peer_id,
+                    paths,
+                )) {
+                    Ok(ops::SendFilesResult {
+                        transfers: initial,
+                        errors,
+                    }) => {
+                        let (transfers, timed_out) = if wait && !initial.is_empty() {
+                            let dur = if timeout_secs == 0 {
+                                Duration::from_secs(60 * 60 * 24 * 7)
+                            } else {
+                                Duration::from_secs(timeout_secs)
+                            };
+                            tauri::async_runtime::block_on(ops::wait_transfers(
+                                rx, &initial, dur,
+                            ))
+                        } else {
+                            (initial, false)
+                        };
+                        ops::send_files_response(errors, transfers, timed_out, wait)
+                    }
+                    Err(e) => json!({ "ok": false, "error": e }),
+                }
+            };
+            let _ = writeln!(stream, "{resp}");
+        }
+        "listen" => {
+            let once = req.get("once").and_then(|v| v.as_bool()).unwrap_or(false);
+            let timeout_secs = req
+                .get("timeout_secs")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(60);
+            handle_ipc_listen(stream, state, once, timeout_secs);
+            return;
+        }
+        other => {
+            let resp = json!({ "ok": false, "error": format!("未知的 IPC 命令: {other}") });
+            let _ = writeln!(stream, "{resp}");
+        }
+    }
+    let _ = stream.flush();
+}
+
+fn handle_ipc_listen(
+    mut stream: std::net::TcpStream,
+    state: Arc<AppState>,
+    once: bool,
+    timeout_secs: u64,
+) {
+    use std::io::Write;
+    use std::time::{Duration, Instant};
+
+    let mut rx = state.subscribe_events();
+    let deadline = if timeout_secs == 0 {
+        None
+    } else {
+        Some(Instant::now() + Duration::from_secs(timeout_secs))
+    };
+    tauri::async_runtime::block_on(async move {
+        loop {
+            let recv = match deadline {
+                Some(dl) => {
+                    let rem = dl.saturating_duration_since(Instant::now());
+                    if rem.is_zero() {
+                        break;
+                    }
+                    match tokio::time::timeout(rem, rx.recv()).await {
+                        Err(_) => break,
+                        Ok(r) => r,
+                    }
+                }
+                None => rx.recv().await,
+            };
+            match recv {
+                Ok((event, payload)) => {
+                    if let Some(data) = ops::listen_event_payload(&event, &payload) {
+                        let line = json!({ "event": event, "data": data });
+                        if writeln!(stream, "{line}")
+                            .and_then(|_| stream.flush())
+                            .is_err()
+                        {
+                            break;
+                        }
+                        if once {
+                            break;
+                        }
+                    }
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+            }
+        }
+    });
 }
 
 fn refresh_tray_and_title(app: &AppHandle) {
@@ -327,7 +543,7 @@ fn trigger_notification(
     room_id: String,
     force_sound_only: Option<bool>,
 ) {
-    if !state.notify_enabled() {
+    if !notify::supports_notifications() || !state.notify_enabled() {
         return;
     }
 
@@ -438,13 +654,7 @@ async fn send_message(
     peer_id: String,
     text: String,
 ) -> Result<ChatEvent, String> {
-    if peer_id == "__all__" {
-        send_group_chat(state.inner().clone(), text).await
-    } else if let Some(gid) = peer_id.strip_prefix("group:") {
-        send_custom_group_chat(state.inner().clone(), gid.to_string(), text).await
-    } else {
-        send_chat(state.inner().clone(), peer_id, text).await
-    }
+    ops::send_text_to(state.inner().clone(), peer_id, text).await
 }
 
 #[tauri::command]
@@ -452,95 +662,8 @@ async fn send_files(
     state: State<'_, Arc<AppState>>,
     peer_id: String,
     paths: Vec<String>,
-) -> Result<SendFilesResult, String> {
-    if paths.is_empty() {
-        return Ok(SendFilesResult {
-            transfers: Vec::new(),
-            errors: Vec::new(),
-        });
-    }
-
-    let (targets, is_group, group_id, group_name): (Vec<String>, bool, Option<String>, Option<String>) =
-        if peer_id == "__all__" {
-            let peers = state.list_peers();
-            if peers.is_empty() {
-                return Err("当前没有其他在线设备".to_string());
-            }
-            (peers.into_iter().map(|p| p.id).collect(), true, None, None)
-        } else if let Some(gid) = peer_id.strip_prefix("group:") {
-            let group = state
-                .get_group(gid)
-                .ok_or_else(|| "群组不存在或已退出".to_string())?;
-            let online: Vec<String> = group
-                .members
-                .iter()
-                .filter(|m| *m != &state.id && state.get_peer(m).is_some())
-                .cloned()
-                .collect();
-            if online.is_empty() {
-                return Err("该群组当前没有其他在线成员".to_string());
-            }
-            (online, true, Some(group.id), Some(group.name))
-        } else {
-            (vec![peer_id.clone()], false, None, None)
-        };
-
-    let mut transfers = Vec::new();
-    let mut errors = Vec::new();
-
-    for raw_path in paths {
-        let path = PathBuf::from(&raw_path);
-        let meta = match tokio::fs::metadata(&path).await {
-            Ok(m) => m,
-            Err(e) => {
-                errors.push(format!("无法读取「{raw_path}」: {e}"));
-                continue;
-            }
-        };
-
-        if meta.is_dir() {
-            match scan_folder(path).await {
-                Ok(plan) => {
-                    for target_id in &targets {
-                        match start_send_folder_with_plan(
-                            state.inner().clone(),
-                            target_id.clone(),
-                            plan.clone(),
-                            is_group,
-                            group_id.clone(),
-                            group_name.clone(),
-                        )
-                        .await
-                        {
-                            Ok(evt) => transfers.push(evt),
-                            Err(e) => errors.push(e),
-                        }
-                    }
-                }
-                Err(e) => errors.push(e),
-            }
-        } else if meta.is_file() {
-            for target_id in &targets {
-                match start_send_file(
-                    state.inner().clone(),
-                    target_id.clone(),
-                    path.clone(),
-                    is_group,
-                    group_id.clone(),
-                    group_name.clone(),
-                )
-                .await
-                {
-                    Ok(evt) => transfers.push(evt),
-                    Err(e) => errors.push(e),
-                }
-            }
-        } else {
-            errors.push(format!("已跳过不支持的路径类型「{raw_path}」"));
-        }
-    }
-
-    Ok(SendFilesResult { transfers, errors })
+) -> Result<ops::SendFilesResult, String> {
+    ops::send_files_to(state.inner().clone(), peer_id, paths).await
 }
 
 #[tauri::command]
@@ -692,6 +815,16 @@ fn open_path_in_os(path: &std::path::Path, reveal: bool) -> Result<(), String> {
         } else {
             path
         };
+        // 某些环境（Live 镜像 / 精简桌面）里 xdg-open 可能把目录交给浏览器打开；
+        // 目录优先直接调用常见文件管理器，找不到再回退 xdg-open。
+        if target.is_dir() {
+            for fm in ["nautilus", "dolphin", "thunar", "pcmanfm", "nemo", "caja"] {
+                if let Ok(mut child) = Command::new(fm).arg(target).spawn() {
+                    let _ = child.try_wait();
+                    return Ok(());
+                }
+            }
+        }
         Command::new("xdg-open")
             .arg(target)
             .spawn()
@@ -761,13 +894,22 @@ fn build_tray(app: &tauri::App, tooltip: &str) -> bool {
 }
 
 fn main() {
+    if let Some(code) = cli::maybe_run_cli() {
+        std::process::exit(code);
+    }
     let cfg_dir = config::config_dir();
     notify::init_app_id(&cfg_dir, APP_ICON_PNG);
 
+    // 单实例：已有实例在运行则唤醒它的主窗口并退出，不再开第二个进程。
+    let Some(lock_file) = config::try_acquire_instance_lock(&cfg_dir) else {
+        config::signal_existing_instance(&cfg_dir);
+        return;
+    };
+
     let app = tauri::Builder::default()
-        .setup(|app| {
+        .setup(move |app| {
             let handle = app.handle().clone();
-            let loaded = config::load_or_init();
+            let loaded = config::load_or_init(Some(lock_file));
 
             let launched_via_autostart = std::env::args().any(|a| a == "--autostart");
             let available_ifaces = list_interfaces();
@@ -826,6 +968,7 @@ fn main() {
 
             app.manage(state);
             app.manage(flags);
+            start_instance_ipc(cfg_dir.clone(), app.handle().clone());
             refresh_tray_and_title(app.handle());
             Ok(())
         })
