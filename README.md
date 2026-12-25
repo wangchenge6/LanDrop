@@ -1,6 +1,6 @@
 # LanDrop
 
-去中心化局域网聊天与文件快传工具（v0.4.2），支持设备自动发现、实时聊天、任意文件与文件夹流式传输、自定义群组、网卡切换过滤及多端互通。
+去中心化局域网聊天与文件快传工具（v0.4.3），支持设备自动发现、实时聊天、任意文件与文件夹流式传输、自定义群组、网卡切换过滤及多端互通。
 
 ## 仓库结构
 
@@ -74,6 +74,8 @@ cd desktop
 cargo test --lib
 cargo build --release
 ```
+
+> **Linux AppImage 使用说明**：双击 AppImage 即可启动。检测到 VMware / VirtualBox / QEMU 等虚拟机时会自动设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1`，避免 WebKitGTK 白屏或停在“加载中...”。首次启动会自动在应用菜单和桌面写入 `LanDrop.desktop` 图标（指向当前 AppImage）。Ubuntu 24.04 若未安装 `libfuse2`，建议执行 `sudo apt install libfuse2t64`，AppImage 会直接挂载运行而不再每次解压，启动更快。
 
 ### 安卓端（Android）
 

@@ -893,10 +893,111 @@ fn build_tray(app: &tauri::App, tooltip: &str) -> bool {
     }
 }
 
+/// Linux 虚拟机（VMware/VirtualBox/QEMU 等）里 WebKitGTK 的 DMA-BUF 渲染器会崩溃导致白屏
+/// 或界面停在初始“加载中...”帧，启动 GUI 前自动检测并禁用 DMA-BUF（用户已手动设置则尊重原值）。
+#[cfg(target_os = "linux")]
+fn configure_linux_webkit_env() {
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some() {
+        return;
+    }
+    const VM_MARKERS: &[&str] = &[
+        "vmware", "virtualbox", "innotek", "qemu", "kvm", "bochs", "xen", "hyper-v", "parallels",
+    ];
+    let is_vm = [
+        "/sys/class/dmi/id/product_name",
+        "/sys/class/dmi/id/sys_vendor",
+        "/sys/class/dmi/id/board_vendor",
+    ]
+    .iter()
+    .filter_map(|path| std::fs::read_to_string(path).ok())
+    .any(|value| {
+        let lower = value.to_lowercase();
+        VM_MARKERS.iter().any(|marker| lower.contains(marker))
+    });
+    if is_vm {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn configure_linux_webkit_env() {}
+
+/// 以 AppImage 方式启动时，首次运行自动写入应用菜单与桌面图标（指向当前 AppImage），
+/// 后续可从桌面/应用菜单直接启动；不会覆盖已有的桌面图标文件。
+#[cfg(target_os = "linux")]
+fn integrate_linux_desktop() {
+    let Ok(appimage) = std::env::var("APPIMAGE") else {
+        return;
+    };
+    let appimage = appimage.trim().to_string();
+    if appimage.is_empty() || !std::path::Path::new(&appimage).exists() {
+        return;
+    }
+    let Some(data_dir) = dirs::data_dir() else {
+        return;
+    };
+    let apps_dir = data_dir.join("applications");
+    let icons_dir = data_dir.join("icons/hicolor/128x128/apps");
+    let _ = std::fs::create_dir_all(&apps_dir);
+    let _ = std::fs::create_dir_all(&icons_dir);
+    let icon_path = icons_dir.join("LanDrop.png");
+    let _ = std::fs::write(&icon_path, APP_ICON_PNG);
+    let desktop_content = format!(
+        "[Desktop Entry]\nType=Application\nName=LanDrop\nComment=去中心化局域网聊天与任意文件/文件夹快传工具\nExec=\"{}\" %U\nIcon={}\nTerminal=false\nCategories=Network;Utility;\nStartupWMClass=LanDrop\n",
+        appimage.replace('"', "\\\""),
+        icon_path.display()
+    );
+    let app_desktop = apps_dir.join("LanDrop.desktop");
+    let _ = std::fs::write(&app_desktop, &desktop_content);
+    // 中文环境里 XDG_DESKTOP_DIR 可能是 ~/桌面，而 GNOME 实际显示的桌面目录是 ~/Desktop；
+    // 对所有真实存在的候选目录（~/Desktop、XDG 指定的目录、~/桌面）各写一份图标。
+    let mut desktop_candidates: Vec<std::path::PathBuf> = Vec::new();
+    if let Some(home) = dirs::home_dir() {
+        desktop_candidates.push(home.join("Desktop"));
+    }
+    if let Some(dir) = dirs::desktop_dir() {
+        if !desktop_candidates.contains(&dir) {
+            desktop_candidates.push(dir);
+        }
+    }
+    if let Some(home) = dirs::home_dir() {
+        let localized = home.join("桌面");
+        if !desktop_candidates.contains(&localized) {
+            desktop_candidates.push(localized);
+        }
+    }
+    for desktop_dir in desktop_candidates.into_iter().filter(|dir| dir.is_dir()) {
+        let desktop_file = desktop_dir.join("LanDrop.desktop");
+        if desktop_file.exists() {
+            continue;
+        }
+        if std::fs::write(&desktop_file, &desktop_content).is_err() {
+            continue;
+        }
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&desktop_file, std::fs::Permissions::from_mode(0o755));
+        // GNOME 桌面需要 trusted 元数据才允许双击启动；失败也不影响应用菜单入口。
+        let _ = std::process::Command::new("gio")
+            .args([
+                "set",
+                &desktop_file.to_string_lossy(),
+                "metadata::trusted",
+                "true",
+            ])
+            .status();
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn integrate_linux_desktop() {}
+
 fn main() {
     if let Some(code) = cli::maybe_run_cli() {
         std::process::exit(code);
     }
+    configure_linux_webkit_env();
+    #[cfg(target_os = "linux")]
+    integrate_linux_desktop();
     let cfg_dir = config::config_dir();
     notify::init_app_id(&cfg_dir, APP_ICON_PNG);
 
@@ -957,8 +1058,14 @@ fn main() {
                 Ok::<_, std::io::Error>(state)
             })?;
 
+            // WebView 可能在 setup 结束前就开始调用 get_self_info 等命令；先 manage 状态，
+            // 避免前端遇到 “state not managed” 后一直停在“加载中...”。
+            app.manage(state.clone());
+            let flags = Arc::new(RuntimeFlags::new(false));
+            app.manage(flags.clone());
+
             let tray_ok = build_tray(app, &format!("LanDrop - {}", state.name()));
-            let flags = Arc::new(RuntimeFlags::new(tray_ok));
+            flags.tray_available.store(tray_ok, Ordering::SeqCst);
 
             if launched_via_autostart && state.close_to_tray() && tray_ok {
                 if let Some(win) = app.get_webview_window("main") {
@@ -966,8 +1073,6 @@ fn main() {
                 }
             }
 
-            app.manage(state);
-            app.manage(flags);
             start_instance_ipc(cfg_dir.clone(), app.handle().clone());
             refresh_tray_and_title(app.handle());
             Ok(())
