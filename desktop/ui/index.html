@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LanDrop - 局域网快传</title>
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("landrop.theme") || "auto";
+        var dark = pref === "dark" || (pref === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -19,10 +29,10 @@
         </div>
         <div class="brand-text">
           <span class="brand-name">LanDrop</span>
-          <span class="brand-sub">局域网快传</span>
+          <span class="brand-sub" data-i18n="brand.sub">局域网快传</span>
         </div>
-        <span class="status-pill" id="onlinePill" title="正在通过局域网 UDP 广播/组播自动发现">
-          <span class="pulse-dot"></span>在线
+        <span class="status-pill" id="onlinePill" data-i18n-title="status.onlineTitle" title="正在通过局域网 UDP 广播/组播自动发现">
+          <span class="pulse-dot"></span><span data-i18n="status.online">在线</span>
         </span>
       </div>
 
@@ -31,9 +41,9 @@
         <div class="avatar avatar-md" id="selfAvatar">?</div>
         <div class="self-meta">
           <div class="self-name-row" id="selfNameView">
-            <span class="self-name" id="selfName" title="双击修改本机名称">加载中...</span>
-            <span class="tag tag-subtle hidden" id="multiTag" title="检测到本机已运行主实例，当前为独立会话">多开</span>
-            <button class="icon-btn icon-btn-xs" id="btnEditName" title="修改本机名称" aria-label="修改本机名称">
+            <span class="self-name" id="selfName" data-i18n-title="self.dblclickRename" title="双击修改本机名称">加载中...</span>
+            <span class="tag tag-subtle hidden" id="multiTag" data-i18n="self.multi" data-i18n-title="self.multiTitle" title="检测到本机已运行主实例，当前为独立会话">多开</span>
+            <button class="icon-btn icon-btn-xs" id="btnEditName" data-i18n-title="self.rename" data-i18n-aria-label="self.rename" title="修改本机名称" aria-label="修改本机名称">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 20h9"/>
                 <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
@@ -41,15 +51,15 @@
             </button>
           </div>
           <div class="self-name-edit hidden" id="selfNameEdit">
-            <input type="text" id="selfNameInput" maxlength="48" placeholder="输入设备名称" />
-            <button class="icon-btn icon-btn-xs icon-btn-ok" id="btnSaveName" title="保存 (Enter)" aria-label="保存">
+            <input type="text" id="selfNameInput" maxlength="48" data-i18n-placeholder="self.namePlaceholder" placeholder="输入设备名称" />
+            <button class="icon-btn icon-btn-xs icon-btn-ok" id="btnSaveName" data-i18n-title="common.saveEnter" data-i18n-aria-label="common.save" title="保存 (Enter)" aria-label="保存">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </button>
-            <button class="icon-btn icon-btn-xs" id="btnCancelName" title="取消 (Esc)" aria-label="取消">
+            <button class="icon-btn icon-btn-xs" id="btnCancelName" data-i18n-title="common.cancelEsc" data-i18n-aria-label="common.cancel" title="取消 (Esc)" aria-label="取消">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
-          <button class="self-addr" id="btnCopyAddr" title="点击复制本机地址">
+          <button class="self-addr" id="btnCopyAddr" data-i18n-title="self.copyAddrTitle" title="点击复制本机地址">
             <span id="selfAddr">--:--</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -60,23 +70,23 @@
       </div>
 
       <!-- Network Interface Switcher -->
-      <div class="nic-row" title="多网卡或连接 VPN 时，可切换并锁定双方共同所在的局域网网卡">
+      <div class="nic-row" data-i18n-title="nic.rowTitle" title="多网卡或连接 VPN 时，可切换并锁定双方共同所在的局域网网卡">
         <svg class="nic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
           <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
           <line x1="6" y1="6" x2="6.01" y2="6"/>
           <line x1="6" y1="18" x2="6.01" y2="18"/>
         </svg>
-        <select id="nicSelect" aria-label="选择网卡">
+        <select id="nicSelect" data-i18n-aria-label="nic.selectAria" aria-label="选择网卡">
           <option value="">自动（全部网卡）</option>
         </select>
       </div>
 
       <!-- Device & Group List -->
       <div class="list-header">
-        <span class="list-title">会话与设备 <span class="count-num" id="peerCount">0</span></span>
+        <span class="list-title"><span data-i18n="list.title">会话与设备</span> <span class="count-num" id="peerCount">0</span></span>
         <div class="list-actions">
-          <button class="icon-btn" id="btnCreateGroup" title="创建群组" aria-label="创建群组">
+          <button class="icon-btn" id="btnCreateGroup" data-i18n-title="list.createGroupTitle" data-i18n-aria-label="list.createGroupTitle" title="创建群组" aria-label="创建群组">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
               <circle cx="8.5" cy="7" r="4"/>
@@ -84,12 +94,12 @@
               <line x1="23" y1="11" x2="17" y2="11"/>
             </svg>
           </button>
-          <button class="icon-btn" id="btnAddPeer" title="手动输入 IP 添加设备" aria-label="手动添加设备">
+          <button class="icon-btn" id="btnAddPeer" data-i18n-title="list.addPeerTitle" data-i18n-aria-label="list.addPeerTitle" title="手动输入 IP 添加设备" aria-label="手动添加设备">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
           </button>
-          <button class="icon-btn" id="btnRefresh" title="立即重新扫描局域网" aria-label="刷新设备">
+          <button class="icon-btn" id="btnRefresh" data-i18n-title="list.refreshTitle" data-i18n-aria-label="list.refreshTitle" title="立即重新扫描局域网" aria-label="刷新设备">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/>
             </svg>
@@ -101,18 +111,18 @@
 
       <!-- Compact Footer: Open Receive Folder + Settings -->
       <div class="sidebar-footer-bar">
-        <button class="footer-btn footer-btn-dir" id="btnOpenSaveDirMain" title="打开接收目录">
+        <button class="footer-btn footer-btn-dir" id="btnOpenSaveDirMain" data-i18n-title="footer.saveDirTitle" title="打开接收目录">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
           </svg>
-          <span>接收目录</span>
+          <span data-i18n="footer.saveDir">接收目录</span>
         </button>
-        <button class="footer-btn" id="btnOpenSettings" title="打开设置">
+        <button class="footer-btn" id="btnOpenSettings" data-i18n-title="footer.settingsTitle" title="打开设置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <span>设置</span>
+          <span data-i18n="footer.settings">设置</span>
         </button>
       </div>
     </aside>
@@ -132,12 +142,12 @@
               </svg>
             </div>
           </div>
-          <h1>局域网零配置快传</h1>
-          <p class="welcome-desc">无需服务器、不经外网。在同一局域网的其他 Windows / Linux 电脑上运行 <strong>LanDrop</strong>，即可自动发现、建群聊天并高速互传任意文件与文件夹。</p>
+          <h1 data-i18n="welcome.title">局域网零配置快传</h1>
+          <p class="welcome-desc" data-i18n-html="welcome.descHtml">无需服务器、不经外网。在同一局域网的其他 Windows / Linux 电脑上运行 <strong>LanDrop</strong>，即可自动发现、建群聊天并高速互传任意文件与文件夹。</p>
           <div class="welcome-tips">
-            <div class="tip"><strong>1. 文件与文件夹</strong><span>支持多选、整夹流式传输、拖拽与 Ctrl+V 粘贴截图/文件</span></div>
-            <div class="tip"><strong>2. 自由建群</strong><span>支持单聊、全员广播或创建自定义群组并自动同步成员</span></div>
-            <div class="tip"><strong>3. 多网卡与托盘</strong><span>支持手动切换网卡、后台托盘常驻与消息提醒</span></div>
+            <div class="tip"><strong data-i18n="welcome.tip1Title">1. 文件与文件夹</strong><span data-i18n="welcome.tip1Desc">支持多选、整夹流式传输、拖拽与 Ctrl+V 粘贴截图/文件</span></div>
+            <div class="tip"><strong data-i18n="welcome.tip2Title">2. 自由建群</strong><span data-i18n="welcome.tip2Desc">支持单聊、全员广播或创建自定义群组并自动同步成员</span></div>
+            <div class="tip"><strong data-i18n="welcome.tip3Title">3. 多网卡与托盘</strong><span data-i18n="welcome.tip3Desc">支持手动切换网卡、后台托盘常驻与消息提醒</span></div>
           </div>
           <div class="welcome-quick" id="welcomeQuick"></div>
         </div>
@@ -157,22 +167,22 @@
             </div>
           </div>
           <div class="chat-actions">
-            <button class="btn btn-primary btn-sm" id="btnSendFileTop" title="选择文件发送">
+            <button class="btn btn-primary btn-sm" id="btnSendFileTop" data-i18n-title="chat.sendFileTitle" title="选择文件发送">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="17 8 12 3 7 8"/>
                 <line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
-              发文件
+              <span data-i18n="chat.sendFile">发文件</span>
             </button>
-            <button class="btn btn-ghost btn-sm" id="btnSendFolderTop" title="选择文件夹发送">
+            <button class="btn btn-ghost btn-sm" id="btnSendFolderTop" data-i18n-title="chat.sendFolderTitle" title="选择文件夹发送">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
               </svg>
-              发文件夹
+              <span data-i18n="chat.sendFolder">发文件夹</span>
             </button>
-            <button class="btn btn-ghost btn-sm hidden" id="btnManageGroup" title="管理群组名称与成员">群管理</button>
-            <button class="btn btn-ghost btn-sm" id="btnClearChat" title="清空当前会话显示记录（不会删除已保存文件）">清空</button>
+            <button class="btn btn-ghost btn-sm hidden" id="btnManageGroup" data-i18n="chat.manageGroup" data-i18n-title="chat.manageGroupTitle" title="管理群组名称与成员">群管理</button>
+            <button class="btn btn-ghost btn-sm" id="btnClearChat" data-i18n="chat.clear" data-i18n-title="chat.clearTitle" title="清空当前会话显示记录（不会删除已保存文件）">清空</button>
           </div>
         </header>
 
@@ -181,25 +191,25 @@
         <!-- Staged Paste / Attachment Bar -->
         <div class="staged-bar hidden" id="stagedBar">
           <div class="staged-list" id="stagedList"></div>
-          <button class="link-btn staged-clear" id="btnClearStaged">清空</button>
+          <button class="link-btn staged-clear" id="btnClearStaged" data-i18n="common.clear">清空</button>
         </div>
 
         <footer class="composer">
-          <button class="icon-btn composer-attach" id="btnAttach" title="选择文件（支持多选）" aria-label="选择文件">
+          <button class="icon-btn composer-attach" id="btnAttach" data-i18n-title="chat.attachTitle" data-i18n-aria-label="chat.attachAria" title="选择文件（支持多选）" aria-label="选择文件">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
             </svg>
           </button>
-          <button class="icon-btn composer-attach" id="btnAttachFolder" title="选择文件夹（支持多选）" aria-label="选择文件夹">
+          <button class="icon-btn composer-attach" id="btnAttachFolder" data-i18n-title="chat.attachFolderTitle" data-i18n-aria-label="chat.attachFolderAria" title="选择文件夹（支持多选）" aria-label="选择文件夹">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
               <line x1="12" y1="11" x2="12" y2="17"/>
               <line x1="9" y1="14" x2="15" y2="14"/>
             </svg>
           </button>
-          <textarea id="msgInput" rows="1" placeholder="输入消息，Enter 发送，Ctrl+V 粘贴文字/截图/文件"></textarea>
+          <textarea id="msgInput" rows="1" data-i18n-placeholder="chat.inputPlaceholder" placeholder="输入消息，Enter 发送，Ctrl+V 粘贴文字/截图/文件"></textarea>
           <button class="btn btn-primary composer-send" id="btnSend">
-            发送
+            <span data-i18n="chat.send">发送</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
             </svg>
@@ -215,8 +225,8 @@
             <polyline points="17 8 12 3 7 8"/>
             <line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
-          <div class="drop-title" id="dropTitle">松开即可发送</div>
-          <div class="drop-sub" id="dropSub">支持任意文件与文件夹</div>
+          <div class="drop-title" id="dropTitle" data-i18n="drop.title">松开即可发送</div>
+          <div class="drop-sub" id="dropSub" data-i18n="drop.sub">支持任意文件与文件夹</div>
         </div>
       </div>
     </main>
@@ -226,59 +236,80 @@
   <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
     <div class="modal modal-md">
       <div class="modal-header">
-        <h3 id="settingsHeading">设置</h3>
-        <button class="icon-btn" id="btnCloseSettings" aria-label="关闭">
+        <h3 id="settingsHeading" data-i18n="settings.title">设置</h3>
+        <button class="icon-btn" id="btnCloseSettings" data-i18n-aria-label="common.close" aria-label="关闭">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="settings-body">
+        <div class="setting-item setting-item-static">
+          <div class="setting-info">
+            <div class="setting-title" data-i18n="settings.theme">外观模式</div>
+            <div class="setting-desc" data-i18n="settings.themeDesc">浅色、深色或自动跟随系统外观</div>
+          </div>
+          <div class="segmented" id="themeSeg" role="radiogroup" data-i18n-aria-label="settings.theme" aria-label="外观模式">
+            <button type="button" class="seg-btn" data-theme-opt="light" data-i18n="theme.light">浅色</button>
+            <button type="button" class="seg-btn" data-theme-opt="dark" data-i18n="theme.dark">深色</button>
+            <button type="button" class="seg-btn" data-theme-opt="auto" data-i18n="theme.auto">自动</button>
+          </div>
+        </div>
+        <div class="setting-item setting-item-static">
+          <div class="setting-info">
+            <div class="setting-title" data-i18n="settings.language">显示语言</div>
+            <div class="setting-desc" data-i18n="settings.languageDesc">切换界面显示语言</div>
+          </div>
+          <div class="segmented" id="langSeg" role="radiogroup" data-i18n-aria-label="settings.language" aria-label="显示语言">
+            <button type="button" class="seg-btn" data-lang-opt="zh" lang="zh-CN">中文</button>
+            <button type="button" class="seg-btn" data-lang-opt="en" lang="en">English</button>
+          </div>
+        </div>
         <label class="setting-item">
           <div class="setting-info">
-            <div class="setting-title">自动接收文件</div>
-            <div class="setting-desc">开启后收到文件或文件夹将直接保存，无需点击确认</div>
+            <div class="setting-title" data-i18n="settings.autoAccept">自动接收文件</div>
+            <div class="setting-desc" data-i18n="settings.autoAcceptDesc">开启后收到文件或文件夹将直接保存，无需点击确认</div>
           </div>
           <input type="checkbox" id="chkAutoAccept" />
           <span class="switch"></span>
         </label>
         <label class="setting-item">
           <div class="setting-info">
-            <div class="setting-title">消息通知</div>
-            <div class="setting-desc">窗口在后台或托盘时，收到新消息/文件弹出系统通知与提示音</div>
+            <div class="setting-title" data-i18n="settings.notify">消息通知</div>
+            <div class="setting-desc" data-i18n="settings.notifyDesc">窗口在后台或托盘时，收到新消息/文件弹出系统通知与提示音</div>
           </div>
           <input type="checkbox" id="chkNotify" checked />
           <span class="switch"></span>
         </label>
         <label class="setting-item">
           <div class="setting-info">
-            <div class="setting-title">关闭到托盘</div>
-            <div class="setting-desc">点击右上角关闭按钮时隐藏到系统托盘后台运行，右键托盘可退出</div>
+            <div class="setting-title" data-i18n="settings.closeToTray">关闭到托盘</div>
+            <div class="setting-desc" data-i18n="settings.closeToTrayDesc">点击右上角关闭按钮时隐藏到系统托盘后台运行，右键托盘可退出</div>
           </div>
           <input type="checkbox" id="chkCloseToTray" checked />
           <span class="switch"></span>
         </label>
         <label class="setting-item">
           <div class="setting-info">
-            <div class="setting-title">开机自启</div>
-            <div class="setting-desc">开机登录后自动启动 LanDrop（开启“关闭到托盘”时将静默在后台运行）</div>
+            <div class="setting-title" data-i18n="settings.autoStart">开机自启</div>
+            <div class="setting-desc" data-i18n="settings.autoStartDesc">开机登录后自动启动 LanDrop（开启“关闭到托盘”时将静默在后台运行）</div>
           </div>
           <input type="checkbox" id="chkAutoStart" />
           <span class="switch"></span>
         </label>
         <div class="setting-dir">
-          <div class="setting-title">接收文件夹</div>
+          <div class="setting-title" data-i18n="settings.saveDir">接收文件夹</div>
           <div class="setting-dir-box">
             <span class="setting-dir-path" id="saveDirText">--</span>
-            <button class="btn btn-ghost btn-xs" id="btnOpenSaveDir">打开</button>
-            <button class="btn btn-primary btn-xs" id="btnChangeSaveDir">更改</button>
+            <button class="btn btn-ghost btn-xs" id="btnOpenSaveDir" data-i18n="settings.open">打开</button>
+            <button class="btn btn-primary btn-xs" id="btnChangeSaveDir" data-i18n="settings.change">更改</button>
           </div>
         </div>
         <div class="setting-meta">
           <span id="configPathText" title="">配置路径：--</span>
-          <span id="versionText">v0.4.0</span>
+          <span id="versionText">v0.4.1</span>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-primary btn-sm" id="btnDoneSettings">完成</button>
+        <button class="btn btn-primary btn-sm" id="btnDoneSettings" data-i18n="settings.done">完成</button>
       </div>
     </div>
   </div>
@@ -288,24 +319,24 @@
     <div class="modal modal-md">
       <div class="modal-header">
         <h3 id="groupHeading">创建群组</h3>
-        <button class="icon-btn" id="btnCloseGroupModal" aria-label="关闭">
+        <button class="icon-btn" id="btnCloseGroupModal" data-i18n-aria-label="common.close" aria-label="关闭">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <p class="modal-hint" id="groupHint">选择局域网设备创建专属群组，消息与文件仅发送给群内成员并自动同步到各端。</p>
       <label class="field">
-        <span>群组名称</span>
-        <input type="text" id="inputGroupName" maxlength="40" placeholder="例如：研发小组 / 办公室" autocomplete="off" />
+        <span data-i18n="group.nameLabel">群组名称</span>
+        <input type="text" id="inputGroupName" maxlength="40" data-i18n-placeholder="group.namePlaceholder" placeholder="例如：研发小组 / 办公室" autocomplete="off" />
       </label>
       <div class="field" style="margin-top:12px;">
-        <span>选择成员（已自动包含本机）</span>
+        <span data-i18n="group.membersLabel">选择成员（已自动包含本机）</span>
         <div class="member-list" id="groupMemberList"></div>
       </div>
       <div class="modal-error hidden" id="groupError"></div>
       <div class="modal-footer modal-footer-split">
-        <button class="btn btn-danger-ghost btn-sm hidden" id="btnLeaveGroup">退出群组</button>
+        <button class="btn btn-danger-ghost btn-sm hidden" id="btnLeaveGroup" data-i18n="group.leave">退出群组</button>
         <div class="modal-footer-right">
-          <button class="btn btn-ghost btn-sm" id="btnCancelGroup">取消</button>
+          <button class="btn btn-ghost btn-sm" id="btnCancelGroup" data-i18n="common.cancel">取消</button>
           <button class="btn btn-primary btn-sm" id="btnConfirmGroup">创建群组</button>
         </div>
       </div>
@@ -316,26 +347,26 @@
   <div class="modal-backdrop hidden" id="addPeerModal" role="dialog" aria-modal="true" aria-labelledby="addPeerHeading">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="addPeerHeading">手动添加局域网设备</h3>
-        <button class="icon-btn" id="btnCloseModal" aria-label="关闭">
+        <h3 id="addPeerHeading" data-i18n="addPeer.title">手动添加局域网设备</h3>
+        <button class="icon-btn" id="btnCloseModal" data-i18n-aria-label="common.close" aria-label="关闭">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <p class="modal-hint">若路由器屏蔽了 UDP 广播/组播，可直接输入对方左上角显示的 IP 地址进行直连。</p>
+      <p class="modal-hint" data-i18n="addPeer.hint">若路由器屏蔽了 UDP 广播/组播，可直接输入对方左上角显示的 IP 地址进行直连。</p>
       <div class="form-grid">
         <label class="field field-ip">
-          <span>对方 IP 地址</span>
-          <input type="text" id="inputPeerIp" placeholder="例如 192.168.1.50" autocomplete="off" />
+          <span data-i18n="addPeer.ipLabel">对方 IP 地址</span>
+          <input type="text" id="inputPeerIp" data-i18n-placeholder="addPeer.ipPlaceholder" placeholder="例如 192.168.1.50" autocomplete="off" />
         </label>
         <label class="field field-port">
-          <span>端口</span>
+          <span data-i18n="addPeer.portLabel">端口</span>
           <input type="number" id="inputPeerPort" value="45455" min="1" max="65535" />
         </label>
       </div>
       <div class="modal-error hidden" id="addPeerError"></div>
       <div class="modal-footer">
-        <button class="btn btn-ghost" id="btnCancelModal">取消</button>
-        <button class="btn btn-primary" id="btnConfirmAddPeer">连接并添加</button>
+        <button class="btn btn-ghost" id="btnCancelModal" data-i18n="common.cancel">取消</button>
+        <button class="btn btn-primary" id="btnConfirmAddPeer" data-i18n="addPeer.confirm">连接并添加</button>
       </div>
     </div>
   </div>

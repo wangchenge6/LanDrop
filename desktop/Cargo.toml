@@ -1,6 +1,6 @@
 [package]
 name = "lan-drop"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2021"
 description = "去中心化局域网聊天与任意文件/文件夹快传工具"
 
