@@ -2050,9 +2050,25 @@
     renderPeers();
   }
 
+  async function invokeWithRetry(cmd, args, attempts = 20, delayMs = 150) {
+    let lastErr;
+    for (let i = 0; i < attempts; i++) {
+      try {
+        return args === undefined ? await invoke(cmd) : await invoke(cmd, args);
+      } catch (err) {
+        lastErr = err;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+    throw lastErr;
+  }
+
   async function init() {
     applyStaticI18n();
     applyTheme();
+    // 先拿到本机信息并渲染，避免初始化后面的步骤偶发失败时左侧一直停在“加载中...”
+    state.self = await invokeWithRetry("get_self_info");
+    renderSelf();
     await listen("peers-updated", (e) => applyPeers(e.payload));
     await listen("groups-updated", (e) => applyGroups(e.payload));
 
@@ -2186,10 +2202,8 @@
       if (paths.length > 0) await dispatchSendFiles(paths);
     });
 
-    state.self = await invoke("get_self_info");
-    renderSelf();
-    applyGroups(await invoke("get_groups"));
-    applyPeers(await invoke("get_peers"));
+    applyGroups(await invokeWithRetry("get_groups"));
+    applyPeers(await invokeWithRetry("get_peers"));
   }
 
   init().catch((err) => {
