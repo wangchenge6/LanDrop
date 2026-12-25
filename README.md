@@ -75,7 +75,7 @@ cargo test --lib
 cargo build --release
 ```
 
-> **Linux AppImage 使用说明**：双击 AppImage 即可启动。检测到 VMware / VirtualBox / QEMU 等虚拟机时会自动设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1`，避免 WebKitGTK 白屏或停在“加载中...”。首次启动会自动在应用菜单和桌面写入 `LanDrop.desktop` 图标（指向当前 AppImage）。Ubuntu 24.04 若未安装 `libfuse2`，建议执行 `sudo apt install libfuse2t64`，AppImage 会直接挂载运行而不再每次解压，启动更快。
+> **Linux AppImage 使用说明**：双击 AppImage 即可启动。检测到 VMware / VirtualBox / QEMU 等虚拟机时会自动设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1`，避免 WebKitGTK 白屏或停在“加载中...”；同时默认设置 `NO_AT_BRIDGE=1` 关闭 GTK at-spi 无障碍桥，避免 WebKitGTK 在输入框 focus 时卡死界面。首次启动会自动在应用菜单和桌面写入 `LanDrop.desktop` 图标（指向当前 AppImage）。Ubuntu 24.04 若未安装 `libfuse2`，建议执行 `sudo apt install libfuse2t64`，AppImage 会直接挂载运行而不再每次解压，启动更快。
 
 ### 安卓端（Android）
 

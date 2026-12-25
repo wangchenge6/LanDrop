@@ -897,6 +897,11 @@ fn build_tray(app: &tauri::App, tooltip: &str) -> bool {
 /// 或界面停在初始“加载中...”帧，启动 GUI 前自动检测并禁用 DMA-BUF（用户已手动设置则尊重原值）。
 #[cfg(target_os = "linux")]
 fn configure_linux_webkit_env() {
+    // WebKitGTK / GTK 的 at-spi 无障碍桥在部分环境（例如 live 镜像）会在 input.focus() 时卡死整个界面，
+    // 点击设备进入聊天页会触发；LanDrop 不依赖无障碍桥，默认关闭（用户显式设置则尊重原值）。
+    if std::env::var_os("NO_AT_BRIDGE").is_none() {
+        std::env::set_var("NO_AT_BRIDGE", "1");
+    }
     if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some() {
         return;
     }
