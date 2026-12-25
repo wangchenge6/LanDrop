@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>LanDrop</title>
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("landrop.theme") || "auto";
+        var dark = pref === "dark" || (pref === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="mobile.css" />
 </head>
 <body>
@@ -22,11 +32,11 @@
             </div>
             <div class="m-self" id="btnTapSelf">
               <div class="m-self-name" id="selfName">LanDrop</div>
-              <div class="m-self-addr" id="selfAddr">正在启动...</div>
+              <div class="m-self-addr" id="selfAddr" data-i18n="mobile.starting">正在启动...</div>
             </div>
           </div>
           <div class="m-header-actions">
-            <button class="m-icon-btn" id="btnCreateGroup" aria-label="创建群组" title="创建群组">
+            <button class="m-icon-btn" id="btnCreateGroup" data-i18n-aria-label="list.createGroupTitle" data-i18n-title="list.createGroupTitle" aria-label="创建群组" title="创建群组">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                 <circle cx="8.5" cy="7" r="4"/>
@@ -34,13 +44,13 @@
                 <line x1="23" y1="11" x2="17" y2="11"/>
               </svg>
             </button>
-            <button class="m-icon-btn" id="btnAddPeer" aria-label="手动添加IP" title="手动添加IP">
+            <button class="m-icon-btn" id="btnAddPeer" data-i18n-aria-label="list.addPeerTitleMobile" data-i18n-title="list.addPeerTitleMobile" aria-label="手动添加IP" title="手动添加IP">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"/>
                 <line x1="5" y1="12" x2="19" y2="12"/>
               </svg>
             </button>
-            <button class="m-icon-btn" id="btnRefresh" aria-label="刷新设备" title="刷新设备">
+            <button class="m-icon-btn" id="btnRefresh" data-i18n-aria-label="list.refreshTitle" data-i18n-title="list.refreshTitle" aria-label="刷新设备" title="刷新设备">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
                 <polyline points="21 3 21 8 16 8"/>
@@ -72,12 +82,12 @@
       <!-- Tab 2: Received Files -->
       <section id="tabFiles" class="tab-page">
         <header class="m-header">
-          <div class="m-page-title">接收的文件</div>
+          <div class="m-page-title" data-i18n="files.title">接收的文件</div>
           <button class="m-pill-btn" id="btnOpenDirTop">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
             </svg>
-            打开目录
+            <span data-i18n="files.openDir">打开目录</span>
           </button>
         </header>
         <div class="m-scroll">
@@ -88,7 +98,7 @@
               </svg>
             </div>
             <div class="m-dir-meta">
-              <div class="m-dir-title">手机下载目录</div>
+              <div class="m-dir-title" data-i18n="files.phoneDir">手机下载目录</div>
               <div class="m-dir-path" id="filesDirText">Download/LanDrop</div>
             </div>
             <span class="m-chevron">›</span>
@@ -100,32 +110,56 @@
       <!-- Tab 3: Settings -->
       <section id="tabSettings" class="tab-page">
         <header class="m-header">
-          <div class="m-page-title">设置</div>
-          <span class="m-version" id="versionTag">v0.4.0</span>
+          <div class="m-page-title" data-i18n="settings.title">设置</div>
+          <span class="m-version" id="versionTag">v0.4.1</span>
         </header>
         <div class="m-scroll m-settings-scroll">
           <div class="m-group-card">
+            <div class="m-setting-row m-setting-col">
+              <div class="m-setting-info">
+                <div class="m-setting-title" data-i18n="settings.theme">外观模式</div>
+                <div class="m-setting-desc" data-i18n="settings.themeDesc">浅色、深色或自动跟随系统外观</div>
+              </div>
+              <div class="m-seg" id="themeSeg" role="radiogroup" data-i18n-aria-label="settings.theme" aria-label="外观模式">
+                <button type="button" class="m-seg-btn" data-theme-opt="light" data-i18n="theme.light">浅色</button>
+                <button type="button" class="m-seg-btn" data-theme-opt="dark" data-i18n="theme.dark">深色</button>
+                <button type="button" class="m-seg-btn" data-theme-opt="auto" data-i18n="theme.auto">自动</button>
+              </div>
+            </div>
+            <div class="m-setting-row m-setting-col">
+              <div class="m-setting-info">
+                <div class="m-setting-title" data-i18n="settings.language">显示语言</div>
+                <div class="m-setting-desc" data-i18n="settings.languageDesc">切换界面显示语言</div>
+              </div>
+              <div class="m-seg" id="langSeg" role="radiogroup" data-i18n-aria-label="settings.language" aria-label="显示语言">
+                <button type="button" class="m-seg-btn" data-lang-opt="zh" lang="zh-CN">中文</button>
+                <button type="button" class="m-seg-btn" data-lang-opt="en" lang="en">English</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="m-group-card">
             <button class="m-setting-row" id="btnSetName">
               <div class="m-setting-info">
-                <div class="m-setting-title">本机名称</div>
+                <div class="m-setting-title" data-i18n="settings.name">本机名称</div>
                 <div class="m-setting-desc" id="settingNameVal">--</div>
               </div>
               <span class="m-chevron">›</span>
             </button>
             <button class="m-setting-row" id="btnCopyAddr">
               <div class="m-setting-info">
-                <div class="m-setting-title">本机局域网地址</div>
+                <div class="m-setting-title" data-i18n="settings.addr">本机局域网地址</div>
                 <div class="m-setting-desc" id="settingAddrVal">--</div>
               </div>
-              <span class="m-action-txt">复制</span>
+              <span class="m-action-txt" data-i18n="settings.copy">复制</span>
             </button>
             <button type="button" class="m-setting-row" id="btnOpenNicSheetSettings" aria-haspopup="dialog" aria-controls="nicModal">
               <div class="m-setting-info">
-                <div class="m-setting-title">网卡选择</div>
+                <div class="m-setting-title" data-i18n="settings.nic">网卡选择</div>
                 <div class="m-setting-desc" id="settingNicDesc">自动（全部网卡）</div>
               </div>
               <span class="m-setting-right">
-                <span class="m-action-txt">切换</span>
+                <span class="m-action-txt" data-i18n="settings.switch">切换</span>
                 <span class="m-chevron">›</span>
               </span>
             </button>
@@ -134,50 +168,50 @@
           <div class="m-group-card">
             <label class="m-setting-row">
               <div class="m-setting-info">
-                <div class="m-setting-title">自动接收文件</div>
-                <div class="m-setting-desc">收到文件或文件夹后直接保存到下载目录</div>
+                <div class="m-setting-title" data-i18n="settings.autoAccept">自动接收文件</div>
+                <div class="m-setting-desc" data-i18n="settings.autoAcceptDescMobile">收到文件或文件夹后直接保存到下载目录</div>
               </div>
               <input type="checkbox" id="chkAutoAccept" />
               <span class="m-switch"></span>
             </label>
             <label class="m-setting-row">
               <div class="m-setting-info">
-                <div class="m-setting-title">消息通知</div>
-                <div class="m-setting-desc">应用在后台时弹出系统通知提醒</div>
+                <div class="m-setting-title" data-i18n="settings.notify">消息通知</div>
+                <div class="m-setting-desc" data-i18n="settings.notifyDescMobile">应用在后台时弹出系统通知提醒</div>
               </div>
               <input type="checkbox" id="chkNotify" checked />
               <span class="m-switch"></span>
             </label>
             <button class="m-setting-row" id="btnOpenDirSettings">
               <div class="m-setting-info">
-                <div class="m-setting-title">保存位置</div>
+                <div class="m-setting-title" data-i18n="settings.saveLocation">保存位置</div>
                 <div class="m-setting-desc" id="settingSaveDir">Download/LanDrop</div>
               </div>
-              <span class="m-action-txt">打开</span>
+              <span class="m-action-txt" data-i18n="settings.open">打开</span>
             </button>
           </div>
 
           <div class="m-group-card">
             <div class="m-setting-row">
               <div class="m-setting-info">
-                <div class="m-setting-title">后台服务</div>
-                <div class="m-setting-desc">保持常驻接收，支持息屏与切后台</div>
+                <div class="m-setting-title" data-i18n="settings.backgroundService">后台服务</div>
+                <div class="m-setting-desc" data-i18n="settings.backgroundServiceDesc">保持常驻接收，支持息屏与切后台</div>
               </div>
-              <span class="m-status-on">运行中</span>
+              <span class="m-status-on" data-i18n="settings.running">运行中</span>
             </div>
             <button class="m-setting-row m-danger-row" id="btnQuitApp">
               <div class="m-setting-info">
-                <div class="m-setting-title">退出 LanDrop</div>
-                <div class="m-setting-desc">停止后台服务并广播下线</div>
+                <div class="m-setting-title" data-i18n="settings.quitApp">退出 LanDrop</div>
+                <div class="m-setting-desc" data-i18n="settings.quitAppDesc">停止后台服务并广播下线</div>
               </div>
             </button>
           </div>
-          <p class="m-hint-foot">提示：若同一 Wi-Fi 下无法自动发现对方，请点击右上角「+」手动输入电脑上显示的 IP 地址直连，并确认路由器未开启 AP 隔离。</p>
+          <p class="m-hint-foot" data-i18n="settings.hintFoot">提示：若同一 Wi-Fi 下无法自动发现对方，请点击右上角「+」手动输入电脑上显示的 IP 地址直连，并确认路由器未开启 AP 隔离。</p>
         </div>
       </section>
 
       <!-- Bottom Navigation Bar -->
-      <nav class="m-tabbar" aria-label="主导航">
+      <nav class="m-tabbar" data-i18n-aria-label="tab.navAria" aria-label="主导航">
         <button class="m-tab active" data-tab="tabDevices">
           <span class="m-tab-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -187,7 +221,7 @@
             </svg>
             <span class="m-tab-badge hidden" id="navUnreadBadge">0</span>
           </span>
-          <span class="m-tab-label">设备</span>
+          <span class="m-tab-label" data-i18n="tab.devices">设备</span>
         </button>
         <button class="m-tab" data-tab="tabFiles">
           <span class="m-tab-icon">
@@ -195,7 +229,7 @@
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
             </svg>
           </span>
-          <span class="m-tab-label">文件</span>
+          <span class="m-tab-label" data-i18n="tab.files">文件</span>
         </button>
         <button class="m-tab" data-tab="tabSettings">
           <span class="m-tab-icon">
@@ -204,7 +238,7 @@
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
           </span>
-          <span class="m-tab-label">设置</span>
+          <span class="m-tab-label" data-i18n="tab.settings">设置</span>
         </button>
       </nav>
     </div>
@@ -212,7 +246,7 @@
     <!-- Full-Screen Chat View -->
     <div id="chatView" class="chat-view hidden">
       <header class="m-chat-header">
-        <button class="m-icon-btn" id="btnBack" aria-label="返回">
+        <button class="m-icon-btn" id="btnBack" data-i18n-aria-label="chat.back" aria-label="返回">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
@@ -225,8 +259,8 @@
           <div class="m-chat-sub" id="chatSub"></div>
         </div>
         <div class="m-chat-actions">
-          <button class="m-text-btn hidden" id="btnManageGroup">群管理</button>
-          <button class="m-text-btn m-muted" id="btnClearChat">清空</button>
+          <button class="m-text-btn hidden" id="btnManageGroup" data-i18n="chat.manageGroup">群管理</button>
+          <button class="m-text-btn m-muted" id="btnClearChat" data-i18n="chat.clear">清空</button>
         </div>
       </header>
 
@@ -241,7 +275,7 @@
               <polyline points="14 2 14 8 20 8"/>
             </svg>
           </span>
-          <span>发送文件</span>
+          <span data-i18n="chat.sendFile">发送文件</span>
         </button>
         <button class="m-drawer-item" id="actPickFolder">
           <span class="m-drawer-icon amber">
@@ -249,7 +283,7 @@
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
             </svg>
           </span>
-          <span>发送文件夹</span>
+          <span data-i18n="chat.sendFolder">发送文件夹</span>
         </button>
         <button class="m-drawer-item" id="actPasteClipboard">
           <span class="m-drawer-icon green">
@@ -258,19 +292,19 @@
               <path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/>
             </svg>
           </span>
-          <span>粘贴发送</span>
+          <span data-i18n="chat.pasteSend">粘贴发送</span>
         </button>
       </div>
 
       <footer class="m-composer">
-        <button class="m-plus-btn" id="btnToggleDrawer" aria-label="展开附件菜单">
+        <button class="m-plus-btn" id="btnToggleDrawer" data-i18n-aria-label="chat.attachMenu" aria-label="展开附件菜单">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"/>
             <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
         </button>
-        <textarea id="msgInput" rows="1" placeholder="输入消息..."></textarea>
-        <button class="m-send-btn" id="btnSend">发送</button>
+        <textarea id="msgInput" rows="1" data-i18n-placeholder="chat.inputPlaceholderMobile" placeholder="输入消息..."></textarea>
+        <button class="m-send-btn" id="btnSend" data-i18n="chat.send">发送</button>
       </footer>
     </div>
   </div>
@@ -278,12 +312,12 @@
   <!-- Rename Sheet -->
   <div class="m-modal-bg hidden" id="renameModal">
     <div class="m-sheet">
-      <div class="m-sheet-title">修改设备名称</div>
-      <input type="text" id="inputRename" class="m-input" maxlength="48" placeholder="输入设备名称" />
+      <div class="m-sheet-title" data-i18n="rename.title">修改设备名称</div>
+      <input type="text" id="inputRename" class="m-input" maxlength="48" data-i18n-placeholder="rename.placeholder" placeholder="输入设备名称" />
       <div class="m-err hidden" id="renameErr"></div>
       <div class="m-sheet-btns">
-        <button class="m-btn m-btn-ghost" data-close="renameModal">取消</button>
-        <button class="m-btn m-btn-primary" id="btnConfirmRename">保存</button>
+        <button class="m-btn m-btn-ghost" data-close="renameModal" data-i18n="common.cancel">取消</button>
+        <button class="m-btn m-btn-primary" id="btnConfirmRename" data-i18n="common.save">保存</button>
       </div>
     </div>
   </div>
@@ -291,16 +325,16 @@
   <!-- Add Peer Sheet -->
   <div class="m-modal-bg hidden" id="addPeerModal">
     <div class="m-sheet">
-      <div class="m-sheet-title">手动添加设备</div>
-      <p class="m-sheet-desc">输入对方显示的 IP 地址和端口进行直连。</p>
+      <div class="m-sheet-title" data-i18n="addPeer.titleMobile">手动添加设备</div>
+      <p class="m-sheet-desc" data-i18n="addPeer.descMobile">输入对方显示的 IP 地址和端口进行直连。</p>
       <div class="m-row-inputs">
-        <input type="text" id="inputPeerIp" class="m-input" style="flex:1" placeholder="例如 192.168.1.50" inputmode="decimal" />
+        <input type="text" id="inputPeerIp" class="m-input" style="flex:1" data-i18n-placeholder="addPeer.ipPlaceholder" placeholder="例如 192.168.1.50" inputmode="decimal" />
         <input type="number" id="inputPeerPort" class="m-input" style="width:94px" value="45455" inputmode="numeric" />
       </div>
       <div class="m-err hidden" id="addPeerErr"></div>
       <div class="m-sheet-btns">
-        <button class="m-btn m-btn-ghost" data-close="addPeerModal">取消</button>
-        <button class="m-btn m-btn-primary" id="btnConfirmAddPeer">连接</button>
+        <button class="m-btn m-btn-ghost" data-close="addPeerModal" data-i18n="common.cancel">取消</button>
+        <button class="m-btn m-btn-primary" id="btnConfirmAddPeer" data-i18n="addPeer.connect">连接</button>
       </div>
     </div>
   </div>
@@ -309,13 +343,13 @@
   <div class="m-modal-bg hidden" id="groupModal">
     <div class="m-sheet">
       <div class="m-sheet-title" id="groupModalTitle">创建群组</div>
-      <input type="text" id="inputGroupName" class="m-input" maxlength="40" placeholder="群组名称（如：办公室）" />
-      <div class="m-member-label">选择成员（已包含本机）</div>
+      <input type="text" id="inputGroupName" class="m-input" maxlength="40" data-i18n-placeholder="group.namePlaceholderMobile" placeholder="群组名称（如：办公室）" />
+      <div class="m-member-label" data-i18n="group.membersLabelMobile">选择成员（已包含本机）</div>
       <div class="m-member-list" id="groupMemberList"></div>
       <div class="m-err hidden" id="groupErr"></div>
       <div class="m-sheet-btns">
-        <button class="m-btn m-btn-danger hidden" id="btnLeaveGroup">退出</button>
-        <button class="m-btn m-btn-ghost" data-close="groupModal">取消</button>
+        <button class="m-btn m-btn-danger hidden" id="btnLeaveGroup" data-i18n="group.leaveShort">退出</button>
+        <button class="m-btn m-btn-ghost" data-close="groupModal" data-i18n="common.cancel">取消</button>
         <button class="m-btn m-btn-primary" id="btnConfirmGroup">创建</button>
       </div>
     </div>
@@ -327,10 +361,10 @@
       <div class="m-sheet-handle" aria-hidden="true"></div>
       <div class="m-sheet-head">
         <div class="m-sheet-head-text">
-          <div class="m-sheet-title" id="nicModalTitle">选择网络接口</div>
-          <p class="m-sheet-desc">自动模式扫描全部活跃网卡，指定后仅显示对应网段设备</p>
+          <div class="m-sheet-title" id="nicModalTitle" data-i18n="nicModal.title">选择网络接口</div>
+          <p class="m-sheet-desc" data-i18n="nicModal.desc">自动模式扫描全部活跃网卡，指定后仅显示对应网段设备</p>
         </div>
-        <button type="button" class="m-icon-btn m-nic-refresh" id="btnRefreshNics" aria-label="刷新网卡列表" title="刷新网卡列表">
+        <button type="button" class="m-icon-btn m-nic-refresh" id="btnRefreshNics" data-i18n-aria-label="nicModal.refreshAria" data-i18n-title="nicModal.refreshAria" aria-label="刷新网卡列表" title="刷新网卡列表">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
             <polyline points="21 3 21 8 16 8"/>
@@ -338,7 +372,7 @@
         </button>
       </div>
       <div class="m-nic-list" id="nicOptionList"></div>
-      <button type="button" class="m-btn m-btn-ghost m-nic-cancel" data-close="nicModal">取消</button>
+      <button type="button" class="m-btn m-btn-ghost m-nic-cancel" data-close="nicModal" data-i18n="common.cancel">取消</button>
     </div>
   </div>
 

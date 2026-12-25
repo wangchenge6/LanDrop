@@ -3,6 +3,8 @@
   --surface: #ffffff;
   --surface-2: #f8fafc;
   --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --primary-border: #bfdbfe;
   --text: #0f172a;
   --text-2: #475569;
   --text-3: #94a3b8;
@@ -219,7 +221,7 @@ button, input, select, textarea {
 
 .m-nic-pill:active {
   background: var(--primary-soft);
-  border-color: #bfdbfe;
+  border-color: var(--primary-border);
   transform: scale(0.99);
 }
 
@@ -405,7 +407,7 @@ button, input, select, textarea {
 
 .m-empty {
   background: var(--surface);
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed var(--border-strong);
   border-radius: 14px;
   padding: 28px 18px;
   text-align: center;
@@ -507,6 +509,43 @@ button, input, select, textarea {
   border-bottom: none;
 }
 
+.m-setting-col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  cursor: default;
+}
+
+.m-seg {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.m-seg-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 9px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+}
+
+.m-seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
 .m-setting-row input[type="checkbox"] {
   display: none;
 }
@@ -566,7 +605,7 @@ button, input, select, textarea {
   width: 46px;
   height: 26px;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: var(--border-strong);
   position: relative;
   flex-shrink: 0;
   transition: background 0.18s;
@@ -1006,7 +1045,7 @@ button, input, select, textarea {
 
 .m-composer textarea:focus {
   border-color: var(--primary);
-  background: #fff;
+  background: var(--surface);
 }
 
 .m-send-btn {
@@ -1086,7 +1125,7 @@ button, input, select, textarea {
   width: 38px;
   height: 4px;
   border-radius: 999px;
-  background: #cbd5e1;
+  background: var(--border-strong);
   margin: -6px auto 12px;
 }
 
@@ -1272,8 +1311,8 @@ button, input, select, textarea {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid #cbd5e1;
-  background: #fff;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1299,7 +1338,7 @@ button, input, select, textarea {
 .m-nic-empty {
   padding: 14px;
   border-radius: 12px;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed var(--border-strong);
   text-align: center;
   font-size: 13px;
   color: var(--text-2);
@@ -1328,7 +1367,9 @@ button, input, select, textarea {
   width: 100%;
   height: 42px;
   border-radius: 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
   padding: 0 12px;
   outline: none;
   font-size: 15px;
@@ -1435,3 +1476,115 @@ button, input, select, textarea {
 .m-toast.success { background: #059669; }
 .m-toast.error { background: #dc2626; }
 .m-toast.warn { background: #d97706; }
+
+/* ============ Dark Theme ============ */
+html[data-theme="dark"] {
+  --bg: #0b1220;
+  --surface: #111a2c;
+  --surface-2: #162033;
+  --border: #243047;
+  --border-strong: #33425e;
+  --primary-border: #2b4a80;
+  --text: #e6edf7;
+  --text-2: #a4b3c9;
+  --text-3: #6f7f99;
+  --primary: #4f8cff;
+  --primary-soft: #17284a;
+  --success: #34d399;
+  --success-soft: #122b24;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --danger-soft: #2c1719;
+}
+
+html[data-theme="dark"] .m-nic-pill-badge.locked {
+  background: #3a2e12;
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] .m-dir-icon {
+  background: #3a2e12;
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] .m-status-on,
+html[data-theme="dark"] .m-tag,
+html[data-theme="dark"] .m-nic-tag.rec,
+html[data-theme="dark"] .m-file-status.ok {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .m-tag.off {
+  background: #1a2438;
+  color: #8b9bb4;
+}
+
+html[data-theme="dark"] .m-file-card.pending-in {
+  border-color: #8a6a1f;
+  background: #1b190f;
+}
+
+html[data-theme="dark"] .m-file-status.warn {
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] .m-modal-bg {
+  background: rgba(2, 6, 16, 0.66);
+}
+
+html[data-theme="dark"] .m-nic-icon.wifi {
+  background: #16294a;
+  color: #6aa0ff;
+}
+
+html[data-theme="dark"] .m-nic-icon.hotspot {
+  background: #3a2e12;
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] .m-nic-icon.eth {
+  background: #13301f;
+  color: #34d399;
+}
+
+html[data-theme="dark"] .m-nic-icon.vpn {
+  background: #261d47;
+  color: #a78bfa;
+}
+
+html[data-theme="dark"] .m-nic-icon.cell {
+  background: #3b1b24;
+  color: #fb7185;
+}
+
+html[data-theme="dark"] .m-nic-icon.other {
+  background: #1c2740;
+  color: #a4b3c9;
+}
+
+html[data-theme="dark"] .m-nic-tag {
+  background: #1c2740;
+  color: #a4b3c9;
+}
+
+html[data-theme="dark"] .m-nic-tag.virt {
+  background: #261d47;
+  color: #a78bfa;
+}
+
+html[data-theme="dark"] .m-btn-danger {
+  border-color: #5a2a2e;
+}
+
+html[data-theme="dark"] .m-seg-btn.active {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .m-toast {
+  background: #1e2a40;
+  border: 1px solid #33425e;
+}
+
+html[data-theme="dark"] .m-toast.success { background: #047857; border-color: #047857; }
+html[data-theme="dark"] .m-toast.error { background: #b91c1c; border-color: #b91c1c; }
+html[data-theme="dark"] .m-toast.warn { background: #b45309; border-color: #b45309; }

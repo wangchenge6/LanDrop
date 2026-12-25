@@ -222,7 +222,8 @@ button, input, textarea {
   padding: 0 7px;
   border: 1.5px solid var(--primary);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
+  color: var(--text);
   font-size: 13px;
   outline: none;
   user-select: text;
@@ -344,7 +345,7 @@ button, input, textarea {
 
 .peer-scroll::-webkit-scrollbar-thumb,
 .messages::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border-strong);
   border-radius: 999px;
 }
 
@@ -567,6 +568,45 @@ button, input, textarea {
 
 .setting-item input {
   display: none;
+}
+
+.setting-item-static {
+  cursor: default;
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+}
+
+.seg-btn:hover {
+  color: var(--text);
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .setting-info {
@@ -1538,6 +1578,8 @@ button, input, textarea {
   padding: 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
   outline: none;
   user-select: text;
 }
@@ -1599,3 +1641,95 @@ button, input, textarea {
   .welcome-tips { grid-template-columns: 1fr; }
   .sidebar { width: 250px; min-width: 230px; }
 }
+
+/* ============ Dark Theme ============ */
+html[data-theme="dark"] {
+  --bg: #0b1220;
+  --surface: #111a2c;
+  --surface-2: #162033;
+  --border: #243047;
+  --border-strong: #33425e;
+  --text: #e6edf7;
+  --text-2: #a4b3c9;
+  --text-3: #6f7f99;
+  --primary: #4f8cff;
+  --primary-hover: #6aa0ff;
+  --primary-soft: #17284a;
+  --primary-border: #2b4a80;
+  --success: #34d399;
+  --success-soft: #122b24;
+  --warning: #fbbf24;
+  --warning-soft: #2b2210;
+  --danger: #f87171;
+  --danger-soft: #2c1719;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .status-pill {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .tag-manual {
+  background: #1e2a4a;
+  color: #a5b4fc;
+}
+
+html[data-theme="dark"] .tag-offline {
+  background: #1a2438;
+  color: #8b9bb4;
+}
+
+html[data-theme="dark"] .tag-online {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .icon-btn-ok {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .icon-btn-ok:hover {
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .btn-danger-ghost {
+  border-color: #5a2a2e;
+}
+
+html[data-theme="dark"] .msg-row.outgoing .file-card {
+  background: linear-gradient(180deg, #14203a 0%, #121b30 100%);
+}
+
+html[data-theme="dark"] .file-card.pending-in {
+  border-color: #8a6a1f;
+  background: linear-gradient(180deg, #1c1a12 0%, #191710 100%);
+}
+
+html[data-theme="dark"] .file-status.ok {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .file-status.warn {
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] .drop-overlay {
+  background: rgba(8, 13, 24, 0.82);
+}
+
+html[data-theme="dark"] .drop-box {
+  background: rgba(17, 26, 44, 0.95);
+}
+
+html[data-theme="dark"] .modal-backdrop {
+  background: rgba(2, 6, 16, 0.62);
+}
+
+html[data-theme="dark"] .toast {
+  background: #1e2a40;
+  border: 1px solid #33425e;
+}
+
+html[data-theme="dark"] .toast.error { background: #b91c1c; border-color: #b91c1c; }
+html[data-theme="dark"] .toast.success { background: #047857; border-color: #047857; }
+html[data-theme="dark"] .toast.warn { background: #b45309; border-color: #b45309; }

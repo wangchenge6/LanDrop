@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,6 +26,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewAssetLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -226,6 +228,27 @@ class MainActivity : AppCompatActivity() {
         service?.uiInForeground = true
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val night = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        pushEventToJs("system-theme", JSONObject().put("theme", if (night) "dark" else "light").toString())
+    }
+
+    private fun currentSystemTheme(): String {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        return if (night) "dark" else "light"
+    }
+
+    private fun applySystemBars(dark: Boolean) {
+        val bg = if (dark) 0xFF111A2C.toInt() else 0xFFFFFFFF.toInt()
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+
     override fun onPause() {
         service?.uiInForeground = false
         super.onPause()
@@ -328,6 +351,16 @@ class MainActivity : AppCompatActivity() {
                     if (method == "open_file") {
                         val p = args.optString("path", "")
                         runOnUiThread { openSavedPath(p) }
+                        replyToJs(reqId, true, "{}")
+                        return@launch
+                    }
+                    if (method == "get_system_theme") {
+                        replyToJs(reqId, true, JSONObject.quote(currentSystemTheme()))
+                        return@launch
+                    }
+                    if (method == "set_ui_theme") {
+                        val dark = args.optBoolean("dark", false)
+                        runOnUiThread { applySystemBars(dark) }
                         replyToJs(reqId, true, "{}")
                         return@launch
                     }

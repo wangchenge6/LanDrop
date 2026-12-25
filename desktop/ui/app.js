@@ -17,6 +17,543 @@
     failed: 3,
   };
 
+  const I18N = {
+    zh: {
+      "app.title": "LanDrop - 局域网快传",
+      "brand.sub": "局域网快传",
+      "status.online": "在线",
+      "status.onlineTitle": "正在通过局域网 UDP 广播/组播自动发现",
+      "self.dblclickRename": "双击修改本机名称",
+      "self.multi": "多开",
+      "self.multiTitle": "检测到本机已运行主实例，当前为独立会话",
+      "self.rename": "修改本机名称",
+      "self.namePlaceholder": "输入设备名称",
+      "self.copyAddrTitle": "点击复制本机地址",
+      "self.addrTitle": "点击复制地址\n{mode}\n本机 IP: {ips}\nTCP 端口: {port} · UDP 发现端口: {dport}",
+      "nic.rowTitle": "多网卡或连接 VPN 时，可切换并锁定双方共同所在的局域网网卡",
+      "nic.selectAria": "选择网卡",
+      "nic.autoAll": "自动（全部网卡）",
+      "nic.autoAllN": "自动（全部网卡 · {n}）",
+      "nic.virtualTag": " [虚拟]",
+      "nic.lockedMode": "已锁定网卡: {nic}",
+      "nic.autoMode": "网卡模式: 自动（全部网卡）",
+      "list.title": "会话与设备",
+      "list.createGroupTitle": "创建群组",
+      "list.addPeerTitle": "手动输入 IP 添加设备",
+      "list.refreshTitle": "立即重新扫描局域网",
+      "footer.saveDir": "接收目录",
+      "footer.saveDirTitle": "打开接收目录",
+      "footer.settings": "设置",
+      "footer.settingsTitle": "打开设置",
+      "common.save": "保存",
+      "common.saveEnter": "保存 (Enter)",
+      "common.cancel": "取消",
+      "common.cancelEsc": "取消 (Esc)",
+      "common.close": "关闭",
+      "common.clear": "清空",
+      "common.remove": "移除",
+      "common.thisDevice": "本机",
+      "common.offlineDevice": "离线设备",
+      "common.group": "群组",
+      "common.device": "设备",
+      "common.online": "在线",
+      "common.offline": "已离线",
+      "welcome.title": "局域网零配置快传",
+      "welcome.descHtml": "无需服务器、不经外网。在同一局域网的其他 Windows / Linux 电脑上运行 <strong>LanDrop</strong>，即可自动发现、建群聊天并高速互传任意文件与文件夹。",
+      "welcome.tip1Title": "1. 文件与文件夹",
+      "welcome.tip1Desc": "支持多选、整夹流式传输、拖拽与 Ctrl+V 粘贴截图/文件",
+      "welcome.tip2Title": "2. 自由建群",
+      "welcome.tip2Desc": "支持单聊、全员广播或创建自定义群组并自动同步成员",
+      "welcome.tip3Title": "3. 多网卡与托盘",
+      "welcome.tip3Desc": "支持手动切换网卡、后台托盘常驻与消息提醒",
+      "welcome.manualIp": "手动输入 IP",
+      "welcome.openDir": "打开接收目录",
+      "chat.sendFile": "发文件",
+      "chat.sendFileTitle": "选择文件发送",
+      "chat.sendFolder": "发文件夹",
+      "chat.sendFolderTitle": "选择文件夹发送",
+      "chat.manageGroup": "群管理",
+      "chat.manageGroupTitle": "管理群组名称与成员",
+      "chat.clear": "清空",
+      "chat.clearTitle": "清空当前会话显示记录（不会删除已保存文件）",
+      "chat.emptyLine1": "还没有消息记录",
+      "chat.emptyLine2": "输入文字开始聊天，可直接 Ctrl+V 粘贴截图/文件，或拖入任意文件与文件夹",
+      "chat.attachTitle": "选择文件（支持多选）",
+      "chat.attachAria": "选择文件",
+      "chat.attachFolderTitle": "选择文件夹（支持多选）",
+      "chat.attachFolderAria": "选择文件夹",
+      "chat.send": "发送",
+      "chat.inputPlaceholder": "输入消息，Enter 发送，Ctrl+V 粘贴文字/截图/文件",
+      "chat.waitOnline": "等待其他设备上线后即可群发",
+      "chat.groupNoOnline": "群内暂无其他在线成员",
+      "chat.peerOffline": "对方已离线，无法发送新消息或文件",
+      "chat.peerOfflineDesc": "设备当前离线，仅可查看历史记录或打开已接收文件",
+      "allRoom.name": "全部在线设备",
+      "allRoom.preview": "群发消息或文件给所有人",
+      "allRoom.subtitle": "发送的消息、文件与文件夹将同时投递给当前所有在线设备",
+      "allRoom.onlineTag": "{n} 台在线",
+      "allRoom.noDevices": "暂无设备",
+      "groups.mine": "我的群组 ({n})",
+      "groups.summary": "{total} 位成员 · {online} 人在线",
+      "groups.onlineTag": "{a}/{b} 在线",
+      "groups.memberPrefix": "成员：{names}",
+      "groups.sep": "、",
+      "online.title": "在线设备 ({n})",
+      "online.searching": "正在搜索局域网设备...",
+      "online.searchingDesc": "请在另一台电脑运行 LanDrop，并在防火墙弹窗中点击“允许访问”。",
+      "online.addManual": "手动输入 IP 添加",
+      "offline.title": "离线会话",
+      "peer.manualTag": "直连",
+      "peer.manualTitle": "手动添加或 TCP 直连发现",
+      "peer.removeTitle": "移除设备",
+      "peer.direct": "直连",
+      "peer.unknown": "未知设备",
+      "peer.ipTitle": "当前使用: {ip}\n全部候选 IP: {ips}",
+      "count.devices": "{n} 台",
+      "preview.folder": "文件夹",
+      "preview.file": "文件",
+      "badge.pendingTitle": "{n} 个待接收",
+      "dir.openTitle": "打开接收目录\n{dir}",
+      "file.emptyFolder": "空文件夹",
+      "file.filesCount": "{n} 个文件",
+      "file.dirTransferring": "{count} 个文件 · {transferred} / {total}",
+      "file.dirSize": "{count} 个文件 · {size}",
+      "file.statusWaitingPeer": "等待对方确认接收...",
+      "file.statusWaitingFolder": "等待你确认接收文件夹",
+      "file.statusWaiting": "等待你确认接收",
+      "file.statusSending": "发送中",
+      "file.statusReceiving": "接收中",
+      "file.statusSent": "发送完成",
+      "file.statusReceived": "接收完成",
+      "file.statusDeclinedPeer": "对方已拒绝",
+      "file.statusDeclined": "已拒绝",
+      "file.statusCancelled": "已取消",
+      "file.statusFailed": "传输失败",
+      "file.progress": "{state} · {pct}%",
+      "file.decline": "拒绝",
+      "file.accept": "接收",
+      "file.cancel": "取消",
+      "file.openFolder": "打开文件夹",
+      "file.openFile": "打开文件",
+      "file.openLocation": "打开位置",
+      "msg.sentTo": "发送给 {name}",
+      "msg.unknownDevice": "未知设备",
+      "msg.delivered": "已送达",
+      "msg.failed": "发送失败",
+      "toast.targetUnavailable": "当前目标不可发送（设备离线或暂无在线成员）",
+      "toast.selectTargetFirst": "请先在左侧选择目标设备或群组",
+      "toast.nameEmpty": "设备名称不能为空",
+      "toast.nameChanged": "设备名称已改为「{name}」",
+      "toast.addrCopied": "已复制地址：{addr}",
+      "toast.sendFailed": "发送失败",
+      "toast.nicSwitched": "已切换网卡：{nic}",
+      "toast.nicAuto": "已切换为自动（全部网卡）",
+      "toast.refreshed": "已重新发送局域网扫描请求",
+      "toast.autoAcceptOn": "已开启自动接收文件",
+      "toast.autoAcceptOff": "已切换为手动确认接收",
+      "toast.notifyOn": "已开启消息通知",
+      "toast.notifyOff": "已关闭消息通知",
+      "toast.closeToTrayOn": "关闭窗口时将最小化到系统托盘",
+      "toast.closeToTrayOff": "关闭窗口时将直接退出程序",
+      "toast.autoStartOn": "已开启开机自启",
+      "toast.autoStartOff": "已关闭开机自启",
+      "toast.saveDirUpdated": "接收文件夹已更新",
+      "toast.groupUpdated": "群组「{name}」已更新",
+      "toast.groupCreated": "已创建群组「{name}」",
+      "toast.groupLeft": "已退出群组",
+      "toast.connected": "已连接「{name}」",
+      "toast.initFailed": "初始化失败: {err}",
+      "settings.title": "设置",
+      "settings.theme": "外观模式",
+      "settings.themeDesc": "浅色、深色或自动跟随系统外观",
+      "settings.language": "显示语言",
+      "settings.languageDesc": "切换界面显示语言",
+      "theme.light": "浅色",
+      "theme.dark": "深色",
+      "theme.auto": "自动",
+      "settings.autoAccept": "自动接收文件",
+      "settings.autoAcceptDesc": "开启后收到文件或文件夹将直接保存，无需点击确认",
+      "settings.notify": "消息通知",
+      "settings.notifyDesc": "窗口在后台或托盘时，收到新消息/文件弹出系统通知与提示音",
+      "settings.closeToTray": "关闭到托盘",
+      "settings.closeToTrayDesc": "点击右上角关闭按钮时隐藏到系统托盘后台运行，右键托盘可退出",
+      "settings.autoStart": "开机自启",
+      "settings.autoStartDesc": "开机登录后自动启动 LanDrop（开启“关闭到托盘”时将静默在后台运行）",
+      "settings.saveDir": "接收文件夹",
+      "settings.open": "打开",
+      "settings.change": "更改",
+      "settings.configPath": "配置：{path}",
+      "settings.done": "完成",
+      "group.createTitle": "创建群组",
+      "group.editTitle": "管理群组",
+      "group.createHint": "选择局域网设备创建专属群组，消息与文件仅发送给群内成员并自动同步到各端。",
+      "group.editHint": "修改群名称或调整成员后，将自动同步给所有在线成员。",
+      "group.nameLabel": "群组名称",
+      "group.namePlaceholder": "例如：研发小组 / 办公室",
+      "group.membersLabel": "选择成员（已自动包含本机）",
+      "group.leave": "退出群组",
+      "group.createBtn": "创建群组",
+      "group.save": "保存修改",
+      "group.errName": "请输入群组名称",
+      "group.errMembers": "请至少选择 1 台其他设备",
+      "group.memberOffline": "当前离线",
+      "group.memberOfflineShort": "离线",
+      "group.memberEmpty": "当前暂无其他在线设备，请先等对方上线或手动添加 IP",
+      "addPeer.title": "手动添加局域网设备",
+      "addPeer.hint": "若路由器屏蔽了 UDP 广播/组播，可直接输入对方左上角显示的 IP 地址进行直连。",
+      "addPeer.ipLabel": "对方 IP 地址",
+      "addPeer.ipPlaceholder": "例如 192.168.1.50",
+      "addPeer.portLabel": "端口",
+      "addPeer.confirm": "连接并添加",
+      "addPeer.connecting": "连接中...",
+      "addPeer.errIp": "请输入对方的局域网 IP 地址",
+      "notif.newMessage": "新消息",
+      "notif.member": "成员",
+      "notif.device": "设备",
+      "notif.allSuffix": "（全员）",
+      "notif.group": "群组",
+      "notif.nounFile": "文件",
+      "notif.nounFolder": "文件夹",
+      "notif.receivedTitle": "{name} 发来{noun}",
+      "notif.detailFile": "{name} ({size}) · 点击查看",
+      "notif.detailFolder": "{name} ({count} 个文件 · {size}) · 点击查看",
+      "notif.autoReceivedTitle": "已自动接收{noun}",
+      "notif.autoReceivedToast": "已自动接收「{name}」",
+      "drop.title": "松开即可发送",
+      "drop.sub": "支持任意文件与文件夹",
+      "drop.ready": "松开即可发送 {count} 个项目",
+      "drop.receiver": "接收方：{name}（支持文件与文件夹）",
+      "drop.selectFirst": "请先选择接收对象",
+      "drop.selectFirstSub": "在左侧点击目标设备或群组后再拖入",
+      "drop.disabled": "当前目标不可发送",
+      "drop.disabledSub": "对方已离线或群内暂无在线成员",
+    },
+    en: {
+      "app.title": "LanDrop - LAN Transfer",
+      "brand.sub": "LAN Transfer",
+      "status.online": "Online",
+      "status.onlineTitle": "Discovering devices automatically via LAN UDP broadcast/multicast",
+      "self.dblclickRename": "Double-click to rename this device",
+      "self.multi": "Multi",
+      "self.multiTitle": "A primary instance is already running on this device; this is a separate session",
+      "self.rename": "Rename this device",
+      "self.namePlaceholder": "Enter device name",
+      "self.copyAddrTitle": "Click to copy this device's address",
+      "self.addrTitle": "Click to copy address\n{mode}\nLocal IP: {ips}\nTCP port: {port} · UDP discovery port: {dport}",
+      "nic.rowTitle": "With multiple NICs or VPN, switch to and lock the LAN adapter both sides share",
+      "nic.selectAria": "Select network interface",
+      "nic.autoAll": "Auto (all adapters)",
+      "nic.autoAllN": "Auto (all adapters · {n})",
+      "nic.virtualTag": " [Virtual]",
+      "nic.lockedMode": "Locked adapter: {nic}",
+      "nic.autoMode": "Adapter mode: Auto (all adapters)",
+      "list.title": "Chats & Devices",
+      "list.createGroupTitle": "Create group",
+      "list.addPeerTitle": "Add device by IP",
+      "list.refreshTitle": "Rescan LAN now",
+      "footer.saveDir": "Received",
+      "footer.saveDirTitle": "Open received folder",
+      "footer.settings": "Settings",
+      "footer.settingsTitle": "Open settings",
+      "common.save": "Save",
+      "common.saveEnter": "Save (Enter)",
+      "common.cancel": "Cancel",
+      "common.cancelEsc": "Cancel (Esc)",
+      "common.close": "Close",
+      "common.clear": "Clear",
+      "common.remove": "Remove",
+      "common.thisDevice": "This device",
+      "common.offlineDevice": "Offline device",
+      "common.group": "Group",
+      "common.device": "Device",
+      "common.online": "Online",
+      "common.offline": "Offline",
+      "welcome.title": "Zero-config LAN transfer",
+      "welcome.descHtml": "No server, no internet. Run <strong>LanDrop</strong> on other Windows / Linux PCs on the same LAN to auto-discover, chat in groups, and transfer any files or folders at high speed.",
+      "welcome.tip1Title": "1. Files & folders",
+      "welcome.tip1Desc": "Multi-select, streaming folder transfer, drag & drop, and Ctrl+V for screenshots/files",
+      "welcome.tip2Title": "2. Flexible groups",
+      "welcome.tip2Desc": "Chat one-to-one, broadcast to all, or create custom groups with automatic member sync",
+      "welcome.tip3Title": "3. Multi-NIC & tray",
+      "welcome.tip3Desc": "Switch adapters, stay in the system tray, and receive notifications",
+      "welcome.manualIp": "Enter IP manually",
+      "welcome.openDir": "Open received folder",
+      "chat.sendFile": "Send file",
+      "chat.sendFileTitle": "Choose files to send",
+      "chat.sendFolder": "Send folder",
+      "chat.sendFolderTitle": "Choose folders to send",
+      "chat.manageGroup": "Manage",
+      "chat.manageGroupTitle": "Manage group name and members",
+      "chat.clear": "Clear",
+      "chat.clearTitle": "Clear this chat's display (saved files are kept)",
+      "chat.emptyLine1": "No messages yet",
+      "chat.emptyLine2": "Type to chat, paste screenshots/files with Ctrl+V, or drag in any files or folders",
+      "chat.attachTitle": "Choose files (multi-select)",
+      "chat.attachAria": "Choose files",
+      "chat.attachFolderTitle": "Choose folders (multi-select)",
+      "chat.attachFolderAria": "Choose folders",
+      "chat.send": "Send",
+      "chat.inputPlaceholder": "Type a message · Enter to send · Ctrl+V to paste text/screenshots/files",
+      "chat.waitOnline": "Wait for other devices to come online to broadcast",
+      "chat.groupNoOnline": "No other online members in this group",
+      "chat.peerOffline": "Device is offline. New messages or files can't be sent.",
+      "chat.peerOfflineDesc": "Device is offline. You can only view history or open received files.",
+      "allRoom.name": "All Online Devices",
+      "allRoom.preview": "Broadcast messages or files to everyone",
+      "allRoom.subtitle": "Messages, files, and folders are delivered to all online devices at once",
+      "allRoom.onlineTag": "{n} online",
+      "allRoom.noDevices": "No devices",
+      "groups.mine": "My Groups ({n})",
+      "groups.summary": "{total} members · {online} online",
+      "groups.onlineTag": "{a}/{b} online",
+      "groups.memberPrefix": "Members: {names}",
+      "groups.sep": ", ",
+      "online.title": "Online Devices ({n})",
+      "online.searching": "Searching for LAN devices...",
+      "online.searchingDesc": "Run LanDrop on another computer and click “Allow access” in its firewall prompt.",
+      "online.addManual": "Add device by IP",
+      "offline.title": "Offline Chats",
+      "peer.manualTag": "Direct",
+      "peer.manualTitle": "Added manually or discovered via direct TCP",
+      "peer.removeTitle": "Remove device",
+      "peer.direct": "Direct",
+      "peer.unknown": "Unknown device",
+      "peer.ipTitle": "Current: {ip}\nAll candidate IPs: {ips}",
+      "count.devices": "{n} devices",
+      "preview.folder": "Folder",
+      "preview.file": "File",
+      "badge.pendingTitle": "{n} pending",
+      "dir.openTitle": "Open received folder\n{dir}",
+      "file.emptyFolder": "Empty folder",
+      "file.filesCount": "{n} files",
+      "file.dirTransferring": "{count} files · {transferred} / {total}",
+      "file.dirSize": "{count} files · {size}",
+      "file.statusWaitingPeer": "Waiting for the other side to accept...",
+      "file.statusWaitingFolder": "Waiting for you to accept the folder",
+      "file.statusWaiting": "Waiting for you to accept",
+      "file.statusSending": "Sending",
+      "file.statusReceiving": "Receiving",
+      "file.statusSent": "Sent",
+      "file.statusReceived": "Received",
+      "file.statusDeclinedPeer": "Declined by the other side",
+      "file.statusDeclined": "Declined",
+      "file.statusCancelled": "Cancelled",
+      "file.statusFailed": "Transfer failed",
+      "file.progress": "{state} · {pct}%",
+      "file.decline": "Decline",
+      "file.accept": "Accept",
+      "file.cancel": "Cancel",
+      "file.openFolder": "Open folder",
+      "file.openFile": "Open file",
+      "file.openLocation": "Open location",
+      "msg.sentTo": "To {name}",
+      "msg.unknownDevice": "Unknown device",
+      "msg.delivered": "Delivered",
+      "msg.failed": "Failed to send",
+      "toast.targetUnavailable": "Can't send: the target is offline or has no online members",
+      "toast.selectTargetFirst": "Select a target device or group on the left first",
+      "toast.nameEmpty": "Device name can't be empty",
+      "toast.nameChanged": "Device renamed to “{name}”",
+      "toast.addrCopied": "Address copied: {addr}",
+      "toast.sendFailed": "Failed to send",
+      "toast.nicSwitched": "Switched adapter to {nic}",
+      "toast.nicAuto": "Switched to Auto (all adapters)",
+      "toast.refreshed": "LAN scan request sent",
+      "toast.autoAcceptOn": "Auto-accept enabled",
+      "toast.autoAcceptOff": "Switched to manual confirmation",
+      "toast.notifyOn": "Notifications enabled",
+      "toast.notifyOff": "Notifications disabled",
+      "toast.closeToTrayOn": "Closing the window will minimize to tray",
+      "toast.closeToTrayOff": "Closing the window will quit the app",
+      "toast.autoStartOn": "Start on login enabled",
+      "toast.autoStartOff": "Start on login disabled",
+      "toast.saveDirUpdated": "Received folder updated",
+      "toast.groupUpdated": "Group “{name}” updated",
+      "toast.groupCreated": "Group “{name}” created",
+      "toast.groupLeft": "Left the group",
+      "toast.connected": "Connected to “{name}”",
+      "toast.initFailed": "Initialization failed: {err}",
+      "settings.title": "Settings",
+      "settings.theme": "Appearance",
+      "settings.themeDesc": "Light, dark, or automatically follow the system",
+      "settings.language": "Language",
+      "settings.languageDesc": "Change the interface language",
+      "theme.light": "Light",
+      "theme.dark": "Dark",
+      "theme.auto": "Auto",
+      "settings.autoAccept": "Auto-accept files",
+      "settings.autoAcceptDesc": "Save incoming files and folders directly without confirmation",
+      "settings.notify": "Notifications",
+      "settings.notifyDesc": "Show system notifications and sound for new messages/files in background or tray",
+      "settings.closeToTray": "Close to tray",
+      "settings.closeToTrayDesc": "Hide to system tray when clicking close; right-click the tray icon to quit",
+      "settings.autoStart": "Start on login",
+      "settings.autoStartDesc": "Launch LanDrop automatically after login (silently in tray when Close to tray is on)",
+      "settings.saveDir": "Received folder",
+      "settings.open": "Open",
+      "settings.change": "Change",
+      "settings.configPath": "Config: {path}",
+      "settings.done": "Done",
+      "group.createTitle": "Create Group",
+      "group.editTitle": "Manage Group",
+      "group.createHint": "Choose LAN devices to create a private group. Messages and files go only to members and sync automatically.",
+      "group.editHint": "Changes to the group name or members will sync automatically to all online members.",
+      "group.nameLabel": "Group name",
+      "group.namePlaceholder": "e.g. Dev Team / Office",
+      "group.membersLabel": "Select members (this device included)",
+      "group.leave": "Leave Group",
+      "group.createBtn": "Create Group",
+      "group.save": "Save Changes",
+      "group.errName": "Enter a group name",
+      "group.errMembers": "Select at least one other device",
+      "group.memberOffline": "Offline",
+      "group.memberOfflineShort": "Offline",
+      "group.memberEmpty": "No other online devices. Wait for them to come online or add an IP manually",
+      "addPeer.title": "Add LAN Device Manually",
+      "addPeer.hint": "If the router blocks UDP broadcast/multicast, enter the IP shown on the other device to connect directly.",
+      "addPeer.ipLabel": "Device IP address",
+      "addPeer.ipPlaceholder": "e.g. 192.168.1.50",
+      "addPeer.portLabel": "Port",
+      "addPeer.confirm": "Connect & Add",
+      "addPeer.connecting": "Connecting...",
+      "addPeer.errIp": "Enter the device's LAN IP address",
+      "notif.newMessage": "New message",
+      "notif.member": "Member",
+      "notif.device": "Device",
+      "notif.allSuffix": " (All)",
+      "notif.group": "Group",
+      "notif.nounFile": "a file",
+      "notif.nounFolder": "a folder",
+      "notif.receivedTitle": "{name} sent {noun}",
+      "notif.detailFile": "{name} ({size}) · Click to view",
+      "notif.detailFolder": "{name} ({count} files · {size}) · Click to view",
+      "notif.autoReceivedTitle": "Auto-received {noun}",
+      "notif.autoReceivedToast": "Auto-received “{name}”",
+      "drop.title": "Release to send",
+      "drop.sub": "Any files or folders supported",
+      "drop.ready": "Release to send {count} items",
+      "drop.receiver": "To: {name} (files and folders supported)",
+      "drop.selectFirst": "Select a recipient first",
+      "drop.selectFirstSub": "Click a target device or group on the left, then drop",
+      "drop.disabled": "Can't send to this target",
+      "drop.disabledSub": "The device is offline or the group has no online members",
+    },
+  };
+
+  const THEME_KEY = "landrop.theme";
+  const LANG_KEY = "landrop.lang";
+  const THEME_VALUES = ["light", "dark", "auto"];
+  const LANG_VALUES = ["zh", "en"];
+
+  function readPref(key, values, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v && values.includes(v)) return v;
+    } catch {}
+    return fallback;
+  }
+
+  let themePref = readPref(THEME_KEY, THEME_VALUES, "auto");
+  let lang = readPref(LANG_KEY, LANG_VALUES, ((navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en"));
+  const darkMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function t(key, params) {
+    const dict = I18N[lang] || I18N.zh;
+    let s = dict[key];
+    if (s === undefined) s = I18N.zh[key];
+    if (s === undefined) return key;
+    if (params) {
+      s = s.replace(/\{(\w+)\}/g, (_, name) => (params[name] !== undefined ? String(params[name]) : ""));
+    }
+    return s;
+  }
+
+  function resolvedTheme() {
+    if (themePref === "auto") return darkMedia && darkMedia.matches ? "dark" : "light";
+    return themePref;
+  }
+
+  function applyTheme() {
+    const resolved = resolvedTheme();
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.style.colorScheme = resolved;
+    updateSegUI();
+  }
+
+  function updateSegUI() {
+    document.querySelectorAll("#themeSeg .seg-btn").forEach((btn) => {
+      const active = btn.dataset.themeOpt === themePref;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+    document.querySelectorAll("#langSeg .seg-btn").forEach((btn) => {
+      const active = btn.dataset.langOpt === lang;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+  }
+
+  function applyStaticI18n() {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    document.title = t("app.title");
+    document.querySelectorAll("[data-i18n]").forEach((node) => {
+      node.textContent = t(node.dataset.i18n);
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((node) => {
+      node.innerHTML = t(node.dataset.i18nHtml);
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((node) => {
+      node.title = t(node.dataset.i18nTitle);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+      node.placeholder = t(node.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll("[data-i18n-aria-label]").forEach((node) => {
+      node.setAttribute("aria-label", t(node.dataset.i18nAriaLabel));
+    });
+  }
+
+  function setThemePref(next) {
+    if (!THEME_VALUES.includes(next)) return;
+    themePref = next;
+    try { localStorage.setItem(THEME_KEY, next); } catch {}
+    applyTheme();
+  }
+
+  function setLanguage(next) {
+    if (!LANG_VALUES.includes(next) || next === lang) {
+      updateSegUI();
+      return;
+    }
+    lang = next;
+    try { localStorage.setItem(LANG_KEY, next); } catch {}
+    refreshI18n();
+  }
+
+  function refreshI18n() {
+    applyStaticI18n();
+    updateSegUI();
+    renderSelf();
+    renderPeers();
+    if (state.activeId) {
+      renderChatHeader();
+      renderMessages(true);
+    }
+    renderStaged();
+    if (!el.groupModal.classList.contains("hidden")) refreshGroupModalText();
+    if (!el.btnConfirmAddPeer.disabled) el.btnConfirmAddPeer.textContent = t("addPeer.confirm");
+    if (el.dropOverlay.classList.contains("hidden")) {
+      el.dropTitle.textContent = t("drop.title");
+      el.dropSub.textContent = t("drop.sub");
+    }
+  }
+
+  if (darkMedia) {
+    const onSchemeChange = () => { if (themePref === "auto") applyTheme(); };
+    if (darkMedia.addEventListener) darkMedia.addEventListener("change", onSchemeChange);
+    else if (darkMedia.addListener) darkMedia.addListener(onSchemeChange);
+  }
+
   const state = {
     self: null,
     peers: new Map(),        // id -> PeerInfo (currently online / direct)
@@ -207,13 +744,13 @@
     for (const mid of group.members || []) {
       total += 1;
       if (mid === myId) {
-        names.push(state.self ? state.self.name : "本机");
+        names.push(state.self ? state.self.name : t("common.thisDevice"));
       } else if (state.peers.has(mid)) {
         onlineOthers += 1;
         names.push(state.peers.get(mid).name);
       } else {
         const known = state.knownPeers.get(mid);
-        names.push((known && known.name) || (group.member_names && group.member_names[mid]) || "离线设备");
+        names.push((known && known.name) || (group.member_names && group.member_names[mid]) || t("common.offlineDevice"));
       }
     }
     return { onlineOthers, onlineTotal: onlineOthers + 1, total, names };
@@ -239,7 +776,7 @@
     if (!room || room.items.length === 0) return null;
     const last = room.items[room.items.length - 1];
     const text = last.kind === "file"
-      ? `[${last.is_dir ? "文件夹" : "文件"}] ${last.file_name}`
+      ? `[${last.is_dir ? t("preview.folder") : t("preview.file")}] ${last.file_name}`
       : last.text.replace(/\s+/g, " ");
     return { text, time: last.timestamp };
   }
@@ -256,9 +793,9 @@
     if (!state.self || !el.nicSelect) return;
     const ifaces = state.self.interfaces || [];
     const selected = state.self.selected_nic || "";
-    const opts = [`<option value="">自动（全部网卡 · ${ifaces.length}）</option>`];
+    const opts = [`<option value="">${escapeHtml(t("nic.autoAllN", { n: ifaces.length }))}</option>`];
     for (const nic of ifaces) {
-      const vtag = nic.is_virtual ? " [虚拟]" : "";
+      const vtag = nic.is_virtual ? t("nic.virtualTag") : "";
       const label = `${nic.name}${vtag} · ${nic.ip}`;
       const sel = nic.ip === selected ? " selected" : "";
       opts.push(`<option value="${escapeHtml(nic.ip)}"${sel}>${escapeHtml(label)}</option>`);
@@ -274,8 +811,15 @@
     el.selfAvatar.style.background = hashColor(state.self.id);
     el.selfAddr.textContent = `${state.self.primary_ip}:${state.self.tcp_port}`;
     const allIps = (state.self.local_ips || []).join(" / ");
-    const nicMode = state.self.selected_nic ? `已锁定网卡: ${state.self.selected_nic}` : "网卡模式: 自动（全部网卡）";
-    el.btnCopyAddr.title = `点击复制地址\n${nicMode}\n本机 IP: ${allIps}\nTCP 端口: ${state.self.tcp_port} · UDP 发现端口: ${state.self.discovery_port}`;
+    const nicMode = state.self.selected_nic
+      ? t("nic.lockedMode", { nic: state.self.selected_nic })
+      : t("nic.autoMode");
+    el.btnCopyAddr.title = t("self.addrTitle", {
+      mode: nicMode,
+      ips: allIps,
+      port: state.self.tcp_port,
+      dport: state.self.discovery_port,
+    });
     el.multiTag.classList.toggle("hidden", state.self.is_primary);
     el.chkAutoAccept.checked = !!state.self.auto_accept;
     el.chkNotify.checked = state.self.notify_enabled !== false;
@@ -283,9 +827,9 @@
     if (el.chkAutoStart) el.chkAutoStart.checked = !!state.self.auto_start;
     el.saveDirText.textContent = state.self.save_dir;
     el.saveDirText.title = state.self.save_dir;
-    el.btnOpenSaveDirMain.title = `打开接收目录\n${state.self.save_dir}`;
+    el.btnOpenSaveDirMain.title = t("dir.openTitle", { dir: state.self.save_dir });
     if (el.configPathText) {
-      el.configPathText.textContent = `配置：${state.self.config_path || "--"}`;
+      el.configPathText.textContent = t("settings.configPath", { path: state.self.config_path || "--" });
       el.configPathText.title = state.self.config_path || "";
     }
     if (el.versionText && state.self.version) {
@@ -297,7 +841,7 @@
   function renderBadge(roomId) {
     const room = state.rooms.get(roomId);
     const pending = roomPendingCount(roomId);
-    if (pending > 0) return `<span class="badge badge-warn" title="${pending} 个待接收">${pending}</span>`;
+    if (pending > 0) return `<span class="badge badge-warn" title="${escapeHtml(t("badge.pendingTitle", { n: pending }))}">${pending}</span>`;
     if (room && room.unread > 0) return `<span class="badge">${room.unread > 99 ? "99+" : room.unread}</span>`;
     return "";
   }
@@ -310,7 +854,7 @@
     const offlineWithHistory = [];
     for (const [id, room] of state.rooms.entries()) {
       if (isGroupRoom(id) || state.peers.has(id) || room.items.length === 0) continue;
-      const info = state.knownPeers.get(id) || { id, name: "离线设备", os: "", ip: "", tcp_port: 0 };
+      const info = state.knownPeers.get(id) || { id, name: t("common.offlineDevice"), os: "", ip: "", tcp_port: 0 };
       offlineWithHistory.push(info);
     }
 
@@ -330,11 +874,11 @@
         </div>
         <div class="peer-body">
           <div class="peer-top">
-            <span class="peer-name">全部在线设备</span>
-            <span class="peer-time">${grpPreview ? formatTime(grpPreview.time) : `${online.length} 台`}</span>
+            <span class="peer-name">${escapeHtml(t("allRoom.name"))}</span>
+            <span class="peer-time">${grpPreview ? formatTime(grpPreview.time) : escapeHtml(t("count.devices", { n: online.length }))}</span>
           </div>
           <div class="peer-sub">
-            <span class="peer-preview">${grpPreview ? escapeHtml(grpPreview.text) : "群发消息或文件给所有人"}</span>
+            <span class="peer-preview">${grpPreview ? escapeHtml(grpPreview.text) : escapeHtml(t("allRoom.preview"))}</span>
             ${renderBadge(GROUP_ALL_ID)}
           </div>
         </div>
@@ -343,7 +887,7 @@
 
     // Custom groups
     if (customGroups.length > 0) {
-      parts.push(`<div class="section-divider">我的群组 (${customGroups.length})</div>`);
+      parts.push(`<div class="section-divider">${escapeHtml(t("groups.mine", { n: customGroups.length }))}</div>`);
       for (const g of customGroups) {
         const roomId = GROUP_PREFIX + g.id;
         const stats = groupOnlineStats(g);
@@ -357,7 +901,7 @@
                 <span class="peer-time">${preview ? formatTime(preview.time) : `${stats.onlineTotal}/${stats.total}`}</span>
               </div>
               <div class="peer-sub">
-                <span class="peer-preview">${preview ? escapeHtml(preview.text) : escapeHtml(`${stats.total} 位成员 · ${stats.onlineOthers} 人在线`)}</span>
+                <span class="peer-preview">${preview ? escapeHtml(preview.text) : escapeHtml(t("groups.summary", { total: stats.total, online: stats.onlineOthers }))}</span>
                 ${renderBadge(roomId)}
               </div>
             </div>
@@ -367,13 +911,13 @@
     }
 
     // Online peers
-    parts.push(`<div class="section-divider">在线设备 (${online.length})</div>`);
+    parts.push(`<div class="section-divider">${escapeHtml(t("online.title", { n: online.length }))}</div>`);
     if (online.length === 0) {
       parts.push(`
         <div class="empty-peers">
-          <div class="empty-peers-title">正在搜索局域网设备...</div>
-          <div class="empty-peers-desc">请在另一台电脑运行 LanDrop，并在防火墙弹窗中点击“允许访问”。</div>
-          <button class="btn btn-ghost btn-xs" id="btnEmptyAdd">手动输入 IP 添加</button>
+          <div class="empty-peers-title">${escapeHtml(t("online.searching"))}</div>
+          <div class="empty-peers-desc">${escapeHtml(t("online.searchingDesc"))}</div>
+          <button class="btn btn-ghost btn-xs" id="btnEmptyAdd">${escapeHtml(t("online.addManual"))}</button>
         </div>
       `);
     } else {
@@ -384,7 +928,7 @@
 
     // Offline history
     if (offlineWithHistory.length > 0) {
-      parts.push(`<div class="section-divider">离线会话</div>`);
+      parts.push(`<div class="section-divider">${escapeHtml(t("offline.title"))}</div>`);
       for (const p of offlineWithHistory) {
         parts.push(renderPeerRow(p, false));
       }
@@ -413,9 +957,9 @@
 
   function renderPeerRow(p, isOnline) {
     const preview = roomLastPreview(p.id);
-    const manualTag = isOnline && p.manual ? `<span class="tag tag-manual" title="手动添加或 TCP 直连发现">直连</span>` : "";
+    const manualTag = isOnline && p.manual ? `<span class="tag tag-manual" title="${escapeHtml(t("peer.manualTitle"))}">${escapeHtml(t("peer.manualTag"))}</span>` : "";
     const removeBtn = isOnline && p.manual
-      ? `<button class="icon-btn icon-btn-xs peer-remove" data-remove-peer="${escapeHtml(p.id)}" title="移除设备" aria-label="移除">
+      ? `<button class="icon-btn icon-btn-xs peer-remove" data-remove-peer="${escapeHtml(p.id)}" title="${escapeHtml(t("peer.removeTitle"))}" aria-label="${escapeHtml(t("common.remove"))}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>`
       : "";
@@ -423,7 +967,7 @@
       ? escapeHtml(preview.text)
       : isOnline
         ? escapeHtml(`${p.os ? p.os + " · " : ""}${p.ip}`)
-        : "已离线";
+        : t("common.offline");
 
     return `
       <div class="peer-item ${state.activeId === p.id ? "active" : ""} ${isOnline ? "" : "offline"}" data-room="${escapeHtml(p.id)}">
@@ -456,8 +1000,8 @@
         ${escapeHtml(p.name)}
       </button>
     `);
-    btns.push(`<button class="btn btn-ghost btn-sm" id="btnWelcomeAdd">手动输入 IP</button>`);
-    btns.push(`<button class="btn btn-ghost btn-sm" id="btnWelcomeDir">打开接收目录</button>`);
+    btns.push(`<button class="btn btn-ghost btn-sm" id="btnWelcomeAdd">${escapeHtml(t("welcome.manualIp"))}</button>`);
+    btns.push(`<button class="btn btn-ghost btn-sm" id="btnWelcomeDir">${escapeHtml(t("welcome.openDir"))}</button>`);
     el.welcomeQuick.innerHTML = btns.join("");
     el.welcomeQuick.querySelectorAll(".quick-chip").forEach((btn) => {
       btn.addEventListener("click", () => selectRoom(btn.dataset.quick));
@@ -488,14 +1032,14 @@
 
   function getActiveTargetLabel() {
     if (!state.activeId) return "";
-    if (state.activeId === GROUP_ALL_ID) return "全部在线设备";
+    if (state.activeId === GROUP_ALL_ID) return t("allRoom.name");
     const gid = extractGroupId(state.activeId);
     if (gid) {
       const g = state.groups.get(gid);
-      return g ? g.name : "群组";
+      return g ? g.name : t("common.group");
     }
     const p = state.peers.get(state.activeId) || state.knownPeers.get(state.activeId);
-    return p ? p.name : "该设备";
+    return p ? p.name : t("common.device");
   }
 
   function canSendToActive() {
@@ -519,10 +1063,10 @@
       el.chatAvatar.className = "avatar avatar-sm avatar-group";
       el.chatAvatar.style.background = "";
       el.chatAvatar.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
-      el.chatTitle.textContent = "全部在线设备";
+      el.chatTitle.textContent = t("allRoom.name");
       el.chatStatusTag.className = `tag ${count > 0 ? "tag-online" : "tag-offline"}`;
-      el.chatStatusTag.textContent = count > 0 ? `${count} 台在线` : "暂无设备";
-      el.chatSubtitle.textContent = "发送的消息、文件与文件夹将同时投递给当前所有在线设备";
+      el.chatStatusTag.textContent = count > 0 ? t("allRoom.onlineTag", { n: count }) : t("allRoom.noDevices");
+      el.chatSubtitle.textContent = t("allRoom.subtitle");
       el.chatSubtitle.title = "";
       el.btnManageGroup.classList.add("hidden");
     } else if (gid) {
@@ -537,25 +1081,25 @@
       el.chatAvatar.textContent = firstChar(g.name);
       el.chatTitle.textContent = g.name;
       el.chatStatusTag.className = `tag ${stats.onlineOthers > 0 ? "tag-online" : "tag-offline"}`;
-      el.chatStatusTag.textContent = `${stats.onlineTotal}/${stats.total} 在线`;
-      const memberStr = stats.names.join("、");
-      el.chatSubtitle.textContent = `成员：${memberStr}`;
+      el.chatStatusTag.textContent = t("groups.onlineTag", { a: stats.onlineTotal, b: stats.total });
+      const memberStr = stats.names.join(t("groups.sep"));
+      el.chatSubtitle.textContent = t("groups.memberPrefix", { names: memberStr });
       el.chatSubtitle.title = memberStr;
       el.btnManageGroup.classList.remove("hidden");
     } else {
       const online = state.peers.get(id);
-      const p = online || state.knownPeers.get(id) || { id, name: "离线设备", os: "", ip: "", tcp_port: 0 };
+      const p = online || state.knownPeers.get(id) || { id, name: t("common.offlineDevice"), os: "", ip: "", tcp_port: 0 };
       el.chatAvatar.className = "avatar avatar-sm";
       el.chatAvatar.style.background = hashColor(p.id);
       el.chatAvatar.textContent = firstChar(p.name);
       el.chatTitle.textContent = p.name;
       el.chatStatusTag.className = `tag ${online ? "tag-online" : "tag-offline"}`;
-      el.chatStatusTag.textContent = online ? (online.manual ? "直连" : "在线") : "已离线";
+      el.chatStatusTag.textContent = online ? (online.manual ? t("peer.direct") : t("common.online")) : t("common.offline");
       const allPeerIps = (online && online.ips && online.ips.length > 1) ? online.ips.join(", ") : "";
       el.chatSubtitle.textContent = online
         ? `${p.os ? p.os + " · " : ""}${p.ip}:${p.tcp_port}`
-        : "设备当前离线，仅可查看历史记录或打开已接收文件";
-      el.chatSubtitle.title = allPeerIps ? `当前使用: ${p.ip}\n全部候选 IP: ${allPeerIps}` : "";
+        : t("chat.peerOfflineDesc");
+      el.chatSubtitle.title = allPeerIps ? t("peer.ipTitle", { ip: p.ip, ips: allPeerIps }) : "";
       el.btnManageGroup.classList.add("hidden");
     }
 
@@ -567,12 +1111,12 @@
     el.msgInput.disabled = !enabled;
     el.btnSend.disabled = !enabled;
     el.msgInput.placeholder = enabled
-      ? "输入消息，Enter 发送，Ctrl+V 粘贴文字/截图/文件"
+      ? t("chat.inputPlaceholder")
       : id === GROUP_ALL_ID
-        ? "等待其他设备上线后即可群发"
+        ? t("chat.waitOnline")
         : gid
-          ? "群内暂无其他在线成员"
-          : "对方已离线，无法发送新消息或文件";
+          ? t("chat.groupNoOnline")
+          : t("chat.peerOffline");
   }
 
   function isNearBottom() {
@@ -588,9 +1132,9 @@
     if (item.is_dir) {
       const cnt = Number(item.file_count ?? 0);
       if (item.status === "transferring") {
-        return `${cnt} 个文件 · ${formatBytes(item.transferred)} / ${formatBytes(item.file_size)}`;
+        return t("file.dirTransferring", { count: cnt, transferred: formatBytes(item.transferred), total: formatBytes(item.file_size) });
       }
-      return cnt === 0 ? "空文件夹" : `${cnt} 个文件 · ${formatBytes(item.file_size)}`;
+      return cnt === 0 ? t("file.emptyFolder") : t("file.dirSize", { count: cnt, size: formatBytes(item.file_size) });
     }
     return item.status === "transferring"
       ? `${formatBytes(item.transferred)} / ${formatBytes(item.file_size)}`
@@ -612,38 +1156,39 @@
     switch (item.status) {
       case "pending":
         if (item.outgoing) {
-          statusText = "等待对方确认接收...";
+          statusText = t("file.statusWaitingPeer");
           showProgress = true;
           barClass = "indeterminate";
           barWidth = "";
         } else {
-          statusText = item.is_dir ? "等待你确认接收文件夹" : "等待你确认接收";
+          statusText = item.is_dir ? t("file.statusWaitingFolder") : t("file.statusWaiting");
           statusClass = "warn";
         }
         break;
       case "transferring": {
         const spd = formatSpeed(item.speed_bps);
-        statusText = `${item.outgoing ? "发送中" : "接收中"} · ${pct}%${spd ? " · " + spd : ""}`;
+        const stateLabel = item.outgoing ? t("file.statusSending") : t("file.statusReceiving");
+        statusText = `${t("file.progress", { state: stateLabel, pct })} ${spd ? "· " + spd : ""}`.trim();
         showProgress = true;
         break;
       }
       case "completed":
-        statusText = item.outgoing ? "发送完成" : "接收完成";
+        statusText = item.outgoing ? t("file.statusSent") : t("file.statusReceived");
         statusClass = "ok";
         showProgress = true;
         barClass = "done";
         barWidth = "100%";
         break;
       case "declined":
-        statusText = item.outgoing ? "对方已拒绝" : "已拒绝";
+        statusText = item.outgoing ? t("file.statusDeclinedPeer") : t("file.statusDeclined");
         statusClass = "err";
         break;
       case "cancelled":
-        statusText = item.error || "已取消";
+        statusText = item.error || t("file.statusCancelled");
         statusClass = "err";
         break;
       case "failed":
-        statusText = item.error || "传输失败";
+        statusText = item.error || t("file.statusFailed");
         statusClass = "err";
         showProgress = true;
         barClass = "error";
@@ -653,17 +1198,18 @@
     let btns = "";
     if (item.status === "pending" && !item.outgoing) {
       btns = `
-        <button class="btn btn-ghost btn-xs" data-act="decline">拒绝</button>
-        <button class="btn btn-primary btn-xs" data-act="accept">接收</button>
+        <button class="btn btn-ghost btn-xs" data-act="decline">${escapeHtml(t("file.decline"))}</button>
+        <button class="btn btn-primary btn-xs" data-act="accept">${escapeHtml(t("file.accept"))}</button>
       `;
     } else if (item.status === "pending" || item.status === "transferring") {
-      btns = `<button class="btn btn-danger-ghost btn-xs" data-act="cancel">取消</button>`;
+      btns = `<button class="btn btn-danger-ghost btn-xs" data-act="cancel">${escapeHtml(t("file.cancel"))}</button>`;
     } else if (item.status === "completed" && item.save_path) {
-      const openLabel = item.is_dir ? "打开文件夹" : "打开文件";
+      const openLabel = item.is_dir ? t("file.openFolder") : t("file.openFile");
+      const revealLabel = t("file.openLocation");
       btns = item.outgoing
-        ? `<button class="btn btn-ghost btn-xs" data-act="reveal">打开位置</button>`
-        : `<button class="btn btn-ghost btn-xs" data-act="reveal">打开位置</button>
-           <button class="btn btn-primary btn-xs" data-act="open">${openLabel}</button>`;
+        ? `<button class="btn btn-ghost btn-xs" data-act="reveal">${escapeHtml(revealLabel)}</button>`
+        : `<button class="btn btn-ghost btn-xs" data-act="reveal">${escapeHtml(revealLabel)}</button>
+           <button class="btn btn-primary btn-xs" data-act="open">${escapeHtml(openLabel)}</button>`;
     }
 
     const iconHtml = badge.isDir
@@ -697,19 +1243,19 @@
     let senderLabel = "";
     if (isGrp) {
       if (item.kind === "file" && item.outgoing) {
-        senderLabel = `发送给 ${item.peer_name || "设备"}`;
+        senderLabel = t("msg.sentTo", { name: item.peer_name || t("common.device") });
       } else if (!item.outgoing) {
-        senderLabel = item.from_name || "未知设备";
+        senderLabel = item.from_name || t("msg.unknownDevice");
       }
     }
 
     if (item.kind === "chat") {
       const statusHtml = item.outgoing
         ? item.status === "failed"
-          ? `<span class="err">${escapeHtml(item.error || "发送失败")}</span>`
+          ? `<span class="err">${escapeHtml(item.error || t("msg.failed"))}</span>`
           : item.error
             ? `<span>${escapeHtml(item.error)}</span>`
-            : `<span>已送达</span>`
+            : `<span>${escapeHtml(t("msg.delivered"))}</span>`
         : "";
       row.innerHTML = `
         ${senderLabel ? `<div class="msg-sender">${escapeHtml(senderLabel)}</div>` : ""}
@@ -744,7 +1290,8 @@
       if (sizeEl) sizeEl.textContent = formatTransferSizeLine(item);
       if (statusEl) {
         const spd = formatSpeed(item.speed_bps);
-        statusEl.textContent = `${item.outgoing ? "发送中" : "接收中"} · ${pct}%${spd ? " · " + spd : ""}`;
+        const stateLabel = item.outgoing ? t("file.statusSending") : t("file.statusReceiving");
+        statusEl.textContent = `${t("file.progress", { state: stateLabel, pct })} ${spd ? "· " + spd : ""}`.trim();
       }
       return true;
     }
@@ -793,7 +1340,7 @@
     if (room.items.length === 0) {
       el.messages.innerHTML = `
         <div class="messages-empty">
-          还没有消息记录<br/>输入文字开始聊天，可直接 Ctrl+V 粘贴截图/文件，或拖入任意文件与文件夹
+          ${escapeHtml(t("chat.emptyLine1"))}<br/>${escapeHtml(t("chat.emptyLine2"))}
         </div>
       `;
       return;
@@ -897,7 +1444,7 @@
         : it.is_dir
           ? `<svg class="staged-icon dir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
           : `<svg class="staged-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
-      const sub = it.is_dir ? "文件夹" : formatBytes(it.size);
+      const sub = it.is_dir ? t("preview.folder") : formatBytes(it.size);
       return `
         <div class="staged-chip" title="${escapeHtml(it.path)}">
           ${media}
@@ -905,7 +1452,7 @@
             <span class="staged-name">${escapeHtml(it.name)}</span>
             <span class="staged-sub">${escapeHtml(sub)}</span>
           </div>
-          <button class="staged-remove" data-rm-staged="${idx}" title="移除" aria-label="移除">×</button>
+          <button class="staged-remove" data-rm-staged="${idx}" title="${escapeHtml(t("common.remove"))}" aria-label="${escapeHtml(t("common.remove"))}">×</button>
         </div>
       `;
     }).join("");
@@ -957,7 +1504,7 @@
       if (!canSendToActive()) {
         if (!plainText) {
           e.preventDefault();
-          toast("当前目标不可发送（设备离线或暂无在线成员）", "warn");
+          toast(t("toast.targetUnavailable"), "warn");
         }
         return;
       }
@@ -1026,7 +1573,7 @@
   async function saveEditName() {
     const next = el.selfNameInput.value.trim();
     if (!next) {
-      toast("设备名称不能为空", "warn");
+      toast(t("toast.nameEmpty"), "warn");
       el.selfNameInput.focus();
       return;
     }
@@ -1039,7 +1586,7 @@
       state.self.name = updated;
       renderSelf();
       cancelEditName();
-      toast(`设备名称已改为「${updated}」`, "success");
+      toast(t("toast.nameChanged", { name: updated }), "success");
     } catch (err) {
       toast(String(err), "error");
     }
@@ -1060,7 +1607,7 @@
       document.execCommand("copy");
       ta.remove();
     }
-    toast(`已复制地址：${text}`, "success", 2000);
+    toast(t("toast.addrCopied", { addr: text }), "success", 2000);
   }
 
   async function handleSendText() {
@@ -1084,7 +1631,7 @@
         const evt = await invoke("send_message", { peerId: roomId, text });
         upsertRoomItem(roomId, { kind: "chat", ...evt });
         if (evt.status === "failed") {
-          toast(evt.error || "发送失败", "error");
+          toast(evt.error || t("toast.sendFailed"), "error");
         }
       } catch (err) {
         toast(String(err), "error");
@@ -1114,11 +1661,11 @@
   async function dispatchSendFiles(paths) {
     const roomId = state.activeId;
     if (!roomId) {
-      toast("请先在左侧选择目标设备或群组", "warn");
+      toast(t("toast.selectTargetFirst"), "warn");
       return;
     }
     if (!canSendToActive()) {
-      toast("当前目标不可发送（设备离线或暂无在线成员）", "warn");
+      toast(t("toast.targetUnavailable"), "warn");
       return;
     }
     try {
@@ -1145,25 +1692,23 @@
   }
 
   // Group Modal (create or edit)
+  function refreshGroupModalText() {
+    const existing = state.editingGroupId ? state.groups.get(state.editingGroupId) : null;
+    el.groupHeading.textContent = existing ? t("group.editTitle") : t("group.createTitle");
+    el.groupHint.textContent = existing ? t("group.editHint") : t("group.createHint");
+    el.btnConfirmGroup.textContent = existing ? t("group.save") : t("group.createBtn");
+    el.btnLeaveGroup.textContent = t("group.leave");
+  }
+
   function openGroupModal(groupId = null) {
     state.editingGroupId = groupId;
     el.groupError.classList.add("hidden");
     const myId = state.self ? state.self.id : "";
     const existing = groupId ? state.groups.get(groupId) : null;
 
-    if (existing) {
-      el.groupHeading.textContent = "管理群组";
-      el.groupHint.textContent = "修改群名称或调整成员后，将自动同步给所有在线成员。";
-      el.inputGroupName.value = existing.name;
-      el.btnConfirmGroup.textContent = "保存修改";
-      el.btnLeaveGroup.classList.remove("hidden");
-    } else {
-      el.groupHeading.textContent = "创建群组";
-      el.groupHint.textContent = "选择局域网设备创建专属群组，消息与文件仅发送给群内成员并自动同步到各端。";
-      el.inputGroupName.value = "";
-      el.btnConfirmGroup.textContent = "创建群组";
-      el.btnLeaveGroup.classList.add("hidden");
-    }
+    refreshGroupModalText();
+    el.inputGroupName.value = existing ? existing.name : "";
+    el.btnLeaveGroup.classList.toggle("hidden", !existing);
 
     const selectedSet = new Set(existing ? (existing.members || []).filter((m) => m !== myId) : []);
     const candidates = new Map();
@@ -1174,20 +1719,20 @@
       for (const mid of existing.members || []) {
         if (mid === myId || candidates.has(mid)) continue;
         const known = state.knownPeers.get(mid);
-        const name = (known && known.name) || (existing.member_names && existing.member_names[mid]) || "离线设备";
-        candidates.set(mid, { id: mid, name, sub: "当前离线", online: false });
+        const name = (known && known.name) || (existing.member_names && existing.member_names[mid]) || t("common.offlineDevice");
+        candidates.set(mid, { id: mid, name, sub: t("group.memberOffline"), online: false });
       }
     }
 
     const list = Array.from(candidates.values());
     if (list.length === 0) {
-      el.groupMemberList.innerHTML = `<div class="member-empty">当前暂无其他在线设备，请先等对方上线或手动添加 IP</div>`;
+      el.groupMemberList.innerHTML = `<div class="member-empty">${escapeHtml(t("group.memberEmpty"))}</div>`;
     } else {
       el.groupMemberList.innerHTML = list.map((m) => `
         <label class="member-option">
           <input type="checkbox" value="${escapeHtml(m.id)}" ${selectedSet.has(m.id) ? "checked" : ""} />
           <span class="member-option-name">${escapeHtml(m.name)}</span>
-          <span class="member-option-sub">${escapeHtml(m.online ? m.sub : "离线")}</span>
+          <span class="member-option-sub">${escapeHtml(m.online ? m.sub : t("group.memberOfflineShort"))}</span>
         </label>
       `).join("");
     }
@@ -1207,13 +1752,13 @@
       .map((cb) => cb.value);
 
     if (!name) {
-      el.groupError.textContent = "请输入群组名称";
+      el.groupError.textContent = t("group.errName");
       el.groupError.classList.remove("hidden");
       el.inputGroupName.focus();
       return;
     }
     if (memberIds.length === 0) {
-      el.groupError.textContent = "请至少选择 1 台其他设备";
+      el.groupError.textContent = t("group.errMembers");
       el.groupError.classList.remove("hidden");
       return;
     }
@@ -1224,10 +1769,10 @@
       let group;
       if (state.editingGroupId) {
         group = await invoke("update_group", { groupId: state.editingGroupId, name, memberIds });
-        toast(`群组「${group.name}」已更新`, "success");
+        toast(t("toast.groupUpdated", { name: group.name }), "success");
       } else {
         group = await invoke("create_group", { name, memberIds });
-        toast(`已创建群组「${group.name}」`, "success");
+        toast(t("toast.groupCreated", { name: group.name }), "success");
       }
       state.groups.set(group.id, group);
       closeGroupModal();
@@ -1252,7 +1797,7 @@
       if (state.activeId === GROUP_PREFIX + gid) showWelcome();
       else renderPeers();
       syncUnread();
-      toast("已退出群组", "info");
+      toast(t("toast.groupLeft"), "info");
     } catch (err) {
       toast(String(err), "error");
     } finally {
@@ -1286,26 +1831,26 @@
       }
     }
     if (!rawIp) {
-      el.addPeerError.textContent = "请输入对方的局域网 IP 地址";
+      el.addPeerError.textContent = t("addPeer.errIp");
       el.addPeerError.classList.remove("hidden");
       return;
     }
     el.addPeerError.classList.add("hidden");
     el.btnConfirmAddPeer.disabled = true;
-    el.btnConfirmAddPeer.textContent = "连接中...";
+    el.btnConfirmAddPeer.textContent = t("addPeer.connecting");
     try {
       const peer = await invoke("add_peer_manual", { ip: rawIp, port });
       state.peers.set(peer.id, peer);
       state.knownPeers.set(peer.id, peer);
       closeAddModal();
       selectRoom(peer.id);
-      toast(`已连接「${peer.name}」`, "success");
+      toast(t("toast.connected", { name: peer.name }), "success");
     } catch (err) {
       el.addPeerError.textContent = String(err);
       el.addPeerError.classList.remove("hidden");
     } finally {
       el.btnConfirmAddPeer.disabled = false;
-      el.btnConfirmAddPeer.textContent = "连接并添加";
+      el.btnConfirmAddPeer.textContent = t("addPeer.confirm");
     }
   }
 
@@ -1339,9 +1884,9 @@
       applyPeers(await invoke("get_peers"));
       if (state.self.selected_nic) {
         const nic = (state.self.interfaces || []).find((i) => i.ip === state.self.selected_nic);
-        toast(`已切换网卡：${nic ? nic.name + " (" + nic.ip + ")" : state.self.selected_nic}`, "success", 2400);
+        toast(t("toast.nicSwitched", { nic: nic ? `${nic.name} (${nic.ip})` : state.self.selected_nic }), "success", 2400);
       } else {
-        toast("已切换为自动（全部网卡）", "success", 2200);
+        toast(t("toast.nicAuto"), "success", 2200);
       }
     } catch (err) {
       toast(String(err), "error");
@@ -1364,11 +1909,17 @@
       renderSelf();
     } catch {}
     setTimeout(() => el.btnRefresh.classList.remove("spinning"), 650);
-    toast("已重新发送局域网扫描请求", "info", 1500);
+    toast(t("toast.refreshed"), "info", 1500);
   });
 
   el.btnOpenSaveDirMain.addEventListener("click", () => invoke("open_save_dir").catch((e) => toast(String(e), "error")));
   el.btnOpenSettings.addEventListener("click", openSettingsModal);
+  document.querySelectorAll("#themeSeg .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setThemePref(btn.dataset.themeOpt));
+  });
+  document.querySelectorAll("#langSeg .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setLanguage(btn.dataset.langOpt));
+  });
   el.btnCloseSettings.addEventListener("click", closeSettingsModal);
   el.btnDoneSettings.addEventListener("click", closeSettingsModal);
   el.settingsModal.addEventListener("click", (e) => {
@@ -1378,17 +1929,17 @@
   el.chkAutoAccept.addEventListener("change", async () => {
     const enabled = await invoke("set_auto_accept", { enabled: el.chkAutoAccept.checked });
     if (state.self) state.self.auto_accept = enabled;
-    toast(enabled ? "已开启自动接收文件" : "已切换为手动确认接收", "info", 1800);
+    toast(enabled ? t("toast.autoAcceptOn") : t("toast.autoAcceptOff"), "info", 1800);
   });
   el.chkNotify.addEventListener("change", async () => {
     const enabled = await invoke("set_notify_enabled", { enabled: el.chkNotify.checked });
     if (state.self) state.self.notify_enabled = enabled;
-    toast(enabled ? "已开启消息通知" : "已关闭消息通知", "info", 1800);
+    toast(enabled ? t("toast.notifyOn") : t("toast.notifyOff"), "info", 1800);
   });
   el.chkCloseToTray.addEventListener("change", async () => {
     const enabled = await invoke("set_close_to_tray", { enabled: el.chkCloseToTray.checked });
     if (state.self) state.self.close_to_tray = enabled;
-    toast(enabled ? "关闭窗口时将最小化到系统托盘" : "关闭窗口时将直接退出程序", "info", 2000);
+    toast(enabled ? t("toast.closeToTrayOn") : t("toast.closeToTrayOff"), "info", 2000);
   });
   el.chkAutoStart.addEventListener("change", async () => {
     const desired = el.chkAutoStart.checked;
@@ -1396,7 +1947,7 @@
       const actual = await invoke("set_auto_start", { enabled: desired });
       if (state.self) state.self.auto_start = actual;
       el.chkAutoStart.checked = actual;
-      toast(actual ? "已开启开机自启" : "已关闭开机自启", "success", 2000);
+      toast(actual ? t("toast.autoStartOn") : t("toast.autoStartOff"), "success", 2000);
     } catch (err) {
       el.chkAutoStart.checked = !desired;
       toast(String(err), "error", 3200);
@@ -1409,7 +1960,7 @@
       if (updated && state.self) {
         state.self.save_dir = updated;
         renderSelf();
-        toast("接收文件夹已更新", "success", 1800);
+        toast(t("toast.saveDirUpdated"), "success", 1800);
       }
     } catch (err) {
       toast(String(err), "error");
@@ -1497,6 +2048,8 @@
   }
 
   async function init() {
+    applyStaticI18n();
+    applyTheme();
     await listen("peers-updated", (e) => applyPeers(e.payload));
     await listen("groups-updated", (e) => applyGroups(e.payload));
 
@@ -1515,12 +2068,12 @@
       upsertRoomItem(roomId, { kind: "chat", ...msg });
 
       if (!msg.outgoing && state.self && state.self.notify_enabled !== false) {
-        let title = msg.from_name || "新消息";
+        let title = msg.from_name || t("notif.newMessage");
         if (msg.group_id) {
           const g = state.groups.get(msg.group_id);
-          title = `${msg.from_name || "成员"} · ${g ? g.name : "群组"}`;
+          title = `${msg.from_name || t("notif.member")} · ${g ? g.name : t("notif.group")}`;
         } else if (msg.is_group) {
-          title = `${msg.from_name || "设备"}（全员）`;
+          title = `${msg.from_name || t("notif.device")}${t("notif.allSuffix")}`;
         }
         const focused = isWindowActive();
         if (!focused) {
@@ -1553,12 +2106,12 @@
 
       const notifyOn = state.self && state.self.notify_enabled !== false;
       const focused = isWindowActive();
-      const noun = tr.is_dir ? "文件夹" : "文件";
+      const noun = tr.is_dir ? t("notif.nounFolder") : t("notif.nounFile");
       if (isNewPending) {
-        const title = `${tr.from_name || "设备"} 发来${noun}`;
+        const title = t("notif.receivedTitle", { name: tr.from_name || t("notif.device"), noun });
         const detail = tr.is_dir
-          ? `${tr.file_name} (${tr.file_count ?? 0} 个文件 · ${formatBytes(tr.file_size)}) · 点击查看`
-          : `${tr.file_name} (${formatBytes(tr.file_size)}) · 点击查看`;
+          ? t("notif.detailFolder", { name: tr.file_name, count: tr.file_count ?? 0, size: formatBytes(tr.file_size) })
+          : t("notif.detailFile", { name: tr.file_name, size: formatBytes(tr.file_size) });
         if (notifyOn && !focused) {
           invoke("trigger_notification", { title, body: detail, roomId }).catch(() => {});
         } else if (state.activeId !== roomId) {
@@ -1568,12 +2121,12 @@
           }
         }
       } else if (wasNotDone && state.self && state.self.auto_accept) {
-        const title = `已自动接收${noun}`;
-        const body = `${tr.from_name || "设备"}：${tr.file_name} (${formatBytes(tr.file_size)})`;
+        const title = t("notif.autoReceivedTitle", { noun });
+        const body = `${tr.from_name || t("notif.device")}：${tr.file_name} (${formatBytes(tr.file_size)})`;
         if (notifyOn && !focused) {
           invoke("trigger_notification", { title, body, roomId }).catch(() => {});
         } else if (state.activeId !== roomId) {
-          toast(`已自动接收「${tr.file_name}」`, "success", 3200);
+          toast(t("notif.autoReceivedToast", { name: tr.file_name }), "success", 3200);
           if (notifyOn) {
             invoke("trigger_notification", { title, body: "", roomId, forceSoundOnly: true }).catch(() => {});
           }
@@ -1607,14 +2160,14 @@
     await listen("app-drag-enter", (e) => {
       const count = (e.payload && e.payload.count) || 1;
       if (state.activeId && canSendToActive()) {
-        el.dropTitle.textContent = `松开即可发送 ${count} 个项目`;
-        el.dropSub.textContent = `接收方：${getActiveTargetLabel()}（支持文件与文件夹）`;
+        el.dropTitle.textContent = t("drop.ready", { count });
+        el.dropSub.textContent = t("drop.receiver", { name: getActiveTargetLabel() });
       } else if (!state.activeId) {
-        el.dropTitle.textContent = "请先选择接收对象";
-        el.dropSub.textContent = "在左侧点击目标设备或群组后再拖入";
+        el.dropTitle.textContent = t("drop.selectFirst");
+        el.dropSub.textContent = t("drop.selectFirstSub");
       } else {
-        el.dropTitle.textContent = "当前目标不可发送";
-        el.dropSub.textContent = "对方已离线或群内暂无在线成员";
+        el.dropTitle.textContent = t("drop.disabled");
+        el.dropSub.textContent = t("drop.disabledSub");
       }
       el.dropOverlay.classList.remove("hidden");
     });
@@ -1637,6 +2190,6 @@
 
   init().catch((err) => {
     console.error(err);
-    toast(`初始化失败: ${err}`, "error", 8000);
+    toast(t("toast.initFailed", { err }), "error", 8000);
   });
 })();
