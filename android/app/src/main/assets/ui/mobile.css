@@ -178,6 +178,34 @@ button, input, select, textarea {
   font-weight: 600;
 }
 
+.m-version.has-update {
+  color: var(--primary);
+}
+
+/* 顶部更新按钮 + 小红点 */
+.m-icon-btn-update {
+  position: relative;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.m-icon-btn-update .m-dot-badge,
+.m-tab-icon .m-dot-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.m-tab-icon .m-dot-badge {
+  top: -1px;
+  right: -1px;
+}
+
 .m-pill-btn {
   display: inline-flex;
   align-items: center;

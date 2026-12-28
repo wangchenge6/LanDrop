@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -47,6 +48,8 @@ class MainActivity : AppCompatActivity() {
     private var pendingOpenRoomId: String? = null
     private var pendingPickRoomId: String? = null
     private var pageReady = false
+    private val pendingShareItems = mutableListOf<JSONObject>()
+    private var pendingShareText: String? = null
 
     private val eventForwarder: (String, JSONObject) -> Unit = { event, payload ->
         pushEventToJs(event, payload.toString())
@@ -135,6 +138,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         pendingOpenRoomId = intent?.getStringExtra(NotificationHelper.EXTRA_ROOM_ID)
+        handleShareIntent(intent)
         requestNeededPermissions()
 
         val svcIntent = Intent(this, LanDropService::class.java)
@@ -171,6 +175,7 @@ class MainActivity : AppCompatActivity() {
                             pushEventToJs("open-room", JSONObject().put("roomId", rid).toString())
                         }
                     }
+                    flushShareIfReady()
                 }
             }
             addJavascriptInterface(LanDropJsBridge(), "LanDropNative")
@@ -213,6 +218,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         val rid = intent.getStringExtra(NotificationHelper.EXTRA_ROOM_ID)
         if (!rid.isNullOrBlank()) {
             if (pageReady) {
@@ -220,6 +226,169 @@ class MainActivity : AppCompatActivity() {
             } else {
                 pendingOpenRoomId = rid
             }
+        }
+        handleShareIntent(intent)
+    }
+
+    // ---------- 从系统分享进入（ACTION_SEND / ACTION_SEND_MULTIPLE） ----------
+
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent == null) return
+        val action = intent.action
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
+
+        val uris = mutableListOf<Uri>()
+        val clip = intent.clipData
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i)?.uri?.let { uris.add(it) }
+            }
+        }
+        if (uris.isEmpty()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)?.let { uris.add(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)?.let { uris.add(it) }
+            }
+        }
+        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }
+
+        if (uris.isEmpty() && sharedText == null) return
+
+        uiScope.launch {
+            val items = mutableListOf<JSONObject>()
+            uris.forEachIndexed { index, uri ->
+                val item = try {
+                    copySharedUriToCache(uri, index)
+                } catch (e: Exception) {
+                    null
+                }
+                if (item != null) items.add(item)
+            }
+            runOnUiThread {
+                pendingShareItems.addAll(items)
+                if (sharedText != null) pendingShareText = sharedText
+                flushShareIfReady()
+            }
+        }
+    }
+
+    private fun flushShareIfReady() {
+        if (pendingShareItems.isEmpty() && pendingShareText == null) return
+        if (!pageReady) return
+        val arr = JSONArray()
+        pendingShareItems.forEach { arr.put(it) }
+        val payload = JSONObject()
+            .put("items", arr)
+            .put("text", pendingShareText ?: "")
+        pendingShareItems.clear()
+        pendingShareText = null
+        pushEventToJs("share-incoming", payload.toString())
+    }
+
+    private fun copySharedUriToCache(uri: Uri, index: Int): JSONObject? {
+        val displayName = queryDisplayName(uri)
+        val dir = File(cacheDir, "share").apply { mkdirs() }
+        val rawName = displayName?.takeIf { it.isNotBlank() } ?: "共享文件_${System.currentTimeMillis()}_$index"
+        val safeName = rawName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        var target = File(dir, safeName)
+        if (target.exists()) {
+            val dot = safeName.lastIndexOf('.')
+            val base = if (dot > 0) safeName.substring(0, dot) else safeName
+            val ext = if (dot > 0) safeName.substring(dot) else ""
+            var n = 1
+            while (target.exists()) {
+                target = File(dir, "$base($n)$ext")
+                n += 1
+            }
+        }
+        val input = contentResolver.openInputStream(uri) ?: return null
+        input.use { ins ->
+            target.outputStream().use { out -> ins.copyTo(out) }
+        }
+        if (!target.exists() || target.length() == 0L) return null
+        return JSONObject()
+            .put("path", target.absolutePath)
+            .put("name", target.name)
+            .put("size", target.length())
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        return try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) c.getString(idx) else null
+                } else {
+                    null
+                }
+            }
+        } catch (_: Exception) {
+            uri.lastPathSegment
+        }
+    }
+
+    // ---------- 应用内更新（下载 APK 并调起系统安装器） ----------
+
+    private fun downloadApk(url: String, fileName: String, version: String): File {
+        val dir = File(cacheDir, "updates").apply { mkdirs() }
+        dir.listFiles()?.forEach { runCatching { it.delete() } }
+        val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank {
+            "LanDrop-${version.ifBlank { "update" }}.apk"
+        }
+        val target = File(dir, if (safeName.endsWith(".apk", true)) safeName else "$safeName.apk")
+        val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 20_000
+            readTimeout = 60_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "LanDrop-Android")
+        }
+        try {
+            conn.connect()
+            if (conn.responseCode !in 200..299) {
+                throw IllegalStateException("下载失败（HTTP ${conn.responseCode}）")
+            }
+            conn.inputStream.use { ins -> target.outputStream().use { out -> ins.copyTo(out) } }
+        } finally {
+            runCatching { conn.disconnect() }
+        }
+        if (!target.exists() || target.length() < 100_000L) {
+            throw IllegalStateException("安装包下载不完整，请重试")
+        }
+        return target
+    }
+
+    private fun startApkInstall(apk: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            pushEventToJs(
+                "toast",
+                JSONObject().put("msg", "请先允许 LanDrop 安装未知来源应用，再点一次更新")
+                    .put("kind", "info").toString()
+            )
+            try {
+                startActivity(
+                    Intent(
+                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (_: Exception) {}
+            return
+        }
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
+            startActivity(
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        } catch (e: Exception) {
+            pushEventToJs(
+                "toast",
+                JSONObject().put("msg", "启动安装失败：${e.message}").put("kind", "error").toString()
+            )
         }
     }
 
@@ -390,6 +559,39 @@ class MainActivity : AppCompatActivity() {
                         replyToJs(reqId, true, "{}")
                         return@launch
                     }
+                    if (method == "open_url") {
+                        val url = args.optString("url", "").trim()
+                        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+                            replyToJs(reqId, false, JSONObject.quote("只允许打开 http/https 链接"))
+                            return@launch
+                        }
+                        runOnUiThread {
+                            try {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                })
+                            } catch (_: Exception) {}
+                        }
+                        replyToJs(reqId, true, "{}")
+                        return@launch
+                    }
+                    if (method == "install_update") {
+                        val url = args.optString("url", "").trim()
+                        val fileName = args.optString("file_name", "LanDrop-update.apk")
+                        val version = args.optString("version", "")
+                        if (!url.startsWith("https://")) {
+                            replyToJs(reqId, false, JSONObject.quote("更新地址无效"))
+                            return@launch
+                        }
+                        try {
+                            val apk = downloadApk(url, fileName, version)
+                            runOnUiThread { startApkInstall(apk) }
+                            replyToJs(reqId, true, "{}")
+                        } catch (e: Exception) {
+                            replyToJs(reqId, false, JSONObject.quote(e.message ?: "下载安装包失败"))
+                        }
+                        return@launch
+                    }
 
                     if (eng == null) {
                         replyToJs(reqId, false, JSONObject.quote("服务正在启动，请稍候"))
@@ -470,6 +672,23 @@ class MainActivity : AppCompatActivity() {
                             val roomId = args.optString("room_id", "")
                             val uriStr = args.optString("uri", "")
                             val created = eng.sendFiles(roomId, listOf(uriStr))
+                            val arr = JSONArray()
+                            created.forEach { arr.put(it.toJson()) }
+                            arr.toString()
+                        }
+                        "send_shared_files" -> {
+                            val roomId = args.optString("room_id", "")
+                            val pathsArr = args.optJSONArray("paths") ?: JSONArray()
+                            val paths = mutableListOf<String>()
+                            for (i in 0 until pathsArr.length()) {
+                                val p = pathsArr.optString(i, "")
+                                if (p.isNotBlank() && File(p).exists()) paths.add(p)
+                            }
+                            if (paths.isEmpty()) {
+                                replyToJs(reqId, false, JSONObject.quote("分享的文件已失效，请重新分享"))
+                                return@launch
+                            }
+                            val created = eng.sendFiles(roomId, paths)
                             val arr = JSONArray()
                             created.forEach { arr.put(it.toJson()) }
                             arr.toString()

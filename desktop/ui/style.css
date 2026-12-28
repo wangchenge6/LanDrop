@@ -533,6 +533,9 @@ button, input, textarea {
   font-weight: 600;
   color: var(--text-2);
   cursor: pointer;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 0 10px;
   transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
 
@@ -671,6 +674,100 @@ button, input, textarea {
   text-overflow: ellipsis;
   min-width: 0;
   user-select: text;
+}
+
+#versionText.has-update {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* ---------- 更新提示按钮与提示对话框 ---------- */
+.icon-btn-update {
+  position: relative;
+  color: var(--primary);
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+}
+
+.icon-btn-update:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.icon-btn-update .update-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px var(--surface-2);
+  animation: updateDotPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes updateDotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.7; }
+}
+
+.update-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.update-ver {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.update-state {
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: right;
+}
+
+.update-notes {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 10px 2px 4px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-2);
+  user-select: text;
+}
+
+.update-note-h {
+  font-weight: 700;
+  color: var(--text);
+  margin: 8px 0 2px;
+  font-size: 13px;
+}
+
+.update-note-li {
+  padding-left: 4px;
+}
+
+.update-note-gap {
+  height: 6px;
+}
+
+.update-note-empty {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.update-notes code {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 12px;
 }
 
 .switch {

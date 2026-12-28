@@ -184,6 +184,31 @@
       "settings.change": "更改",
       "settings.configPath": "配置：{path}",
       "settings.done": "完成",
+      "settings.update": "版本更新",
+      "settings.updateDesc": "从 GitHub 检查是否有新版本",
+      "settings.checkUpdate": "检查更新",
+      "settings.checking": "检查中...",
+      "settings.latest": "已是最新版本",
+      "settings.newVersion": "发现新版本 v{ver}",
+      "settings.updateFailed": "检查失败，可点此打开 GitHub Releases",
+      "settings.download": "去下载",
+      "settings.openReleases": "打开发布页",
+      "settings.updateManual": "已是最新",
+      "toast.updateAvailable": "发现新版本 v{ver}，可在设置中查看",
+      "toast.updateLatest": "当前已是最新版本",
+      "toast.updateFailed": "无法连接 GitHub（可能需要代理），已打开下载页",
+      "update.title": "版本更新",
+      "update.availableTitle": "发现新版本，点击查看更新内容",
+      "update.now": "立即更新",
+      "update.later": "稍后",
+      "update.openReleases": "打开发布页",
+      "update.noNotes": "本次更新没有填写更新说明",
+      "update.downloading": "正在下载新版本，请保持网络畅通…",
+      "update.downloadingShort": "下载中…",
+      "update.restarting": "下载完成，正在重启到新版本…",
+      "update.restartingShort": "正在重启…",
+      "update.savedDeb": "已下载安装包到下载目录，双击后用系统安装即可完成更新",
+      "update.noAsset": "该版本没有适用于当前系统的安装包，请到发布页手动下载",
       "group.createTitle": "创建群组",
       "group.editTitle": "管理群组",
       "group.createHint": "选择局域网设备创建专属群组，消息与文件仅发送给群内成员并自动同步到各端。",
@@ -394,6 +419,31 @@
       "settings.change": "Change",
       "settings.configPath": "Config: {path}",
       "settings.done": "Done",
+      "settings.update": "Updates",
+      "settings.updateDesc": "Check GitHub for a newer release",
+      "settings.checkUpdate": "Check",
+      "settings.checking": "Checking...",
+      "settings.latest": "You're on the latest version",
+      "settings.newVersion": "New version v{ver} available",
+      "settings.updateFailed": "Check failed — click to open GitHub Releases",
+      "settings.download": "Download",
+      "settings.openReleases": "Open releases",
+      "settings.updateManual": "Up to date",
+      "toast.updateAvailable": "New version v{ver} is available — see Settings",
+      "toast.updateLatest": "You're already on the latest version",
+      "toast.updateFailed": "Cannot reach GitHub (proxy may be required); opened the releases page",
+      "update.title": "App update",
+      "update.availableTitle": "New version available — click to see what's new",
+      "update.now": "Update now",
+      "update.later": "Later",
+      "update.openReleases": "Open releases",
+      "update.noNotes": "No release notes for this version",
+      "update.downloading": "Downloading the new version, please keep the network on…",
+      "update.downloadingShort": "Downloading…",
+      "update.restarting": "Download finished, restarting into the new version…",
+      "update.restartingShort": "Restarting…",
+      "update.savedDeb": "Installer saved to your Downloads folder — double-click it to finish updating",
+      "update.noAsset": "This release has no package for your system; please download it from the releases page",
       "group.createTitle": "Create Group",
       "group.editTitle": "Manage Group",
       "group.createHint": "Choose LAN devices to create a private group. Messages and files go only to members and sync automatically.",
@@ -564,6 +614,7 @@
     staged: [],              // [{ path, name, size, is_dir, previewUrl? }]
     hidden: false,
     editingGroupId: null,    // null = create, string = edit
+    updateInfo: null,        // { version, release } 最新版本信息
   };
 
   function isWindowActive() {
@@ -626,6 +677,17 @@
     btnChangeSaveDir: $("btnChangeSaveDir"),
     configPathText: $("configPathText"),
     versionText: $("versionText"),
+    updateDesc: $("updateDesc"),
+    btnCheckUpdate: $("btnCheckUpdate"),
+    btnUpdateAvailable: $("btnUpdateAvailable"),
+    updateModal: $("updateModal"),
+    updateVerTitle: $("updateVerTitle"),
+    updateState: $("updateState"),
+    updateNotes: $("updateNotes"),
+    btnUpdateNow: $("btnUpdateNow"),
+    btnUpdateLater: $("btnUpdateLater"),
+    btnUpdateReleases: $("btnUpdateReleases"),
+    btnCloseUpdate: $("btnCloseUpdate"),
     // Group modal
     groupModal: $("groupModal"),
     groupHeading: $("groupHeading"),
@@ -719,6 +781,180 @@
     }, duration);
   }
 
+  // ---------- 版本更新检查（GitHub Releases） ----------
+  const GITHUB_REPO = "wangchenge6/LanDrop";
+  const GITHUB_RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases/latest`;
+  const GITHUB_LATEST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+
+  function parseVersionParts(v) {
+    return String(v || "0")
+      .trim()
+      .replace(/^v/i, "")
+      .split(/[.+\-]/)
+      .map((p) => Number.parseInt(p, 10) || 0);
+  }
+
+  function isNewerVersion(candidate, current) {
+    const a = parseVersionParts(candidate);
+    const b = parseVersionParts(current);
+    const len = Math.max(a.length, b.length, 3);
+    for (let i = 0; i < len; i += 1) {
+      const x = a[i] || 0;
+      const y = b[i] || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+
+  function openReleasesPage() {
+    invoke("open_external_url", { url: GITHUB_RELEASES_PAGE }).catch(() => {
+      window.open(GITHUB_RELEASES_PAGE, "_blank");
+    });
+  }
+
+  function setUpdateRow(descText, buttonText, newTag) {
+    if (el.updateDesc) el.updateDesc.textContent = descText;
+    if (el.btnCheckUpdate) {
+      el.btnCheckUpdate.textContent = buttonText;
+      el.btnCheckUpdate.classList.toggle("btn-primary", Boolean(newTag));
+      if (newTag) el.btnCheckUpdate.dataset.newTag = newTag;
+      else delete el.btnCheckUpdate.dataset.newTag;
+    }
+  }
+
+  async function fetchLatestRelease() {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    try {
+      const resp = await fetch(GITHUB_LATEST_API, {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function checkForUpdate(silent) {
+    const current = (state.self && state.self.version) || "";
+    if (!silent) {
+      setUpdateRow(t("settings.checking"), t("settings.checking"), null);
+      if (el.btnCheckUpdate) el.btnCheckUpdate.disabled = true;
+    }
+    try {
+      const release = await fetchLatestRelease();
+      const tag = (release && (release.tag_name || release.name)) || "";
+      const latest = String(tag).replace(/^v/i, "");
+      if (latest && isNewerVersion(latest, current)) {
+        state.updateInfo = { version: latest, release };
+        setUpdateRow(t("settings.newVersion", { ver: latest }), t("settings.download"), latest);
+        if (el.versionText) el.versionText.classList.add("has-update");
+        if (el.btnUpdateAvailable) el.btnUpdateAvailable.classList.remove("hidden");
+        if (!silent) openUpdateDialog();
+      } else {
+        state.updateInfo = null;
+        setUpdateRow(t("settings.latest"), t("settings.checkUpdate"), null);
+        if (el.versionText) el.versionText.classList.remove("has-update");
+        if (el.btnUpdateAvailable) el.btnUpdateAvailable.classList.add("hidden");
+        if (!silent) toast(t("toast.updateLatest"), "info", 2200);
+      }
+    } catch (err) {
+      console.warn("update check failed:", err);
+      setUpdateRow(t("settings.updateFailed"), t("settings.openReleases"), null);
+      if (!silent) toast(t("toast.updateFailed"), "error", 3600);
+    } finally {
+      if (el.btnCheckUpdate) el.btnCheckUpdate.disabled = false;
+    }
+  }
+
+  function inlineMarkup(text) {
+    return escapeHtml(text)
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+
+  function renderReleaseNotes(body) {
+    const text = String(body || "").trim();
+    if (!text) return `<div class="update-note-empty">${escapeHtml(t("update.noNotes"))}</div>`;
+    const out = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.replace(/\s+$/, "");
+      if (!line.trim()) {
+        out.push(`<div class="update-note-gap"></div>`);
+      } else if (/^#{1,6}\s+/.test(line)) {
+        out.push(`<div class="update-note-h">${inlineMarkup(line.replace(/^#{1,6}\s+/, ""))}</div>`);
+      } else if (/^\s*[-*+]\s+/.test(line)) {
+        out.push(`<div class="update-note-li">• ${inlineMarkup(line.replace(/^\s*[-*+]\s+/, ""))}</div>`);
+      } else {
+        out.push(`<div class="update-note-p">${inlineMarkup(line)}</div>`);
+      }
+    }
+    return out.join("");
+  }
+
+  function pickUpdateAsset(release, platform) {
+    const assets = (release && release.assets) || [];
+    const find = (pred) => assets.find((a) => pred(String(a.name || "").toLowerCase()));
+    if (platform === "windows-x64") return find((n) => n.endsWith("-x64.exe")) || find((n) => n.endsWith(".exe"));
+    if (platform === "linux-appimage-amd64")
+      return find((n) => n.endsWith("-amd64.appimage")) || find((n) => n.endsWith(".appimage"));
+    if (platform === "linux-deb-amd64") return find((n) => n.endsWith("-amd64.deb")) || find((n) => n.endsWith(".deb"));
+    return null;
+  }
+
+  async function openUpdateDialog() {
+    const info = state.updateInfo;
+    if (!info) return;
+    const current = (state.self && state.self.version) || "";
+    if (el.updateVerTitle) el.updateVerTitle.textContent = `v${current} → v${info.version}`;
+    if (el.updateNotes) el.updateNotes.innerHTML = renderReleaseNotes(info.release.body || info.release.name || "");
+    if (el.updateState) el.updateState.textContent = "";
+    if (el.btnUpdateNow) {
+      el.btnUpdateNow.disabled = false;
+      el.btnUpdateNow.textContent = t("update.now");
+    }
+    el.updateModal.classList.remove("hidden");
+  }
+
+  function closeUpdateDialog() {
+    el.updateModal.classList.add("hidden");
+  }
+
+  async function runSelfUpdate() {
+    const info = state.updateInfo;
+    if (!info || !el.btnUpdateNow) return;
+    el.btnUpdateNow.disabled = true;
+    try {
+      const platform = await invoke("update_platform");
+      const asset = pickUpdateAsset(info.release, platform);
+      if (!asset) {
+        if (el.updateState) el.updateState.textContent = t("update.noAsset");
+        el.btnUpdateNow.disabled = false;
+        return;
+      }
+      if (el.updateState) el.updateState.textContent = t("update.downloading");
+      el.btnUpdateNow.textContent = t("update.downloadingShort");
+      const result = await invoke("install_update", { url: asset.browser_download_url, fileName: asset.name });
+      if (typeof result === "string" && result.startsWith("saved:")) {
+        if (el.updateState) el.updateState.textContent = t("update.savedDeb");
+        toast(t("update.savedDeb"), "info", 5000);
+        el.btnUpdateNow.textContent = t("update.now");
+        el.btnUpdateNow.disabled = false;
+        return;
+      }
+      if (el.updateState) el.updateState.textContent = t("update.restarting");
+      el.btnUpdateNow.textContent = t("update.restartingShort");
+    } catch (err) {
+      if (el.updateState) el.updateState.textContent = String(err);
+      el.btnUpdateNow.disabled = false;
+      el.btnUpdateNow.textContent = t("update.now");
+    }
+  }
+
   function isGroupRoom(roomId) {
     return roomId === GROUP_ALL_ID || (typeof roomId === "string" && roomId.startsWith(GROUP_PREFIX));
   }
@@ -740,10 +976,12 @@
     const myId = state.self ? state.self.id : "";
     let onlineOthers = 0;
     let total = 0;
+    let selfInGroup = false;
     const names = [];
     for (const mid of group.members || []) {
       total += 1;
       if (mid === myId) {
+        selfInGroup = true;
         names.push(state.self ? state.self.name : t("common.thisDevice"));
       } else if (state.peers.has(mid)) {
         onlineOthers += 1;
@@ -753,7 +991,9 @@
         names.push((known && known.name) || (group.member_names && group.member_names[mid]) || t("common.offlineDevice"));
       }
     }
-    return { onlineOthers, onlineTotal: onlineOthers + 1, total, names };
+    // 自己是群成员时当然在线，但只有真的在成员列表里才算，避免旧数据把自己算多了
+    const onlineTotal = onlineOthers + (selfInGroup ? 1 : 0);
+    return { onlineOthers, onlineTotal, total, names };
   }
 
   function ensureRoom(roomId) {
@@ -904,7 +1144,7 @@
                 <span class="peer-time">${preview ? formatTime(preview.time) : `${stats.onlineTotal}/${stats.total}`}</span>
               </div>
               <div class="peer-sub">
-                <span class="peer-preview">${preview ? escapeHtml(preview.text) : escapeHtml(t("groups.summary", { total: stats.total, online: stats.onlineOthers }))}</span>
+                <span class="peer-preview">${preview ? escapeHtml(preview.text) : escapeHtml(t("groups.summary", { total: stats.total, online: stats.onlineTotal }))}</span>
                 ${renderBadge(roomId)}
               </div>
             </div>
@@ -1928,6 +2168,30 @@
   el.settingsModal.addEventListener("click", (e) => {
     if (e.target === el.settingsModal) closeSettingsModal();
   });
+  if (el.btnCheckUpdate) {
+    el.btnCheckUpdate.addEventListener("click", () => {
+      if (state.updateInfo) {
+        openUpdateDialog();
+        return;
+      }
+      checkForUpdate(false);
+    });
+  }
+  if (el.btnUpdateAvailable) {
+    el.btnUpdateAvailable.addEventListener("click", () => {
+      if (state.updateInfo) openUpdateDialog();
+      else checkForUpdate(false);
+    });
+  }
+  if (el.btnUpdateNow) el.btnUpdateNow.addEventListener("click", runSelfUpdate);
+  if (el.btnUpdateLater) el.btnUpdateLater.addEventListener("click", closeUpdateDialog);
+  if (el.btnCloseUpdate) el.btnCloseUpdate.addEventListener("click", closeUpdateDialog);
+  if (el.btnUpdateReleases) el.btnUpdateReleases.addEventListener("click", openReleasesPage);
+  if (el.updateModal) {
+    el.updateModal.addEventListener("click", (e) => {
+      if (e.target === el.updateModal) closeUpdateDialog();
+    });
+  }
 
   el.chkAutoAccept.addEventListener("change", async () => {
     const enabled = await invoke("set_auto_accept", { enabled: el.chkAutoAccept.checked });
@@ -2014,6 +2278,7 @@
       if (!el.settingsModal.classList.contains("hidden")) closeSettingsModal();
       if (!el.groupModal.classList.contains("hidden")) closeGroupModal();
       if (!el.addPeerModal.classList.contains("hidden")) closeAddModal();
+      if (el.updateModal && !el.updateModal.classList.contains("hidden")) closeUpdateDialog();
     }
   });
 
@@ -2032,6 +2297,18 @@
 
   window.addEventListener("dragover", (e) => e.preventDefault());
   window.addEventListener("drop", (e) => e.preventDefault());
+
+  // 屏蔽 WebView 自带的右键菜单（返回/刷新/另存为/打印），输入框保留原生编辑菜单
+  document.addEventListener("contextmenu", (e) => {
+    const target = e.target;
+    const editable =
+      target &&
+      target.closest &&
+      target.closest("input, textarea, [contenteditable='true'], [contenteditable=''], [contenteditable]");
+    if (editable) return;
+    e.preventDefault();
+    return false;
+  });
 
   function applyPeers(list) {
     state.peers.clear();
@@ -2204,6 +2481,11 @@
 
     applyGroups(await invokeWithRetry("get_groups"));
     applyPeers(await invokeWithRetry("get_peers"));
+
+    // 启动 3 秒后静默检查一次新版本（失败不打扰）
+    setTimeout(() => {
+      checkForUpdate(true).catch(() => {});
+    }, 3000);
   }
 
   init().catch((err) => {

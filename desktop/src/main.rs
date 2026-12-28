@@ -708,6 +708,60 @@ fn reveal_in_folder(state: State<'_, Arc<AppState>>, path: String) -> Result<(),
     }
 }
 
+#[tauri::command]
+fn update_platform() -> String {
+    lan_drop::update::platform_tag()
+}
+
+#[tauri::command]
+async fn install_update(url: String, file_name: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        lan_drop::update::download_and_install(&url, &file_name)
+    })
+    .await
+    .map_err(|e| format!("更新任务异常: {e}"))?
+}
+
+/// 用系统默认浏览器打开外部链接（仅允许 http/https，避免被当成任意命令执行器）
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("只允许打开 http/https 链接".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        // 用 cmd /c start 打开，空标题参数避免 URL 里的 & 被当成命令分隔符
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", trimmed])
+            .spawn()
+            .map_err(|e| format!("打开浏览器失败: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("打开浏览器失败: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("打开浏览器失败（需要 xdg-utils）: {e}"))?;
+        return Ok(());
+    }
+
+    #[allow(unreachable_code)]
+    Ok(())
+}
+
 #[cfg(target_os = "windows")]
 fn to_wide_null(s: &str) -> Vec<u16> {
     use std::os::windows::ffi::OsStrExt;
@@ -1262,6 +1316,9 @@ fn main() {
             open_save_dir,
             open_file,
             reveal_in_folder,
+            open_external_url,
+            update_platform,
+            install_update,
         ])
         .build(tauri::generate_context!())
         .expect("error while building LanDrop");

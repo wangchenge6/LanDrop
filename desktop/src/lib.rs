@@ -8,6 +8,7 @@ pub mod ops;
 pub mod protocol;
 pub mod state;
 pub mod transfer;
+pub mod update;
 
 #[cfg(test)]
 mod tests {

@@ -140,6 +140,31 @@
       "toast.groupUpdatedShort": "群组已更新",
       "toast.groupCreatedShort": "群组已创建",
       "toast.groupLeft": "已退出群组",
+      "settings.update": "版本更新",
+      "settings.updateDesc": "从 GitHub 检查是否有新版本",
+      "settings.checkUpdate": "检查更新",
+      "update.checking": "检查中...",
+      "update.latest": "已是最新版本",
+      "update.available": "发现新版本 v{ver}",
+      "update.failed": "检查失败，点击打开 GitHub 发布页",
+      "update.openReleases": "打开发布页",
+      "update.now": "立即更新",
+      "update.later": "稍后",
+      "update.changelogTitle": "更新内容",
+      "update.noNotes": "本次更新没有填写更新说明",
+      "update.downloading": "正在下载安装包，请保持网络畅通…",
+      "update.downloadingShort": "下载中…",
+      "update.installingHint": "下载完成，请在系统安装界面点击「安装」",
+      "update.installed": "已开始安装",
+      "update.noAsset": "该版本没有提供安卓安装包，已为你打开发布页",
+      "update.availableTitle": "发现新版本，点击查看更新内容",
+      "toast.updateLatest": "当前已是最新版本",
+      "toast.updateFailed": "无法连接 GitHub，已打开下载页",
+      "share.incoming": "收到 {n} 个待分享文件",
+      "share.title": "分享到 LanDrop",
+      "share.hint": "选择要发送的目标设备或群组",
+      "share.sending": "正在准备分享的文件...",
+      "share.empty": "没有可分享的文件",
       "file.statusWaitingPeerShort": "等待对方确认...",
       "file.statusWaitingFolder": "等待确认接收文件夹",
       "file.statusWaiting": "等待确认接收",
@@ -298,6 +323,31 @@
       "toast.groupUpdatedShort": "Group updated",
       "toast.groupCreatedShort": "Group created",
       "toast.groupLeft": "Left the group",
+      "settings.update": "App update",
+      "settings.updateDesc": "Check GitHub for a newer release",
+      "settings.checkUpdate": "Check",
+      "update.checking": "Checking...",
+      "update.latest": "You're on the latest version",
+      "update.available": "New version v{ver} available",
+      "update.failed": "Check failed — tap to open GitHub releases",
+      "update.openReleases": "Open releases",
+      "update.now": "Update now",
+      "update.later": "Later",
+      "update.changelogTitle": "What's new",
+      "update.noNotes": "No release notes for this version",
+      "update.downloading": "Downloading the package, please keep the network on…",
+      "update.downloadingShort": "Downloading…",
+      "update.installingHint": "Download finished — tap Install in the system dialog",
+      "update.installed": "Installer started",
+      "update.noAsset": "This release has no Android package; opened the releases page",
+      "update.availableTitle": "New version available — tap to see what's new",
+      "toast.updateLatest": "You're already on the latest version",
+      "toast.updateFailed": "Cannot reach GitHub; opened the releases page",
+      "share.incoming": "{n} file(s) shared to LanDrop",
+      "share.title": "Share to LanDrop",
+      "share.hint": "Choose a device or group to send to",
+      "share.sending": "Preparing shared files...",
+      "share.empty": "No shareable files",
       "file.statusWaitingPeerShort": "Waiting for the other side...",
       "file.statusWaitingFolder": "Waiting to accept folder",
       "file.statusWaiting": "Waiting to accept",
@@ -772,7 +822,7 @@
     el.settingAddrVal.textContent = `${state.self.primary_ip}:${state.self.tcp_port}`;
     el.settingSaveDir.textContent = state.self.save_dir || "Download/LanDrop";
     el.filesDirText.textContent = state.self.save_dir || "Download/LanDrop";
-    el.versionTag.textContent = `v${state.self.version || "0.4.3"}`;
+    el.versionTag.textContent = `v${state.self.version || "0.4.4"}`;
     el.chkAutoAccept.checked = !!state.self.auto_accept;
     el.chkNotify.checked = state.self.notify_enabled !== false;
     renderNicControls();
@@ -816,16 +866,18 @@
         const rid = GROUP_PREFIX + g.id;
         const prev = roomPreview(rid);
         const onlineOthers = (g.members || []).filter((m) => m !== state.self?.id && state.peers.has(m)).length;
+        const selfInGroup = Boolean(state.self?.id) && (g.members || []).includes(state.self.id);
+        const onlineTotal = onlineOthers + (selfInGroup ? 1 : 0);
         parts.push(`
           <div class="m-peer" data-room="${esc(rid)}">
             <div class="m-avatar group-custom">${esc(firstChar(g.name))}</div>
             <div class="m-peer-body">
               <div class="m-peer-top">
                 <span class="m-peer-name">${esc(g.name)}</span>
-                <span class="m-peer-time">${prev ? fmtTime(prev.time) : `${onlineOthers + 1}/${g.members.length}`}</span>
+                <span class="m-peer-time">${prev ? fmtTime(prev.time) : `${onlineTotal}/${g.members.length}`}</span>
               </div>
               <div class="m-peer-sub">
-                <span class="m-peer-preview">${prev ? esc(prev.text) : esc(t("groups.summary", { total: g.members.length, online: onlineOthers }))}</span>
+                <span class="m-peer-preview">${prev ? esc(prev.text) : esc(t("groups.summary", { total: g.members.length, online: onlineTotal }))}</span>
                 ${renderBadgeHtml(rid)}
               </div>
             </div>
@@ -977,9 +1029,11 @@
       const g = state.groups.get(gid);
       if (!g) { closeChat(); return; }
       const onlineOthers = (g.members || []).filter((m) => m !== state.self?.id && state.peers.has(m)).length;
+      const selfInGroup = Boolean(state.self?.id) && (g.members || []).includes(state.self.id);
+      const onlineTotal = onlineOthers + (selfInGroup ? 1 : 0);
       el.chatTitle.textContent = g.name;
-      el.chatTag.className = `m-tag ${onlineOthers > 0 ? "" : "off"}`;
-      el.chatTag.textContent = t("groups.onlineTag", { a: onlineOthers + 1, b: g.members.length });
+      el.chatTag.className = `m-tag ${onlineTotal > 0 ? "" : "off"}`;
+      el.chatTag.textContent = t("groups.onlineTag", { a: onlineTotal, b: g.members.length });
       el.chatSub.textContent = t("groups.memberCount", { n: g.members.length });
       el.btnManageGroup.classList.remove("hidden");
     } else {
@@ -1260,6 +1314,8 @@
         systemTheme = payload.theme;
         if (themePref === "auto") applyTheme();
       }
+    } else if (event === "share-incoming") {
+      handleIncomingShare(payload);
     }
   };
 
@@ -1305,9 +1361,309 @@
       applyPeers(await callNative("get_peers"));
       renderReceived();
       state.ready = true;
+      setTimeout(() => { checkForUpdate(true).catch(() => {}); }, 3000);
     } catch (e) {
       setTimeout(bootstrap, 400);
     }
+  }
+
+  // ---------- 版本更新检查（GitHub Releases） ----------
+  const GITHUB_REPO = "wangchenge6/LanDrop";
+  const GITHUB_RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases/latest`;
+  const GITHUB_LATEST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+
+  function parseVersionParts(v) {
+    return String(v || "0").trim().replace(/^v/i, "").split(/[.+\-]/).map((p) => parseInt(p, 10) || 0);
+  }
+
+  function isNewerVersion(candidate, current) {
+    const a = parseVersionParts(candidate);
+    const b = parseVersionParts(current);
+    const len = Math.max(a.length, b.length, 3);
+    for (let i = 0; i < len; i += 1) {
+      const x = a[i] || 0;
+      const y = b[i] || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+
+  function openUrl(url) {
+    callNative("open_url", { url }).catch(() => {
+      try { window.open(url, "_blank"); } catch (_) {}
+    });
+  }
+
+  async function fetchLatestRelease() {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    try {
+      const resp = await fetch(GITHUB_LATEST_API, {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  let pendingUpdateTag = "";
+  let updateInfo = null;   // { version, release, asset }
+
+  function paintUpdateRow(desc, action, newTag) {
+    const descEl = $("updateDesc");
+    const actEl = $("updateAction");
+    if (descEl) descEl.textContent = desc;
+    if (actEl) actEl.textContent = action;
+    pendingUpdateTag = newTag || "";
+  }
+
+  function setUpdateBadges(show) {
+    const btnUpdate = $("btnUpdate");
+    const dot = $("settingsUpdateDot");
+    if (btnUpdate) btnUpdate.classList.toggle("hidden", !show);
+    if (dot) dot.classList.toggle("hidden", !show);
+    if (el.versionTag) el.versionTag.classList.toggle("has-update", show);
+  }
+
+  function pickApkAsset(release) {
+    const assets = (release && release.assets) || [];
+    const apks = assets.filter((a) => String(a.name || "").toLowerCase().endsWith(".apk"));
+    if (!apks.length) return null;
+    return (
+      apks.find((a) => /arm64|universal|all/i.test(a.name)) || apks[0]
+    );
+  }
+
+  async function checkForUpdate(silent) {
+    const current = state.self?.version || "";
+    if (!silent) paintUpdateRow(t("update.checking"), t("update.checking"), "");
+    try {
+      const release = await fetchLatestRelease();
+      const tag = (release && (release.tag_name || release.name)) || "";
+      const latest = String(tag).replace(/^v/i, "");
+      if (latest && isNewerVersion(latest, current)) {
+        updateInfo = { version: latest, release, asset: pickApkAsset(release) };
+        paintUpdateRow(t("update.available", { ver: latest }), t("update.openReleases"), latest);
+        setUpdateBadges(true);
+        if (!silent) openUpdateSheet();
+      } else {
+        updateInfo = null;
+        paintUpdateRow(t("update.latest"), t("settings.checkUpdate"), "");
+        setUpdateBadges(false);
+        if (!silent) toast(t("toast.updateLatest"), "info", 2000);
+      }
+    } catch (err) {
+      paintUpdateRow(t("update.failed"), t("update.openReleases"), "");
+      if (!silent) toast(t("toast.updateFailed"), "error", 3200);
+    }
+  }
+
+  function renderUpdateNotes(body) {
+    const text = String(body || "").trim();
+    if (!text) return t("update.noNotes");
+    return text;
+  }
+
+  function openUpdateSheet() {
+    if (!updateInfo) return;
+    const current = state.self?.version || "";
+    const overlay = document.createElement("div");
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
+
+    const sheet = document.createElement("div");
+    sheet.style.cssText =
+      "width:100%;max-width:520px;max-height:82vh;overflow-y:auto;background:var(--surface,#fff);color:var(--text,#111);" +
+      "border-radius:18px 18px 0 0;padding:16px 14px calc(18px + var(--safe-bot, 0px));box-sizing:border-box;" +
+      "box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+
+    const title = document.createElement("div");
+    title.style.cssText = "font-size:16px;font-weight:600;margin-bottom:2px;";
+    title.textContent = `v${current} → v${updateInfo.version}`;
+    sheet.appendChild(title);
+
+    const sub = document.createElement("div");
+    sub.style.cssText = "font-size:12px;color:var(--text-3,#94a3b8);margin-bottom:10px;";
+    sub.textContent = t("update.changelogTitle") || "更新内容";
+    sheet.appendChild(sub);
+
+    const notes = document.createElement("div");
+    notes.style.cssText =
+      "font-size:13px;line-height:1.7;color:var(--text-2,#475569);white-space:pre-wrap;word-break:break-word;" +
+      "max-height:38vh;overflow-y:auto;background:var(--surface-2,#f8fafc);border-radius:12px;padding:10px 12px;margin-bottom:12px;";
+    notes.textContent = renderUpdateNotes(updateInfo.release.body || updateInfo.release.name || "");
+    sheet.appendChild(notes);
+
+    const state_ = document.createElement("div");
+    state_.style.cssText = "font-size:12px;color:var(--text-3,#94a3b8);margin-bottom:10px;min-height:16px;";
+    sheet.appendChild(state_);
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:10px;";
+
+    const later = document.createElement("button");
+    later.type = "button";
+    later.style.cssText =
+      "flex:1;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:transparent;color:var(--text-2,#475569);font-size:14px;";
+    later.textContent = t("update.later");
+    later.addEventListener("click", () => overlay.remove());
+
+    const now = document.createElement("button");
+    now.type = "button";
+    now.style.cssText =
+      "flex:1.6;padding:12px;border:none;border-radius:12px;background:var(--primary,#2563eb);color:#fff;font-size:14px;font-weight:600;";
+    now.textContent = t("update.now");
+    now.addEventListener("click", async () => {
+      if (!updateInfo.asset) {
+        state_.textContent = t("update.noAsset");
+        openUrl(GITHUB_RELEASES_PAGE);
+        return;
+      }
+      now.disabled = true;
+      now.style.opacity = "0.7";
+      now.textContent = t("update.downloadingShort");
+      state_.textContent = t("update.downloading");
+      try {
+        await callNative("install_update", {
+          url: updateInfo.asset.browser_download_url,
+          file_name: updateInfo.asset.name,
+          version: updateInfo.version,
+        });
+        state_.textContent = t("update.installingHint");
+        now.textContent = t("update.installed");
+        setTimeout(() => overlay.remove(), 1200);
+      } catch (e) {
+        state_.textContent = String(e);
+        now.disabled = false;
+        now.style.opacity = "1";
+        now.textContent = t("update.now");
+      }
+    });
+
+    row.appendChild(later);
+    row.appendChild(now);
+    sheet.appendChild(row);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+  }
+
+  // ---------- 从系统分享进来 ----------
+  function collectShareTargets() {
+    const targets = [{ id: GROUP_ALL_ID, name: t("allRoom.name"), sub: t("allRoom.onlineTagMobile", { n: state.peers.size }) }];
+    for (const g of state.groups.values()) {
+      const onlineOthers = (g.members || []).filter((m) => m !== state.self?.id && state.peers.has(m)).length;
+      const selfInGroup = Boolean(state.self?.id) && (g.members || []).includes(state.self.id);
+      const onlineTotal = onlineOthers + (selfInGroup ? 1 : 0);
+      targets.push({
+        id: GROUP_PREFIX + g.id,
+        name: g.name,
+        sub: t("groups.onlineTag", { a: onlineTotal, b: (g.members || []).length }),
+        disabled: onlineTotal === 0,
+      });
+    }
+    for (const p of state.peers.values()) {
+      targets.push({ id: p.id, name: p.name, sub: p.ip || "" });
+    }
+    return targets;
+  }
+
+  function openShareSheet(items, text) {
+    const targets = collectShareTargets();
+    const overlay = document.createElement("div");
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
+
+    const sheet = document.createElement("div");
+    sheet.style.cssText =
+      "width:100%;max-width:520px;max-height:76vh;overflow-y:auto;background:var(--surface,#fff);color:var(--text,#111);" +
+      "border-radius:18px 18px 0 0;padding:16px 14px 22px;box-sizing:border-box;box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+
+    const title = document.createElement("div");
+    title.style.cssText = "font-size:16px;font-weight:600;margin-bottom:4px;";
+    title.textContent = t("share.title");
+    sheet.appendChild(title);
+
+    const hint = document.createElement("div");
+    hint.style.cssText = "font-size:12px;color:var(--text-3,#888);margin-bottom:12px;";
+    const names = items.slice(0, 3).map((i) => i.name).join("、");
+    hint.textContent = items.length
+      ? `${items.length} 个文件${names ? "：" + names + (items.length > 3 ? " 等" : "") : ""}`
+      : t("share.hint");
+    sheet.appendChild(hint);
+
+    if (text) {
+      const tEl = document.createElement("div");
+      tEl.style.cssText = "font-size:12px;color:var(--text-3,#888);margin:-6px 0 12px;word-break:break-all;";
+      tEl.textContent = text.slice(0, 120);
+      sheet.appendChild(tEl);
+    }
+
+    for (const tg of targets) {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.style.cssText =
+        "display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px;" +
+        "margin-bottom:8px;border:none;border-radius:12px;background:var(--surface-2,#f5f6f8);color:inherit;" +
+        "font-size:14px;text-align:left;" + (tg.disabled ? "opacity:.5;" : "");
+      row.innerHTML =
+        `<span style="display:flex;flex-direction:column;gap:2px;min-width:0">` +
+        `<span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tg.name)}</span>` +
+        `<span style="font-size:11px;color:var(--text-3,#888)">${esc(tg.sub || "")}</span></span>` +
+        `<span style="font-size:12px;color:var(--primary,#2563eb)">发送</span>`;
+      if (tg.disabled) {
+        row.addEventListener("click", () => toast(t("peer.offlineDesc"), "info", 1600));
+      } else {
+        row.addEventListener("click", async () => {
+          overlay.remove();
+          await sendSharedTo(tg.id, items, text);
+        });
+      }
+      sheet.appendChild(row);
+    }
+
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.style.cssText =
+      "width:100%;padding:12px;margin-top:2px;border:none;border-radius:12px;background:transparent;color:var(--text-3,#888);font-size:13px;";
+    cancel.textContent = t("common.cancel") || "取消";
+    cancel.addEventListener("click", () => overlay.remove());
+    sheet.appendChild(cancel);
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+  }
+
+  async function sendSharedTo(roomId, items, text) {
+    try {
+      openChat(roomId);
+      if (text) {
+        try { await callNative("send_message", { peer_id: roomId, text }); } catch (_) {}
+      }
+      if (!items.length) return;
+      const list = await callNative("send_shared_files", { room_id: roomId, paths: items.map((i) => i.path) });
+      for (const tr of list || []) upsertItem(roomId, { kind: "file", ...tr });
+    } catch (e) {
+      toast(String(e), "error", 3000);
+    }
+  }
+
+  function handleIncomingShare(payload) {
+    const items = (payload.items || []).filter((i) => i && i.path);
+    const text = (payload.text || "").trim();
+    if (!items.length && !text) return;
+    openShareSheet(items, text);
   }
 
   // Bind UI
@@ -1371,6 +1727,21 @@
     toast(ok ? t("toast.notifyOn") : t("toast.notifyOff"), "info", 1600);
   });
   $("btnQuitApp").addEventListener("click", () => callNative("quit_app"));
+
+  const btnCheckUpdate = $("btnCheckUpdate");
+  if (btnCheckUpdate) {
+    btnCheckUpdate.addEventListener("click", () => {
+      if (updateInfo) openUpdateSheet();
+      else checkForUpdate(false);
+    });
+  }
+  const btnUpdate = $("btnUpdate");
+  if (btnUpdate) {
+    btnUpdate.addEventListener("click", () => {
+      if (updateInfo) openUpdateSheet();
+      else checkForUpdate(false);
+    });
+  }
 
   $("btnBack").addEventListener("click", closeChat);
   el.btnManageGroup.addEventListener("click", () => {

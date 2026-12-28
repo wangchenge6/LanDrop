@@ -25,10 +25,11 @@ APP_NAME="LanDrop"
 PKG_NAME="landrop"
 VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$DESKTOP_DIR/tauri.conf.json" | head -n1)"
 [ -n "$VERSION" ] || { echo "错误：无法从 tauri.conf.json 读取 version" >&2; exit 1; }
-ARCH="x86_64"
+ARCH="x86_64"        # 仅用于下载 appimagetool / runtime
+OUT_ARCH="amd64"     # 产物文件名与 deb Architecture 统一用 amd64
 DEB_ARCH="amd64"
 
-echo "==> LanDrop $VERSION / $ARCH"
+echo "==> LanDrop $VERSION / $OUT_ARCH"
 mkdir -p "$OUT_DIR" "$TOOLS_DIR" "$WORK_DIR"
 
 # ---------- 1. 编译 ----------
@@ -62,7 +63,7 @@ if [ ! -x "$APPIMAGETOOL" ]; then
         "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$ARCH.AppImage"
     chmod +x "$APPIMAGETOOL"
 fi
-APPIMAGE_OUT="$OUT_DIR/${APP_NAME}-${VERSION}-${ARCH}.AppImage"
+APPIMAGE_OUT="$OUT_DIR/${APP_NAME}-${VERSION}-${OUT_ARCH}.AppImage"
 RUNTIME="$TOOLS_DIR/runtime-$ARCH"
 # type2 静态 runtime：不依赖系统的 libfuse2，Ubuntu 22.04/24.04 未装 fuse 也能直接双击挂载运行
 if [ ! -s "$RUNTIME" ] || [ "$(stat -c%s "$RUNTIME")" -lt 100000 ]; then
@@ -131,8 +132,8 @@ exit 0
 EOF
 
 chmod 0755 "$DEBROOT/DEBIAN/postinst" "$DEBROOT/DEBIAN/postrm"
-# 文件名统一带 x86_64 后缀（deb 内部 Architecture 字段仍为 amd64）
-DEB_OUT="$OUT_DIR/${APP_NAME}-${VERSION}-${ARCH}.deb"
+# 文件名统一带 amd64 后缀（deb 内部 Architecture 字段同为 amd64）
+DEB_OUT="$OUT_DIR/${APP_NAME}-${VERSION}-${OUT_ARCH}.deb"
 rm -f "$DEB_OUT"
 dpkg-deb --root-owner-group -Zxz --build "$DEBROOT" "$DEB_OUT" >/dev/null
 

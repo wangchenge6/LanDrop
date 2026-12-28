@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LanDrop</string>
+    <string name="share_target_label">LanDrop 传输</string>
 </resources>

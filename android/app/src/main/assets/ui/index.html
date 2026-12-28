@@ -36,6 +36,14 @@
             </div>
           </div>
           <div class="m-header-actions">
+            <button class="m-icon-btn m-icon-btn-update hidden" id="btnUpdate" data-i18n-aria-label="update.availableTitle" data-i18n-title="update.availableTitle" aria-label="发现新版本" title="发现新版本">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 4v11"/>
+                <polyline points="7.5 10.5 12 15 16.5 10.5"/>
+                <path d="M5 20h14"/>
+              </svg>
+              <span class="m-dot-badge"></span>
+            </button>
             <button class="m-icon-btn" id="btnCreateGroup" data-i18n-aria-label="list.createGroupTitle" data-i18n-title="list.createGroupTitle" aria-label="创建群组" title="创建群组">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -111,7 +119,7 @@
       <section id="tabSettings" class="tab-page">
         <header class="m-header">
           <div class="m-page-title" data-i18n="settings.title">设置</div>
-          <span class="m-version" id="versionTag">v0.4.3</span>
+          <span class="m-version" id="versionTag">v0.4.4</span>
         </header>
         <div class="m-scroll m-settings-scroll">
           <div class="m-group-card">
@@ -192,6 +200,16 @@
           </div>
 
           <div class="m-group-card">
+            <button class="m-setting-row" id="btnCheckUpdate">
+              <div class="m-setting-info">
+                <div class="m-setting-title" data-i18n="settings.update">版本更新</div>
+                <div class="m-setting-desc" id="updateDesc" data-i18n="settings.updateDesc">从 GitHub 检查是否有新版本</div>
+              </div>
+              <span class="m-action-txt" id="updateAction" data-i18n="settings.checkUpdate">检查更新</span>
+            </button>
+          </div>
+
+          <div class="m-group-card">
             <div class="m-setting-row">
               <div class="m-setting-info">
                 <div class="m-setting-title" data-i18n="settings.backgroundService">后台服务</div>
@@ -237,6 +255,7 @@
               <circle cx="12" cy="12" r="3"/>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
+            <span class="m-dot-badge hidden" id="settingsUpdateDot"></span>
           </span>
           <span class="m-tab-label" data-i18n="tab.settings">设置</span>
         </button>
