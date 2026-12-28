@@ -85,10 +85,11 @@ sudo apt install -y build-essential pkg-config libssl-dev libgtk-3-dev \
 
 ### Linux 使用说明
 
-- **首选 `.deb`**：`sudo apt install ./LanDrop_<版本>_amd64.deb`，依赖由 apt 自动补齐，装完在应用菜单直接启动。
+- **首选 `.deb`**：`sudo apt install ./LanDrop-<版本>-x86_64.deb`，依赖由 apt 自动补齐，装完在应用菜单直接启动。
 - **AppImage**：双击即可运行，启动器会先做运行库自检；缺少 WebKitGTK 4.1 时弹窗给出 `apt install` 命令，而不是静默退出。运行时使用静态 runtime，未装 `libfuse2` 也能挂载。
 - **系统要求**：Ubuntu 22.04 / 24.04 及更新的发行版（需要 `libwebkit2gtk-4.1-0`）。Ubuntu 20.04 及更早版本没有 WebKitGTK 4.1，请升级系统。
-- 检测到 VMware / VirtualBox / QEMU 等虚拟机时自动设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1`，避免 WebKitGTK 白屏或停在“加载中...”；默认设置 `NO_AT_BRIDGE=1` 关闭 GTK at-spi 无障碍桥，避免输入框 focus 时卡死界面。
+- **黑屏防护**：Linux 上默认设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1`（虚拟机、老核显、NVIDIA 专有驱动都可能因 DMA-BUF 渲染黑屏），虚拟机 / 无 DRM 设备 / NVIDIA 环境再额外设置 `WEBKIT_DISABLE_COMPOSITING_MODE=1`。需要硬件加速时用 `LANDROP_GPU=1 LanDrop` 启动，也可用 `LANDROP_SAFE_RENDER=1` 强制最保守渲染。默认设置 `NO_AT_BRIDGE=1` 关闭 GTK at-spi 无障碍桥，避免输入框 focus 时卡死界面。
+- **托盘库缺失不影响启动**：缺少 `libayatana-appindicator3` 时自动降级为普通窗口模式（不再 panic 退出）。
 - 首次启动会自动在应用菜单和桌面写入 `LanDrop.desktop` 图标（指向当前 AppImage）。
 
 ### 安卓端（Android）

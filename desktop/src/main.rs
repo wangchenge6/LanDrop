@@ -833,7 +833,62 @@ fn open_path_in_os(path: &std::path::Path, reveal: bool) -> Result<(), String> {
     }
 }
 
+/// Linux 上托盘依赖 libappindicator-sys：库不存在时它是 dlopen 失败直接 panic，
+/// 而 release 构建是 `panic = "abort"`，catch_unwind 兜不住，进程会直接被打死
+/// （AppImage 在精简版 Ubuntu / 服务器系统上双击“没反应”就是这个原因）。
+/// 所以启动托盘之前先探测库是否真的可加载。
+#[cfg(target_os = "linux")]
+fn tray_libs_present() -> bool {
+    const LIB_NAMES: &[&str] = &["libayatana-appindicator3.so.1", "libappindicator3.so.1"];
+    const LIB_DIRS: &[&str] = &[
+        "/usr/lib/x86_64-linux-gnu",
+        "/lib/x86_64-linux-gnu",
+        "/usr/lib64",
+        "/usr/lib",
+        "/usr/local/lib",
+        "/usr/lib/aarch64-linux-gnu",
+        "/lib/aarch64-linux-gnu",
+    ];
+    for dir in LIB_DIRS {
+        for name in LIB_NAMES {
+            if std::path::Path::new(dir).join(name).exists() {
+                return true;
+            }
+        }
+    }
+    // 非标准安装位置：查 ldconfig 缓存。缓存可能过期（库刚被卸载/移动），
+    // 所以只认 `=> 路径` 里真实存在的文件，避免“检查通过但一启动就 abort”。
+    if let Ok(out) = std::process::Command::new("ldconfig").arg("-p").output() {
+        let text = String::from_utf8_lossy(&out.stdout);
+        for line in text.lines() {
+            if !LIB_NAMES.iter().any(|name| line.contains(name)) {
+                continue;
+            }
+            if let Some((_, path)) = line.split_once("=>") {
+                if std::path::Path::new(path.trim()).exists() {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+#[cfg(not(target_os = "linux"))]
+fn tray_libs_present() -> bool {
+    true
+}
+
 fn build_tray(app: &tauri::App, tooltip: &str) -> bool {
+    // 托盘是可选功能：库缺失时跳过托盘、正常开窗口，而不是让整个程序起不来。
+    // 想强制尝试（例如库放在非常规位置）可设 LANDROP_TRAY=1。
+    let force_tray = std::env::var("LANDROP_TRAY").map(|v| v == "1").unwrap_or(false);
+    if !force_tray && !tray_libs_present() {
+        eprintln!(
+            "系统缺少 libayatana-appindicator3 / libappindicator3，本次以普通窗口模式运行（无系统托盘）"
+        );
+        return false;
+    }
     let Ok(item_show) = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>) else {
         return false;
     };
@@ -884,27 +939,48 @@ fn build_tray(app: &tauri::App, tooltip: &str) -> bool {
     if let Some(icon) = app.default_window_icon().cloned() {
         tray_builder = tray_builder.icon(icon);
     }
-    match tray_builder.build(app) {
-        Ok(_) => true,
-        Err(e) => {
+    // libappindicator-sys 在缺少 libayatana-appindicator3 / libappindicator3 时是
+    // dlopen 失败直接 panic，不会走 build() 的 Err 分支——精简版 Ubuntu、部分
+    // 容器/服务器系统就是这种情况。这里统一兜住：托盘不可用就降级为普通窗口模式，
+    // 绝不因为一个可选组件让整个程序打不开。
+    let prev_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tray_builder.build(app)));
+    std::panic::set_hook(prev_hook);
+    match built {
+        Ok(Ok(_)) => true,
+        Ok(Err(e)) => {
             eprintln!("系统托盘初始化失败（将以普通窗口模式运行）: {e}");
+            false
+        }
+        Err(_) => {
+            eprintln!(
+                "系统托盘组件不可用（缺少 libayatana-appindicator3 等库），将以普通窗口模式运行"
+            );
             false
         }
     }
 }
 
-/// Linux 虚拟机（VMware/VirtualBox/QEMU 等）里 WebKitGTK 的 DMA-BUF 渲染器会崩溃导致白屏
-/// 或界面停在初始“加载中...”帧，启动 GUI 前自动检测并禁用 DMA-BUF（用户已手动设置则尊重原值）。
+/// Linux 图形栈兼容性配置（在启动 GUI 前调用，AppImage 与 deb 走同一套逻辑）。
+///
+/// 1) WebKitGTK 的 DMA-BUF 零拷贝渲染在真实机器上很容易直接黑屏 / 白屏：
+///    虚拟机（VMware / VirtualBox / QEMU）、老 Intel / AMD 核显搭配旧 Mesa、
+///    NVIDIA 专有驱动都会踩到。默认关闭，代价只是多一次内存拷贝，界面观感无差别。
+/// 2) at-spi 无障碍桥在部分环境会在 input.focus() 时卡死界面，LanDrop 用不到，默认关闭。
+///
+/// 想要硬件加速：`LANDROP_GPU=1 ./LanDrop`；想用最保守的软件渲染：`LANDROP_SAFE_RENDER=1`。
+/// 用户已显式设置 WEBKIT_* 环境变量时一律尊重原值。
 #[cfg(target_os = "linux")]
 fn configure_linux_webkit_env() {
-    // WebKitGTK / GTK 的 at-spi 无障碍桥在部分环境（例如 live 镜像）会在 input.focus() 时卡死整个界面，
-    // 点击设备进入聊天页会触发；LanDrop 不依赖无障碍桥，默认关闭（用户显式设置则尊重原值）。
     if std::env::var_os("NO_AT_BRIDGE").is_none() {
         std::env::set_var("NO_AT_BRIDGE", "1");
     }
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some() {
-        return;
-    }
+
+    let flag_set = |key: &str| std::env::var(key).map(|v| v == "1").unwrap_or(false);
+    let force_gpu = flag_set("LANDROP_GPU");
+    let safe_render = flag_set("LANDROP_SAFE_RENDER");
+
     const VM_MARKERS: &[&str] = &[
         "vmware", "virtualbox", "innotek", "qemu", "kvm", "bochs", "xen", "hyper-v", "parallels",
     ];
@@ -919,8 +995,35 @@ fn configure_linux_webkit_env() {
         let lower = value.to_lowercase();
         VM_MARKERS.iter().any(|marker| lower.contains(marker))
     });
-    if is_vm {
+    let has_drm = std::path::Path::new("/dev/dri").exists();
+    let is_nvidia = std::path::Path::new("/proc/driver/nvidia/version").exists()
+        || std::fs::read_to_string("/proc/modules")
+            .map(|modules| modules.lines().any(|line| line.starts_with("nvidia ")))
+            .unwrap_or(false);
+
+    // DMA-BUF：默认关闭，除非用户明确要求硬件加速。
+    if !force_gpu && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
+    // 加速合成：仅在风险最高的环境（虚拟机 / 无 DRM 设备 / NVIDIA 专有驱动 / 用户要求最保守）关闭。
+    let risky_gpu = is_vm || !has_drm || is_nvidia;
+    if (safe_render || risky_gpu)
+        && !force_gpu
+        && std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none()
+    {
+        std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    }
+
+    if safe_render || risky_gpu {
+        eprintln!(
+            "图形兼容模式：DMA-BUF={} 加速合成={}（虚拟机/驱动风险检测：vm={} drm={} nvidia={}）",
+            if force_gpu { "开启" } else { "关闭" },
+            if safe_render || risky_gpu { "关闭" } else { "开启" },
+            is_vm,
+            has_drm,
+            is_nvidia
+        );
     }
 }
 

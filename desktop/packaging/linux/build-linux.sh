@@ -131,7 +131,8 @@ exit 0
 EOF
 
 chmod 0755 "$DEBROOT/DEBIAN/postinst" "$DEBROOT/DEBIAN/postrm"
-DEB_OUT="$OUT_DIR/${APP_NAME}_${VERSION}_${DEB_ARCH}.deb"
+# 文件名统一带 x86_64 后缀（deb 内部 Architecture 字段仍为 amd64）
+DEB_OUT="$OUT_DIR/${APP_NAME}-${VERSION}-${ARCH}.deb"
 rm -f "$DEB_OUT"
 dpkg-deb --root-owner-group -Zxz --build "$DEBROOT" "$DEB_OUT" >/dev/null
 
