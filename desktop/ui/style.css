@@ -516,12 +516,15 @@ button, input, textarea {
   padding: 10px 12px;
   background: var(--surface-2);
   display: flex;
+  align-items: stretch;
   gap: 8px;
 }
 
 .footer-btn {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   height: 36px;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -535,8 +538,15 @@ button, input, textarea {
   cursor: pointer;
   line-height: 1;
   white-space: nowrap;
+  overflow: hidden;
   padding: 0 10px;
   transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.footer-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .footer-btn:hover {
