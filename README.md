@@ -12,7 +12,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-2f6fed)](#下载)
 [![License](https://img.shields.io/badge/license-未指定-lightgrey)](#说明)
 
-[下载](#下载) · [功能](#功能特性) · [命令行](#命令行cli--ai-自动化) · [协议与端口](#通信协议与端口) · [构建](#从源码构建) · [常见问题](#常见问题) · [官网](https://landrop.wcg678.ccwu.cc)
+[下载](#下载) · [功能](#功能特性) · [命令行](#命令行cli与-ai-自动化) · [协议与端口](#通信协议与端口) · [构建](#从源码构建) · [常见问题](#常见问题) · [官网](https://landrop.wcg678.ccwu.cc)
 
 </div>
 
@@ -24,10 +24,10 @@
 
 | 平台 | 文件 | 大小 | 说明 |
 | --- | --- | --- | --- |
-| **Windows 10 / 11 x64** | [`LanDrop-0.4.4-x64.exe`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.4-x64.exe) | 4.1 MB | 单文件免安装，双击即用 |
+| **Windows 10 / 11 x64** | [`LanDrop-0.4.4-x64.exe`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.4-x64.exe) | 4.3 MB | 单文件免安装，双击即用 |
 | **Linux x64（deb，推荐）** | [`LanDrop-0.4.4-amd64.deb`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.4-amd64.deb) | 1.8 MB | `sudo apt install ./LanDrop-0.4.4-amd64.deb`，依赖自动补齐，进应用菜单 |
-| **Linux x64（AppImage）** | [`LanDrop-0.4.4-amd64.AppImage`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.4-amd64.AppImage) | 3.0 MB | `chmod +x` 后双击运行，任意发行版通吃 |
-| **Android 8.0+** | [`LanDrop-0.4.4-universal.apk`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.4-universal.apk) | 2.6 MB | 通用签名 APK，覆盖安装可保留数据 |
+| **Linux x64（AppImage）** | [`LanDrop-0.4.4-amd64.AppImage`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.4-amd64.AppImage) | 3.2 MB | `chmod +x` 后双击运行，不打包 WebKit，3 MB 左右 |
+| **Android 8.0+** | [`LanDrop-0.4.4-universal.apk`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.4-universal.apk) | 2.7 MB | 通用签名 APK，覆盖安装可保留数据 |
 
 每个发行版页面都附有 SHA-256 校验值，下载后可自行比对。三端协议一致，可以互相发现、互相传输。
 
