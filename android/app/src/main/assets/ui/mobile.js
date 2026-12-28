@@ -165,6 +165,8 @@
       "share.hint": "选择要发送的目标设备或群组",
       "share.sending": "正在准备分享的文件...",
       "share.empty": "没有可分享的文件",
+      "share.searching": "正在搜索同一局域网的设备…",
+      "share.onlineHint": "当前在线 {n} 台设备，也可发给群组或全部设备",
       "file.statusWaitingPeerShort": "等待对方确认...",
       "file.statusWaitingFolder": "等待确认接收文件夹",
       "file.statusWaiting": "等待确认接收",
@@ -348,6 +350,8 @@
       "share.hint": "Choose a device or group to send to",
       "share.sending": "Preparing shared files...",
       "share.empty": "No shareable files",
+      "share.searching": "Searching for devices on your LAN…",
+      "share.onlineHint": "{n} device(s) online — or send to a group / everyone",
       "file.statusWaitingPeerShort": "Waiting for the other side...",
       "file.statusWaitingFolder": "Waiting to accept folder",
       "file.statusWaiting": "Waiting to accept",
@@ -536,6 +540,9 @@
     editingGroupId: null,
     ready: false,
   };
+
+  // 分享面板开着时，设备/群组一有变化就刷新它的目标列表
+  let shareSheetRefresh = null;
 
   const $ = (id) => document.getElementById(id);
   const el = {
@@ -1221,12 +1228,14 @@
       state.knownPeers.set(p.id, p);
     }
     renderPeers();
+    if (typeof shareSheetRefresh === "function") shareSheetRefresh();
   }
 
   function applyGroups(list) {
     state.groups.clear();
     for (const g of list || []) state.groups.set(g.id, g);
     renderPeers();
+    if (typeof shareSheetRefresh === "function") shareSheetRefresh();
   }
 
   // Modals
@@ -1559,6 +1568,9 @@
   // ---------- 从系统分享进来 ----------
   function collectShareTargets() {
     const targets = [{ id: GROUP_ALL_ID, name: t("allRoom.name"), sub: t("allRoom.onlineTagMobile", { n: state.peers.size }) }];
+    for (const p of state.peers.values()) {
+      targets.push({ id: p.id, name: p.name, sub: p.ip ? `${p.ip}:${p.tcp_port || ""}`.replace(/:$/, "") : "" });
+    }
     for (const g of state.groups.values()) {
       const onlineOthers = (g.members || []).filter((m) => m !== state.self?.id && state.peers.has(m)).length;
       const selfInGroup = Boolean(state.self?.id) && (g.members || []).includes(state.self.id);
@@ -1570,14 +1582,10 @@
         disabled: onlineTotal === 0,
       });
     }
-    for (const p of state.peers.values()) {
-      targets.push({ id: p.id, name: p.name, sub: p.ip || "" });
-    }
     return targets;
   }
 
   function openShareSheet(items, text) {
-    const targets = collectShareTargets();
     const overlay = document.createElement("div");
     overlay.style.cssText =
       "position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
@@ -1607,39 +1615,81 @@
       sheet.appendChild(tEl);
     }
 
-    for (const tg of targets) {
-      const row = document.createElement("button");
-      row.type = "button";
-      row.style.cssText =
-        "display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px;" +
-        "margin-bottom:8px;border:none;border-radius:12px;background:var(--surface-2,#f5f6f8);color:inherit;" +
-        "font-size:14px;text-align:left;" + (tg.disabled ? "opacity:.5;" : "");
-      row.innerHTML =
-        `<span style="display:flex;flex-direction:column;gap:2px;min-width:0">` +
-        `<span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tg.name)}</span>` +
-        `<span style="font-size:11px;color:var(--text-3,#888)">${esc(tg.sub || "")}</span></span>` +
-        `<span style="font-size:12px;color:var(--primary,#2563eb)">发送</span>`;
-      if (tg.disabled) {
-        row.addEventListener("click", () => toast(t("peer.offlineDesc"), "info", 1600));
-      } else {
-        row.addEventListener("click", async () => {
-          overlay.remove();
-          await sendSharedTo(tg.id, items, text);
-        });
+    // 目标列表：随时会因设备发现而更新，所以单独渲染，能重复调用
+    const listEl = document.createElement("div");
+    sheet.appendChild(listEl);
+
+    const statusEl = document.createElement("div");
+    statusEl.style.cssText = "font-size:12px;color:var(--text-3,#888);margin:2px 2px 10px;min-height:16px;";
+    sheet.appendChild(statusEl);
+
+    let closed = false;
+
+    function renderShareTargets() {
+      if (closed) return;
+      const targets = collectShareTargets();
+      listEl.innerHTML = "";
+      for (const tg of targets) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.style.cssText =
+          "display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px;" +
+          "margin-bottom:8px;border:none;border-radius:12px;background:var(--surface-2,#f5f6f8);color:inherit;" +
+          "font-size:14px;text-align:left;" + (tg.disabled ? "opacity:.5;" : "");
+        row.innerHTML =
+          `<span style="display:flex;flex-direction:column;gap:2px;min-width:0">` +
+          `<span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tg.name)}</span>` +
+          `<span style="font-size:11px;color:var(--text-3,#888)">${esc(tg.sub || "")}</span></span>` +
+          `<span style="font-size:12px;color:var(--primary,#2563eb)">发送</span>`;
+        if (tg.disabled) {
+          row.addEventListener("click", () => toast(t("peer.offlineDesc"), "info", 1600));
+        } else {
+          row.addEventListener("click", async () => {
+            closed = true;
+            shareSheetRefresh = null;
+            overlay.remove();
+            await sendSharedTo(tg.id, items, text);
+          });
+        }
+        listEl.appendChild(row);
       }
-      sheet.appendChild(row);
+      const onlineCount = state.peers.size;
+      statusEl.textContent = onlineCount
+        ? t("share.onlineHint", { n: onlineCount })
+        : t("share.searching");
     }
+
+    shareSheetRefresh = renderShareTargets;
+    renderShareTargets();
+
+    // 冷启动从分享进来时设备还没发现完，主动触发一轮扫描，并在结果回来时刷新列表
+    (async () => {
+      try {
+        state.self = await callNative("refresh_peers");
+        renderSelf();
+        applyPeers(await callNative("get_peers"));
+      } catch (_) {}
+      if (!closed) renderShareTargets();
+    })();
 
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.style.cssText =
       "width:100%;padding:12px;margin-top:2px;border:none;border-radius:12px;background:transparent;color:var(--text-3,#888);font-size:13px;";
     cancel.textContent = t("common.cancel") || "取消";
-    cancel.addEventListener("click", () => overlay.remove());
+    cancel.addEventListener("click", () => {
+      closed = true;
+      shareSheetRefresh = null;
+      overlay.remove();
+    });
     sheet.appendChild(cancel);
 
     overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) overlay.remove();
+      if (e.target === overlay) {
+        closed = true;
+        shareSheetRefresh = null;
+        overlay.remove();
+      }
     });
     overlay.appendChild(sheet);
     document.body.appendChild(overlay);

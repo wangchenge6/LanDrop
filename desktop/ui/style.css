@@ -510,10 +510,10 @@ button, input, textarea {
   color: #059669;
 }
 
-/* Sidebar Footer */
+/* Sidebar Footer —— 与右侧输入区（.composer 12px padding + 38px 控件）等高，两条分隔线才能对齐 */
 .sidebar-footer-bar {
   border-top: 1px solid var(--border);
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--surface-2);
   display: flex;
   align-items: stretch;
@@ -523,7 +523,7 @@ button, input, textarea {
 .footer-btn {
   flex: 1 1 0;
   min-width: 0;
-  height: 36px;
+  height: 38px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
