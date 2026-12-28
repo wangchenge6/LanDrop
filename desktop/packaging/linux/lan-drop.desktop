@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=LanDrop
+GenericName=局域网快传
+Comment=去中心化局域网聊天与任意文件/文件夹快传工具
+Exec=LanDrop %U
+Icon=lan-drop
+Terminal=false
+Categories=Network;Utility;FileTransfer;
+Keywords=LAN;Transfer;Chat;局域网;快传;
+StartupWMClass=LanDrop
+X-AppImage-Name=LanDrop
+X-AppImage-Version=0.4.3

@@ -75,7 +75,21 @@ cargo test --lib
 cargo build --release
 ```
 
-> **Linux AppImage 使用说明**：双击 AppImage 即可启动。检测到 VMware / VirtualBox / QEMU 等虚拟机时会自动设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1`，避免 WebKitGTK 白屏或停在“加载中...”；同时默认设置 `NO_AT_BRIDGE=1` 关闭 GTK at-spi 无障碍桥，避免 WebKitGTK 在输入框 focus 时卡死界面。首次启动会自动在应用菜单和桌面写入 `LanDrop.desktop` 图标（指向当前 AppImage）。Ubuntu 24.04 若未安装 `libfuse2`，建议执行 `sudo apt install libfuse2t64`，AppImage 会直接挂载运行而不再每次解压，启动更快。
+Linux 发行包（AppImage + deb）用打包脚本生成，**必须在 Ubuntu 22.04 上构建**：更老的 glibc 才能向上兼容，在 24.04 上构建出的 AppImage 拿到 22.04 上双击会毫无反应。
+
+```bash
+sudo apt install -y build-essential pkg-config libssl-dev libgtk-3-dev \
+     libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+./desktop/packaging/linux/build-linux.sh    # 产物输出到 dist/
+```
+
+### Linux 使用说明
+
+- **首选 `.deb`**：`sudo apt install ./LanDrop_<版本>_amd64.deb`，依赖由 apt 自动补齐，装完在应用菜单直接启动。
+- **AppImage**：双击即可运行，启动器会先做运行库自检；缺少 WebKitGTK 4.1 时弹窗给出 `apt install` 命令，而不是静默退出。运行时使用静态 runtime，未装 `libfuse2` 也能挂载。
+- **系统要求**：Ubuntu 22.04 / 24.04 及更新的发行版（需要 `libwebkit2gtk-4.1-0`）。Ubuntu 20.04 及更早版本没有 WebKitGTK 4.1，请升级系统。
+- 检测到 VMware / VirtualBox / QEMU 等虚拟机时自动设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1`，避免 WebKitGTK 白屏或停在“加载中...”；默认设置 `NO_AT_BRIDGE=1` 关闭 GTK at-spi 无障碍桥，避免输入框 focus 时卡死界面。
+- 首次启动会自动在应用菜单和桌面写入 `LanDrop.desktop` 图标（指向当前 AppImage）。
 
 ### 安卓端（Android）
 

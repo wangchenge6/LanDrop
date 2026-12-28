@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# LanDrop AppImage 启动器
+#
+# 职责：
+#   1. 补齐 AppImage 运行期环境变量（PATH / LD_LIBRARY_PATH）
+#   2. 启动前检查系统运行库（WebKitGTK 4.1 等），缺失时给出可操作的图形提示，
+#      而不是双击后静默退出、什么反应都没有
+#   3. 透传所有参数（含 `LanDrop cli ...`）后 exec 主程序
+set -u
+
+HERE="$(dirname "$(readlink -f "${BASH_SOURCE[0]:-$0}")")"
+export APPDIR="${APPDIR:-$HERE}"
+export PATH="$APPDIR/usr/bin:${PATH:-/usr/bin:/bin}"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+APP="$APPDIR/usr/bin/LanDrop"
+
+# ---------- 运行库自检 ----------
+# 只信任"真实存在"的文件：ldconfig 缓存可能已过期（刚卸载或移动过库），
+# 断掉的软链接也不算数，否则会出现"检查通过但一启动就 exit 127"。
+lib_exists() {
+    local lib="$1" d f p
+    for d in /usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib64 /usr/lib /usr/local/lib; do
+        f="$d/$lib"
+        if [ -L "$f" ] || [ -e "$f" ]; then
+            [ -e "$(readlink -f "$f" 2>/dev/null)" ] && return 0
+        fi
+    done
+    if command -v ldconfig >/dev/null 2>&1; then
+        p="$(ldconfig -p 2>/dev/null | awk -v L="$lib" '$1==L {print $NF; exit}')"
+        [ -n "$p" ] && [ -e "$p" ] && return 0
+    fi
+    return 1
+}
+
+missing=""
+for lib in libwebkit2gtk-4.1.so.0 libjavascriptcoregtk-4.1.so.0; do
+    lib_exists "$lib" || missing="$missing $lib"
+done
+# WebKit 的辅助进程是按固定路径硬编码启动的，库在但辅助进程缺失同样打不开
+if [ -z "$missing" ] && [ ! -x /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess ] \
+   && [ ! -x /usr/libexec/webkit2gtk-4.1/WebKitNetworkProcess ]; then
+    missing="$missing webkit2gtk-4.1 辅助进程"
+fi
+
+if [ -n "$missing" ]; then
+    msg="LanDrop 依赖的 WebKitGTK 运行库在当前系统里不存在：
+${missing# }
+
+Ubuntu / Debian 请任选一种方式补齐后重新双击：
+
+  1) 终端执行：
+     sudo apt install -y libwebkit2gtk-4.1-0 libjavascriptcoregtk-4.1-0
+
+  2) 或安装 LanDrop 的 .deb 包（会自动装好全部依赖）：
+     sudo apt install ./LanDrop_<版本>_amd64.deb
+
+提示：Ubuntu 20.04 及更早版本没有 WebKitGTK 4.1，请使用 .deb 包或升级系统。"
+
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        if command -v zenity >/dev/null 2>&1; then
+            zenity --error --no-wrap --title="LanDrop 无法启动" --text="$msg" 2>/dev/null
+        elif command -v kdialog >/dev/null 2>&1; then
+            kdialog --title "LanDrop 无法启动" --error "$msg" 2>/dev/null
+        elif command -v xmessage >/dev/null 2>&1; then
+            xmessage -center -title "LanDrop 无法启动" "$msg" 2>/dev/null
+        else
+            printf '%s\n' "$msg" >&2
+        fi
+    else
+        printf '%s\n' "$msg" >&2
+    fi
+    exit 1
+fi
+
+exec "$APP" "$@"
