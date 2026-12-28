@@ -32,6 +32,17 @@ DEB_ARCH="amd64"
 echo "==> LanDrop $VERSION / $OUT_ARCH"
 mkdir -p "$OUT_DIR" "$TOOLS_DIR" "$WORK_DIR"
 
+# ---------- 0. 行尾兜底 ----------
+# 在 Windows 上 checkout 时 AppRun / desktop 可能带 CRLF，会让 #!/usr/bin/env bash 失效，
+# 打包前统一转成 LF（git 里已用 .gitattributes 约束，这里再兜一层）。
+if grep -q $'\r' "$HERE/AppRun" 2>/dev/null; then
+    echo "==> 修正 AppRun 行尾（CRLF → LF）"
+    sed -i 's/\r$//' "$HERE/AppRun"
+fi
+if grep -q $'\r' "$HERE/lan-drop.desktop" 2>/dev/null; then
+    sed -i 's/\r$//' "$HERE/lan-drop.desktop"
+fi
+
 # ---------- 1. 编译 ----------
 echo "==> 编译 release 二进制"
 cargo build --release --locked --manifest-path "$DESKTOP_DIR/Cargo.toml"

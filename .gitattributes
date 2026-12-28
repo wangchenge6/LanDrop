@@ -1,4 +1,5 @@
 # Linux 打包脚本 / 启动器必须是 LF：CRLF 会让 #!/usr/bin/env bash 直接失效
 *.sh                text eol=lf
-*/AppRun            text eol=lf
+**/AppRun           text eol=lf
+AppRun              text eol=lf
 *.desktop           text eol=lf
