@@ -474,13 +474,62 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openSavedPath(path: String) {
+    private fun openFileLocation(path: String) {
         if (path.startsWith("folder:")) {
+            val raw = path.removePrefix("folder:")
+            if (raw.startsWith("Download")) {
+                try {
+                    val encoded = Uri.encode(raw, "")
+                    val uri = Uri.parse("content://com.android.externalstorage.documents/document/primary%3A$encoded")
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(intent)
+                    return
+                } catch (_: Exception) {}
+            }
             openDownloadsFolder()
             return
         }
+        if (path.startsWith("content://com.android.externalstorage.documents/document/")) {
+            val idx = path.lastIndexOf("%2F")
+            if (idx > 0) {
+                try {
+                    val parentUri = Uri.parse(path.substring(0, idx))
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(parentUri, DocumentsContract.Document.MIME_TYPE_DIR)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(intent)
+                    return
+                } catch (_: Exception) {}
+            }
+        }
+        if (path.startsWith(cacheDir.absolutePath)) {
+            pushEventToJs("toast", JSONObject().put("msg", "该文件来自临时分享缓存，可直接点击「打开」查看").put("kind", "info").toString())
+            return
+        }
+        openDownloadsFolder()
+    }
+
+    private fun openSavedPath(path: String) {
+        if (path.isBlank() || path.startsWith("folder:")) {
+            openFileLocation(path)
+            return
+        }
         try {
-            val uri = Uri.parse(path)
+            val uri = when {
+                path.startsWith("content://") -> Uri.parse(path)
+                path.startsWith("file://") -> {
+                    val f = File(Uri.parse(path).path ?: path.removePrefix("file://"))
+                    androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
+                }
+                else -> {
+                    val f = File(path)
+                    androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
+                }
+            }
             val mime = contentResolver.getType(uri) ?: PathSanitizer.guessMimeType(path)
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, mime)
@@ -520,6 +569,12 @@ class MainActivity : AppCompatActivity() {
                     if (method == "open_file") {
                         val p = args.optString("path", "")
                         runOnUiThread { openSavedPath(p) }
+                        replyToJs(reqId, true, "{}")
+                        return@launch
+                    }
+                    if (method == "reveal_in_folder") {
+                        val p = args.optString("path", "")
+                        runOnUiThread { openFileLocation(p) }
                         replyToJs(reqId, true, "{}")
                         return@launch
                     }
@@ -648,7 +703,11 @@ class MainActivity : AppCompatActivity() {
                             eng.respondOffer(args.optString("transfer_id", ""), args.optBoolean("accept", false))
                             "{}"
                         }
+                        "respond_batch_offer" -> {
+                            eng.respondBatchOffer(args.optString("batch_id", ""), args.optBoolean("accept", false)).toString()
+                        }
                         "cancel_transfer" -> eng.cancelTransfer(args.optString("transfer_id", "")).toString()
+                        "cancel_batch" -> eng.cancelBatch(args.optString("batch_id", "")).toString()
                         "save_pasted_image_send" -> {
                             val roomId = args.optString("room_id", "")
                             val b64 = args.optString("base64", "")

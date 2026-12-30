@@ -97,9 +97,13 @@ class LanDropEngine(
 
     private val peers = ConcurrentHashMap<String, PeerInfo>()
     private val groups = ConcurrentHashMap<String, GroupInfo>()
-    private val pendingOffers = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
-    private val cancellations = ConcurrentHashMap<String, CancelHandle>()
+    private val offerLock = Any()
+    private val pendingOffers = mutableMapOf<String, Pair<String?, CompletableDeferred<Boolean>>>()
+    private val batchDecisions = mutableMapOf<String, Pair<Boolean, Long>>()
+    private val cancelledBatches = mutableMapOf<String, Long>()
+    private val cancellations = ConcurrentHashMap<String, Pair<String?, CancelHandle>>()
     private val preferredTcpPortVal = preferredTcpPort
+    private val batchDecisionTtlMs = 600_000L
 
     init {
         for (g in initialGroups) {
@@ -137,9 +141,11 @@ class LanDropEngine(
         try { sendByeSync() } catch (_: Exception) {}
         try { currentRecvSocket?.close() } catch (_: Exception) {}
         try { serverSocket?.close() } catch (_: Exception) {}
-        cancellations.values.forEach { it.cancel() }
-        pendingOffers.values.forEach { it.complete(false) }
-        pendingOffers.clear()
+        cancellations.values.forEach { it.second.cancel() }
+        synchronized(offerLock) {
+            pendingOffers.values.forEach { it.second.complete(false) }
+            pendingOffers.clear()
+        }
         rebindSignal.trySend(Unit)
         announceSignal.trySend(Unit)
         scope.cancel()
@@ -647,24 +653,95 @@ class LanDropEngine(
         return jobs.awaitAll().count { it }
     }
 
+    private fun pruneBatchMapsLocked(now: Long) {
+        batchDecisions.entries.removeIf { now - it.value.second > batchDecisionTtlMs }
+        cancelledBatches.entries.removeIf { now - it.value > batchDecisionTtlMs }
+    }
+
     fun respondOffer(transferId: String, accept: Boolean) {
-        val d = pendingOffers.remove(transferId)
+        val d = synchronized(offerLock) { pendingOffers.remove(transferId)?.second }
             ?: throw IllegalStateException("该传输请求已过期或已处理")
         d.complete(accept)
     }
 
+    fun respondBatchOffer(batchId: String, accept: Boolean): Int {
+        if (batchId.isBlank()) return 0
+        val now = System.currentTimeMillis()
+        val matched = mutableListOf<CompletableDeferred<Boolean>>()
+        synchronized(offerLock) {
+            pruneBatchMapsLocked(now)
+            batchDecisions[batchId] = accept to now
+            val it = pendingOffers.entries.iterator()
+            while (it.hasNext()) {
+                val entry = it.next()
+                if (entry.value.first == batchId) {
+                    matched.add(entry.value.second)
+                    it.remove()
+                }
+            }
+        }
+        var count = 0
+        for (d in matched) {
+            if (d.complete(accept)) count++
+        }
+        return count
+    }
+
     fun cancelTransfer(transferId: String): Boolean {
-        val pending = pendingOffers.remove(transferId)
+        val pending = synchronized(offerLock) { pendingOffers.remove(transferId)?.second }
         if (pending != null) {
             pending.complete(false)
             return true
         }
-        val handle = cancellations[transferId]
+        val handle = cancellations[transferId]?.second
         if (handle != null) {
             handle.cancel()
             return true
         }
         return false
+    }
+
+    fun cancelBatch(batchId: String): Int {
+        if (batchId.isBlank()) return 0
+        val now = System.currentTimeMillis()
+        val pendingList = mutableListOf<CompletableDeferred<Boolean>>()
+        synchronized(offerLock) {
+            pruneBatchMapsLocked(now)
+            cancelledBatches[batchId] = now
+            val it = pendingOffers.entries.iterator()
+            while (it.hasNext()) {
+                val entry = it.next()
+                if (entry.value.first == batchId) {
+                    pendingList.add(entry.value.second)
+                    it.remove()
+                }
+            }
+        }
+        var count = 0
+        for (d in pendingList) {
+            if (d.complete(false)) count++
+        }
+        val handles = cancellations.values.filter { it.first == batchId }.map { it.second }
+        for (h in handles) {
+            h.cancel()
+            count++
+        }
+        return count
+    }
+
+    private fun registerCancel(transferId: String, batchId: String?): CancelHandle {
+        val handle = CancelHandle()
+        val preCancelled = if (!batchId.isNullOrBlank()) {
+            synchronized(offerLock) {
+                pruneBatchMapsLocked(System.currentTimeMillis())
+                cancelledBatches.containsKey(batchId)
+            }
+        } else {
+            false
+        }
+        if (preCancelled) handle.cancel()
+        cancellations[transferId] = batchId to handle
+        return handle
     }
 
     private fun makeAnnounceBytes(): ByteArray {
@@ -1155,12 +1232,15 @@ class LanDropEngine(
             }
         }.awaitAll().count { it }
 
-        val (status, err) = when {
-            okCount == onlinePeers.size && offlineCount == 0 -> "sent" to null
-            okCount > 0 -> "sent" to if (offlineCount > 0) "已送达 $okCount/${onlinePeers.size}（$offlineCount 人离线）" else "已送达 $okCount/${onlinePeers.size} 台设备"
-            else -> "failed" to "未能送达任何在线成员"
+        val (status, err) = if (okCount > 0) {
+            "sent" to null
+        } else {
+            "failed" to "未能送达任何在线成员"
         }
-        return ChatEvent(msgId, roomPeerId, id, name, text, true, groupId, true, ts, status, err)
+        return ChatEvent(
+            msgId, roomPeerId, id, name, text, true, groupId, true, ts, status, err,
+            deliveredCount = okCount, totalCount = onlinePeers.size, offlineCount = offlineCount
+        )
     }
 
     private fun resolveTargets(roomId: String): Triple<List<PeerInfo>, String?, String?> {
@@ -1187,11 +1267,21 @@ class LanDropEngine(
     fun sendFiles(roomId: String, handles: List<String>): List<TransferEvent> {
         val (targets, groupId, groupName) = resolveTargets(roomId)
         val isGroup = roomId == "__all__" || groupId != null
+        val specs = handles.mapNotNull { storage.inspectOutgoingFile(it) }
+        if (specs.isEmpty()) return emptyList()
+        val batchTotal = specs.size
+        val targetCount = targets.size
+        val localBatchId = if (batchTotal > 1 || isGroup) UUID.randomUUID().toString() else null
+        val wireBatchId = if (batchTotal > 1) localBatchId else null
         val created = mutableListOf<TransferEvent>()
-        for (handle in handles) {
-            val spec = storage.inspectOutgoingFile(handle) ?: continue
+        for ((idx, spec) in specs.withIndex()) {
+            val batchIdx = if (localBatchId != null) idx else null
+            val batchTot = if (localBatchId != null) batchTotal else null
             for (peer in targets) {
-                val evt = startSendFile(peer, spec, isGroup, groupId, groupName)
+                val evt = startSendFile(
+                    peer, spec, isGroup, groupId, groupName,
+                    localBatchId, wireBatchId, batchIdx, batchTot, targetCount
+                )
                 created.add(evt)
             }
         }
@@ -1203,7 +1293,16 @@ class LanDropEngine(
         val isGroup = roomId == "__all__" || groupId != null
         val plan = storage.scanOutgoingFolder(handle)
             ?: throw IllegalArgumentException("无法读取所选文件夹")
-        return targets.map { peer -> startSendFolder(peer, plan, isGroup, groupId, groupName) }
+        val targetCount = targets.size
+        val localBatchId = if (isGroup) UUID.randomUUID().toString() else null
+        val batchIdx = if (localBatchId != null) 0 else null
+        val batchTot = if (localBatchId != null) 1 else null
+        return targets.map { peer ->
+            startSendFolder(
+                peer, plan, handle, isGroup, groupId, groupName,
+                localBatchId, null, batchIdx, batchTot, targetCount
+            )
+        }
     }
 
     private fun startSendFile(
@@ -1211,7 +1310,12 @@ class LanDropEngine(
         spec: OutgoingFileSpec,
         isGroup: Boolean,
         groupId: String?,
-        groupName: String?
+        groupName: String?,
+        localBatchId: String? = null,
+        wireBatchId: String? = null,
+        batchIndex: Int? = null,
+        batchTotal: Int? = null,
+        targetCount: Int? = null
     ): TransferEvent {
         val tid = UUID.randomUUID().toString()
         val ts = System.currentTimeMillis()
@@ -1222,10 +1326,11 @@ class LanDropEngine(
             isDir = false, fileCount = null,
             isGroup = isGroup, groupId = groupId, outgoing = true,
             status = "pending", transferred = 0, speedBps = 0,
-            savePath = spec.handle, timestamp = ts, error = null
+            savePath = spec.handle, timestamp = ts, error = null,
+            batchId = localBatchId, batchIndex = batchIndex,
+            batchTotal = batchTotal, targetCount = targetCount
         )
-        val cancel = CancelHandle()
-        cancellations[tid] = cancel
+        val cancel = registerCancel(tid, localBatchId)
         scope.launch {
             try {
                 val offer = JSONObject().apply {
@@ -1241,6 +1346,11 @@ class LanDropEngine(
                     put("is_group", isGroup)
                     if (groupId != null) put("group_id", groupId)
                     if (groupName != null) put("group_name", groupName)
+                    if (wireBatchId != null) {
+                        put("batch_id", wireBatchId)
+                        if (batchIndex != null) put("batch_index", batchIndex)
+                        if (batchTotal != null) put("batch_total", batchTotal)
+                    }
                     put("timestamp", ts)
                 }
                 val (sock, _) = connectPeerTcp(peer, cancel, 8000L)
@@ -1313,9 +1423,15 @@ class LanDropEngine(
     private fun startSendFolder(
         peer: PeerInfo,
         plan: OutgoingFolderPlan,
+        sourceHandle: String,
         isGroup: Boolean,
         groupId: String?,
-        groupName: String?
+        groupName: String?,
+        localBatchId: String? = null,
+        wireBatchId: String? = null,
+        batchIndex: Int? = null,
+        batchTotal: Int? = null,
+        targetCount: Int? = null
     ): TransferEvent {
         val tid = UUID.randomUUID().toString()
         val ts = System.currentTimeMillis()
@@ -1326,10 +1442,11 @@ class LanDropEngine(
             isDir = true, fileCount = plan.files.size.toLong(),
             isGroup = isGroup, groupId = groupId, outgoing = true,
             status = "pending", transferred = 0, speedBps = 0,
-            savePath = null, timestamp = ts, error = null
+            savePath = sourceHandle, timestamp = ts, error = null,
+            batchId = localBatchId, batchIndex = batchIndex,
+            batchTotal = batchTotal, targetCount = targetCount
         )
-        val cancel = CancelHandle()
-        cancellations[tid] = cancel
+        val cancel = registerCancel(tid, localBatchId)
         scope.launch {
             try {
                 val offer = JSONObject().apply {
@@ -1346,6 +1463,11 @@ class LanDropEngine(
                     put("is_group", isGroup)
                     if (groupId != null) put("group_id", groupId)
                     if (groupName != null) put("group_name", groupName)
+                    if (wireBatchId != null) {
+                        put("batch_id", wireBatchId)
+                        if (batchIndex != null) put("batch_index", batchIndex)
+                        if (batchTotal != null) put("batch_total", batchTotal)
+                    }
                     put("timestamp", ts)
                 }
                 val (sock, _) = connectPeerTcp(peer, cancel, 8000L)
@@ -1551,9 +1673,33 @@ class LanDropEngine(
     }
 
     private suspend fun waitOfferDecision(tid: String, evt: TransferEvent): Boolean? {
-        if (autoAccept) return true
+        val batchId = evt.batchId
+        if (autoAccept) {
+            if (!batchId.isNullOrBlank()) {
+                val cancelled = synchronized(offerLock) {
+                    pruneBatchMapsLocked(System.currentTimeMillis())
+                    cancelledBatches.containsKey(batchId)
+                }
+                if (cancelled) return null
+            }
+            return true
+        }
         val deferred = CompletableDeferred<Boolean>()
-        pendingOffers[tid] = deferred
+        val preDecision: Int? = synchronized(offerLock) {
+            pruneBatchMapsLocked(System.currentTimeMillis())
+            if (!batchId.isNullOrBlank()) {
+                if (cancelledBatches.containsKey(batchId)) return@synchronized -1
+                val decided = batchDecisions[batchId]
+                if (decided != null) return@synchronized if (decided.first) 1 else 0
+            }
+            pendingOffers[tid] = batchId to deferred
+            null
+        }
+        when (preDecision) {
+            1 -> return true
+            0 -> return false
+            -1 -> return null
+        }
         emitTransfer(evt)
 
         return try {
@@ -1561,8 +1707,19 @@ class LanDropEngine(
                 deferred.await()
             } ?: false
         } finally {
-            pendingOffers.remove(tid)
+            synchronized(offerLock) { pendingOffers.remove(tid) }
         }
+    }
+
+    private fun parseOptionalBatchFields(msg: JSONObject): Triple<String?, Int?, Int?> {
+        val batchId = msg.optString("batch_id", "").takeIf { it.isNotBlank() && it != "null" }
+        val batchIndex = if (batchId != null && msg.has("batch_index") && !msg.isNull("batch_index")) {
+            msg.optInt("batch_index", 0)
+        } else null
+        val batchTotal = if (batchId != null && msg.has("batch_total") && !msg.isNull("batch_total")) {
+            msg.optInt("batch_total", 0).takeIf { it > 0 }
+        } else null
+        return Triple(batchId, batchIndex, batchTotal)
     }
 
     private suspend fun handleIncomingFile(
@@ -1577,6 +1734,7 @@ class LanDropEngine(
         val tid = msg.optString("id", UUID.randomUUID().toString())
         val safeName = PathSanitizer.sanitizeFilename(msg.optString("file_name", "unnamed_file"))
         val fileSize = msg.optLong("file_size", 0L)
+        val (batchId, batchIndex, batchTotal) = parseOptionalBatchFields(msg)
         val evt = TransferEvent(
             id = tid, peerId = fromId, peerName = fromName,
             fromId = fromId, fromName = fromName,
@@ -1586,7 +1744,8 @@ class LanDropEngine(
             groupId = groupId, outgoing = false,
             status = "pending", transferred = 0, speedBps = 0,
             savePath = null, timestamp = msg.optLong("timestamp", System.currentTimeMillis()),
-            error = null
+            error = null,
+            batchId = batchId, batchIndex = batchIndex, batchTotal = batchTotal
         )
 
         val decision = waitOfferDecision(tid, evt)
@@ -1616,9 +1775,8 @@ class LanDropEngine(
             return
         }
 
-        val cancel = CancelHandle()
+        val cancel = registerCancel(tid, batchId)
         cancel.attachSocket(sock)
-        cancellations[tid] = cancel
         try {
             FrameCodec.writeFrame(out, JSONObject().put("type", "file_response").put("accept", true))
             evt.status = "transferring"
@@ -1681,6 +1839,7 @@ class LanDropEngine(
         val safeName = PathSanitizer.sanitizeFilename(msg.optString("folder_name", "unnamed_folder"))
         val fileCount = msg.optLong("file_count", 0L)
         val totalSize = msg.optLong("total_size", 0L)
+        val (batchId, batchIndex, batchTotal) = parseOptionalBatchFields(msg)
         val evt = TransferEvent(
             id = tid, peerId = fromId, peerName = fromName,
             fromId = fromId, fromName = fromName,
@@ -1690,7 +1849,8 @@ class LanDropEngine(
             groupId = groupId, outgoing = false,
             status = "pending", transferred = 0, speedBps = 0,
             savePath = null, timestamp = msg.optLong("timestamp", System.currentTimeMillis()),
-            error = null
+            error = null,
+            batchId = batchId, batchIndex = batchIndex, batchTotal = batchTotal
         )
 
         val decision = waitOfferDecision(tid, evt)
@@ -1720,9 +1880,8 @@ class LanDropEngine(
             return
         }
 
-        val cancel = CancelHandle()
+        val cancel = registerCancel(tid, batchId)
         cancel.attachSocket(sock)
-        cancellations[tid] = cancel
         try {
             FrameCodec.writeFrame(out, JSONObject().put("type", "file_response").put("accept", true))
             evt.status = "transferring"

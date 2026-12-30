@@ -9,6 +9,7 @@
       "mobile.starting": "正在启动...",
       "common.save": "保存",
       "common.cancel": "取消",
+      "common.close": "关闭",
       "common.device": "设备",
       "common.thisDevice": "本机",
       "common.offlineDevice": "离线设备",
@@ -125,7 +126,50 @@
       "peer.sentTo": "发给 {name}",
       "msg.unknownDevice": "未知设备",
       "msg.delivered": "已送达",
+      "msg.deliveredCount": "已送达 {n}",
+      "msg.deliveredPartial": "已送达 {d}/{t}",
+      "msg.deliveredOffline": "已送达 {n}（{offline} 人离线）",
+      "msg.deliveredPartialOffline": "已送达 {d}/{t}（{offline} 人离线）",
       "msg.failedShort": "失败",
+      "settings.about": "关于",
+      "settings.website": "官网",
+      "settings.github": "GitHub",
+      "bundle.titleFiles": "{n} 个文件",
+      "bundle.titleFolders": "{n} 个文件夹",
+      "bundle.titleMixed": "{f} 个文件 · {d} 个文件夹",
+      "bundle.moreFiles": "还有 {n} 项...",
+      "bundle.acceptAll": "一键接收",
+      "bundle.acceptAllLong": "一键接收全部",
+      "bundle.declineAll": "全部拒绝",
+      "bundle.cancelAll": "全部取消",
+      "bundle.viewDetails": "详情",
+      "bundle.openDir": "打开目录",
+      "bundle.waitingPeer": "等待对方确认 · {n} 项",
+      "bundle.waitingPeerGroup": "等待确认 · {d}/{t}",
+      "bundle.waitingIn": "等待接收 · {n} 项",
+      "bundle.sending": "发送中 {pct}%",
+      "bundle.receiving": "接收中 {pct}%",
+      "bundle.sentAll": "已发送 {c}/{t}",
+      "bundle.receivedAll": "已接收 {c}/{t}",
+      "bundle.partialSent": "部分完成 {c}/{t}",
+      "bundle.partialReceived": "部分接收 {c}/{t}",
+      "bundle.declinedAll": "已全部拒绝",
+      "bundle.declinedPeer": "对方已拒绝",
+      "bundle.cancelledAll": "已取消",
+      "bundle.failedAll": "传输失败",
+      "bundle.clickHint": "点击查看列表",
+      "bundle.itemCount": "共 {n} 项 · {size}",
+      "bundle.itemWaiting": "等待接收",
+      "bundle.itemWaitingPeer": "等待确认",
+      "bundle.itemSending": "发送中 {pct}%",
+      "bundle.itemReceiving": "接收中 {pct}%",
+      "bundle.itemSent": "已发送",
+      "bundle.itemReceived": "已接收",
+      "bundle.itemDeclined": "已拒绝",
+      "bundle.itemDeclinedPeer": "对方已拒绝",
+      "bundle.itemCancelled": "已取消",
+      "bundle.itemFailed": "失败",
+      "file.location": "位置",
       "toast.autoAcceptOn": "已开启自动接收",
       "toast.autoAcceptOff": "已改为手动确认接收",
       "toast.notifyOn": "已开启消息通知",
@@ -194,6 +238,7 @@
       "mobile.starting": "Starting...",
       "common.save": "Save",
       "common.cancel": "Cancel",
+      "common.close": "Close",
       "common.device": "Device",
       "common.thisDevice": "This device",
       "common.offlineDevice": "Offline device",
@@ -310,7 +355,50 @@
       "peer.sentTo": "To {name}",
       "msg.unknownDevice": "Unknown device",
       "msg.delivered": "Delivered",
+      "msg.deliveredCount": "Delivered {n}",
+      "msg.deliveredPartial": "Delivered {d}/{t}",
+      "msg.deliveredOffline": "Delivered {n} ({offline} offline)",
+      "msg.deliveredPartialOffline": "Delivered {d}/{t} ({offline} offline)",
       "msg.failedShort": "Failed",
+      "settings.about": "About",
+      "settings.website": "Website",
+      "settings.github": "GitHub",
+      "bundle.titleFiles": "{n} files",
+      "bundle.titleFolders": "{n} folders",
+      "bundle.titleMixed": "{f} files · {d} folders",
+      "bundle.moreFiles": "+ {n} more...",
+      "bundle.acceptAll": "Accept all",
+      "bundle.acceptAllLong": "Accept all",
+      "bundle.declineAll": "Decline all",
+      "bundle.cancelAll": "Cancel all",
+      "bundle.viewDetails": "Details",
+      "bundle.openDir": "Open folder",
+      "bundle.waitingPeer": "Waiting · {n} items",
+      "bundle.waitingPeerGroup": "Waiting · {d}/{t}",
+      "bundle.waitingIn": "Pending · {n} items",
+      "bundle.sending": "Sending {pct}%",
+      "bundle.receiving": "Receiving {pct}%",
+      "bundle.sentAll": "Sent {c}/{t}",
+      "bundle.receivedAll": "Received {c}/{t}",
+      "bundle.partialSent": "Partial {c}/{t}",
+      "bundle.partialReceived": "Partial {c}/{t}",
+      "bundle.declinedAll": "All declined",
+      "bundle.declinedPeer": "Declined by peer",
+      "bundle.cancelledAll": "Cancelled",
+      "bundle.failedAll": "Failed",
+      "bundle.clickHint": "Tap to inspect",
+      "bundle.itemCount": "{n} items · {size}",
+      "bundle.itemWaiting": "Pending",
+      "bundle.itemWaitingPeer": "Waiting",
+      "bundle.itemSending": "Sending {pct}%",
+      "bundle.itemReceiving": "Receiving {pct}%",
+      "bundle.itemSent": "Sent",
+      "bundle.itemReceived": "Received",
+      "bundle.itemDeclined": "Declined",
+      "bundle.itemDeclinedPeer": "Declined by peer",
+      "bundle.itemCancelled": "Cancelled",
+      "bundle.itemFailed": "Failed",
+      "file.location": "Location",
       "toast.autoAcceptOn": "Auto-accept enabled",
       "toast.autoAcceptOff": "Switched to manual confirmation",
       "toast.notifyOn": "Notifications enabled",
@@ -539,6 +627,7 @@
     activeTab: "tabDevices",
     editingGroupId: null,
     ready: false,
+    openBundleModal: null,
   };
 
   // 分享面板开着时，设备/群组一有变化就刷新它的目标列表
@@ -592,6 +681,12 @@
     groupErr: $("groupErr"),
     btnLeaveGroup: $("btnLeaveGroup"),
     btnConfirmGroup: $("btnConfirmGroup"),
+    bundleModal: $("bundleModal"),
+    bundleModalTitle: $("bundleModalTitle"),
+    bundleModalSub: $("bundleModalSub"),
+    bundleModalActions: $("bundleModalActions"),
+    bundleModalList: $("bundleModalList"),
+    btnCloseBundleModal: $("btnCloseBundleModal"),
     toasts: $("toasts"),
   };
 
@@ -676,17 +771,31 @@
 
   function roomPending(id) {
     const r = state.rooms.get(id);
-    return r ? r.items.filter((x) => x.kind === "file" && !x.outgoing && x.status === "pending").length : 0;
+    if (!r) return 0;
+    let count = 0;
+    for (const x of r.items) {
+      if (x.kind === "file" && !x.outgoing && x.status === "pending") count += 1;
+      else if (x.kind === "bundle" && !x.outgoing) {
+        const st = computeBundleStats(x);
+        if (st.pendingInSlots > 0) count += st.pendingInSlots;
+      }
+    }
+    return count;
   }
 
   function roomPreview(id) {
     const r = state.rooms.get(id);
     if (!r || !r.items.length) return null;
     const last = r.items[r.items.length - 1];
-    return {
-      text: last.kind === "file" ? `[${last.is_dir ? t("preview.folder") : t("preview.file")}] ${last.file_name}` : last.text.replace(/\s+/g, " "),
-      time: last.timestamp,
-    };
+    let text;
+    if (last.kind === "bundle") {
+      text = `[${formatBundleTitle(computeBundleStats(last))}]`;
+    } else if (last.kind === "file") {
+      text = `[${last.is_dir ? t("preview.folder") : t("preview.file")}] ${last.file_name}`;
+    } else {
+      text = last.text.replace(/\s+/g, " ");
+    }
+    return { text, time: last.timestamp };
   }
 
   function updateNavBadge() {
@@ -829,7 +938,7 @@
     el.settingAddrVal.textContent = `${state.self.primary_ip}:${state.self.tcp_port}`;
     el.settingSaveDir.textContent = state.self.save_dir || "Download/LanDrop";
     el.filesDirText.textContent = state.self.save_dir || "Download/LanDrop";
-    el.versionTag.textContent = `v${state.self.version || "0.4.4"}`;
+    el.versionTag.textContent = `v${state.self.version || "0.4.6"}`;
     el.chkAutoAccept.checked = !!state.self.auto_accept;
     el.chkNotify.checked = state.self.notify_enabled !== false;
     renderNicControls();
@@ -1058,19 +1167,214 @@
     el.btnSend.disabled = !ok;
   }
 
+  function formatGroupDelivered(delivered, total, offline) {
+    if (delivered === undefined || delivered === null) return t("msg.delivered");
+    const d = Number(delivered) || 0;
+    const tot = total !== undefined && total !== null ? Number(total) : d;
+    const off = Number(offline) || 0;
+    if (d === tot) {
+      return off > 0
+        ? t("msg.deliveredOffline", { n: d, offline: off })
+        : t("msg.deliveredCount", { n: d });
+    }
+    return off > 0
+      ? t("msg.deliveredPartialOffline", { d, t: tot, offline: off })
+      : t("msg.deliveredPartial", { d, t: tot });
+  }
+
+  function computeSlotStats(slot, expectedTargets) {
+    const trs = Array.from(slot.transfers.values());
+    const totalTargets = Math.max(expectedTargets || 1, trs.length);
+    let completed = 0, pending = 0, transferring = 0, declined = 0, cancelled = 0, failed = 0;
+    let transferred = 0, speedBps = 0;
+    let savePath = slot.save_path || null;
+    const cap = Math.max(0, Number(slot.file_size) || 0);
+    for (const tr of trs) {
+      if (tr.save_path && (tr.status === "completed" || !savePath)) savePath = tr.save_path;
+      if (tr.status === "completed") { completed += 1; transferred += cap; }
+      else if (tr.status === "transferring") {
+        transferring += 1;
+        transferred += Math.min(cap, Number(tr.transferred) || 0);
+        speedBps += Number(tr.speed_bps) || 0;
+      } else if (tr.status === "pending") pending += 1;
+      else if (tr.status === "declined") declined += 1;
+      else if (tr.status === "cancelled") cancelled += 1;
+      else failed += 1;
+    }
+    const targetTotalSize = cap * totalTargets;
+    const pct = targetTotalSize > 0 ? Math.min(100, Math.round((transferred / targetTotalSize) * 100)) : (completed > 0 ? 100 : 0);
+    let status;
+    if (transferring > 0) status = "transferring";
+    else if (pending > 0) status = "pending";
+    else if (completed > 0) status = "completed";
+    else if (trs.length > 0 && declined === trs.length) status = "declined";
+    else if (cancelled > 0) status = "cancelled";
+    else status = "failed";
+    return { slot, trs, totalTargets, completed, pending, transferring, declined, cancelled, failed, transferred, targetTotalSize, speedBps, pct, status, savePath, isActive: pending > 0 || transferring > 0 };
+  }
+
+  function formatBundleTitle(stats) {
+    if (stats.folderCount > 0 && stats.fileCount > 0) return t("bundle.titleMixed", { f: stats.fileCount, d: stats.folderCount });
+    if (stats.folderCount > 0) return t("bundle.titleFolders", { n: stats.folderCount });
+    return t("bundle.titleFiles", { n: Math.max(stats.expectedTotal, stats.fileCount) });
+  }
+
+  function computeBundleStats(bundle) {
+    const rawSlots = Array.from(bundle.slots.values()).sort((a, b) => a.index - b.index);
+    const expectedTargets = bundle.outgoing && bundle.is_group ? Math.max(1, bundle.target_count || 1) : 1;
+    const expectedTotal = Math.max(bundle.batch_total || rawSlots.length, rawSlots.length);
+    let fileCount = 0, folderCount = 0, totalSize = 0;
+    let aggTransferred = 0, aggTotalSize = 0, speedBps = 0;
+    let completedSlots = 0, pendingInSlots = 0, pendingOutSlots = 0, transferringSlots = 0;
+    let declinedSlots = 0, cancelledSlots = 0, failedSlots = 0;
+    const peerDone = new Map();
+    const slotStats = [];
+    for (const slot of rawSlots) {
+      if (slot.is_dir) folderCount += 1; else fileCount += 1;
+      totalSize += Number(slot.file_size) || 0;
+      const ss = computeSlotStats(slot, expectedTargets);
+      slotStats.push(ss);
+      aggTransferred += ss.transferred;
+      aggTotalSize += ss.targetTotalSize;
+      speedBps += ss.speedBps;
+      if (ss.status === "transferring") transferringSlots += 1;
+      else if (ss.status === "pending") { if (bundle.outgoing) pendingOutSlots += 1; else pendingInSlots += 1; }
+      else if (ss.status === "completed") completedSlots += 1;
+      else if (ss.status === "declined") declinedSlots += 1;
+      else if (ss.status === "cancelled") cancelledSlots += 1;
+      else failedSlots += 1;
+      if (bundle.outgoing && bundle.is_group) {
+        for (const tr of ss.trs) {
+          if (tr.status === "completed") peerDone.set(tr.peer_id, (peerDone.get(tr.peer_id) || 0) + 1);
+        }
+      }
+    }
+    let deliveredPeers = 0;
+    if (bundle.outgoing && bundle.is_group) {
+      for (const cnt of peerDone.values()) if (cnt >= expectedTotal) deliveredPeers += 1;
+    }
+    const pct = aggTotalSize > 0 ? Math.min(100, Math.round((aggTransferred / aggTotalSize) * 100)) : (completedSlots > 0 && completedSlots === rawSlots.length ? 100 : 0);
+    let status;
+    if (transferringSlots > 0) status = "transferring";
+    else if (pendingInSlots > 0 || pendingOutSlots > 0) status = "pending";
+    else if (completedSlots > 0) status = "completed";
+    else if (rawSlots.length > 0 && declinedSlots === rawSlots.length) status = "declined";
+    else if (cancelledSlots > 0) status = "cancelled";
+    else status = "failed";
+    let actSig;
+    if (!bundle.outgoing && pendingInSlots > 0) actSig = "accept-all,decline-all";
+    else if (pendingOutSlots > 0 || transferringSlots > 0) actSig = "cancel-all";
+    else if (!bundle.outgoing && completedSlots > 0) actSig = "open-dir,open-detail";
+    else actSig = "open-detail";
+    return { slotStats, fileCount, folderCount, expectedTotal, expectedTargets, deliveredPeers, totalSize, aggTransferred, aggTotalSize, speedBps, pct, completedSlots, pendingInSlots, pendingOutSlots, transferringSlots, declinedSlots, cancelledSlots, failedSlots, status, actSig };
+  }
+
+  function buildBundleStatusText(bundle, stats) {
+    let statusTxt = "", cls = "", showProg = false, barCls = "", width = `${stats.pct}%`;
+    if (stats.status === "pending") {
+      if (bundle.outgoing) {
+        statusTxt = bundle.is_group ? t("bundle.waitingPeerGroup", { d: stats.deliveredPeers, t: stats.expectedTargets }) : t("bundle.waitingPeer", { n: stats.expectedTotal });
+        showProg = true; barCls = "indet"; width = "";
+      } else {
+        statusTxt = t("bundle.waitingIn", { n: stats.pendingInSlots || stats.expectedTotal });
+        cls = "warn";
+      }
+    } else if (stats.status === "transferring") {
+      const base = bundle.outgoing ? t("bundle.sending", { pct: stats.pct }) : t("bundle.receiving", { pct: stats.pct });
+      const spd = stats.speedBps > 0 ? ` · ${fmtBytes(stats.speedBps)}/s` : "";
+      statusTxt = bundle.outgoing && bundle.is_group
+        ? `${base} · ${formatGroupDelivered(stats.deliveredPeers, stats.expectedTargets, 0)}${spd}`
+        : `${base}${spd}`;
+      showProg = true;
+    } else if (stats.status === "completed") {
+      if (bundle.outgoing && bundle.is_group) {
+        statusTxt = formatGroupDelivered(stats.deliveredPeers, stats.expectedTargets, 0);
+        cls = "ok";
+      } else if (stats.completedSlots === stats.expectedTotal) {
+        statusTxt = bundle.outgoing ? t("bundle.sentAll", { c: stats.completedSlots, t: stats.expectedTotal }) : t("bundle.receivedAll", { c: stats.completedSlots, t: stats.expectedTotal });
+        cls = "ok";
+      } else {
+        statusTxt = bundle.outgoing ? t("bundle.partialSent", { c: stats.completedSlots, t: stats.expectedTotal }) : t("bundle.partialReceived", { c: stats.completedSlots, t: stats.expectedTotal });
+        cls = "warn";
+      }
+      showProg = true; barCls = "done"; width = `${stats.completedSlots === stats.expectedTotal ? 100 : stats.pct}%`;
+    } else if (stats.status === "declined") {
+      statusTxt = bundle.outgoing ? t("bundle.declinedPeer") : t("bundle.declinedAll"); cls = "err";
+    } else if (stats.status === "cancelled") {
+      statusTxt = t("bundle.cancelledAll"); cls = "err";
+    } else {
+      statusTxt = t("bundle.failedAll"); cls = "err"; showProg = true; barCls = "err";
+    }
+    return { statusTxt, cls, showProg, barCls, width };
+  }
+
+  function bundleCardHtml(bundle) {
+    const stats = computeBundleStats(bundle);
+    const st = buildBundleStatusText(bundle, stats);
+    const title = formatBundleTitle(stats);
+    const preview = stats.slotStats.slice(0, 3);
+    const rem = Math.max(0, stats.expectedTotal - preview.length);
+    const rows = preview.map((ss) => {
+      const b = badgeInfo(ss.slot.file_name, ss.slot.is_dir);
+      return `<div class="m-bundle-prev-row"><span class="m-bundle-dot" style="background:${b.color}"></span><span class="m-bundle-prev-name">${esc(ss.slot.file_name)}</span><span class="m-bundle-prev-size">${esc(fmtBytes(ss.slot.file_size))}</span></div>`;
+    }).join("");
+    const more = rem > 0 ? `<div class="m-bundle-more">${esc(t("bundle.moreFiles", { n: rem }))}</div>` : "";
+    let btns = "";
+    if (stats.actSig === "accept-all,decline-all") {
+      btns = `<button class="m-btn m-btn-ghost m-btn-sm" data-act="decline-all">${esc(t("bundle.declineAll"))}</button><button class="m-btn m-btn-primary m-btn-sm" data-act="accept-all">${esc(t("bundle.acceptAll"))}</button>`;
+    } else if (stats.actSig === "cancel-all") {
+      btns = `<button class="m-btn m-btn-danger m-btn-sm" data-act="cancel-all">${esc(t("bundle.cancelAll"))}</button>`;
+    } else if (stats.actSig === "open-dir,open-detail") {
+      btns = `<button class="m-btn m-btn-ghost m-btn-sm" data-act="open-dir">${esc(t("bundle.openDir"))}</button><button class="m-btn m-btn-primary m-btn-sm" data-act="open-detail">${esc(t("bundle.viewDetails"))}</button>`;
+    } else {
+      btns = `<button class="m-btn m-btn-ghost m-btn-sm" data-act="open-detail">${esc(t("bundle.viewDetails"))}</button>`;
+    }
+    return {
+      stats,
+      pendingIn: !bundle.outgoing && stats.pendingInSlots > 0,
+      html: `
+        <div class="m-file-head">
+          <div class="m-bundle-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="m-bundle-count">${stats.expectedTotal}</span>
+          </div>
+          <div class="m-file-info">
+            <div class="m-file-name">${esc(title)}</div>
+            <div class="m-file-size">${esc(fmtBytes(stats.totalSize))} · ${esc(t("bundle.clickHint"))}</div>
+          </div>
+          <span class="m-chevron">›</span>
+        </div>
+        <div class="m-bundle-prev">${rows}${more}</div>
+        ${st.showProg ? `<div class="m-prog"><div class="m-prog-bar ${st.barCls}" ${st.width ? `style="width:${st.width}"` : ""}></div></div>` : ""}
+        <div class="m-file-foot">
+          <span class="m-file-status ${st.cls}">${esc(st.statusTxt)}</span>
+          <div class="m-file-btns">${btns}</div>
+        </div>
+      `,
+    };
+  }
+
   function fileCardHtml(item) {
     const b = badgeInfo(item.file_name, item.is_dir);
-    const pct = item.file_size > 0 ? Math.min(100, Math.round((item.transferred / item.file_size) * 100)) : item.status === "completed" ? 100 : 0;
+    const pct = item.isGroupAgg
+      ? (item.agg_total_size > 0 ? Math.min(100, Math.round((item.agg_transferred / item.agg_total_size) * 100)) : item.status === "completed" ? 100 : 0)
+      : (item.file_size > 0 ? Math.min(100, Math.round((item.transferred / item.file_size) * 100)) : item.status === "completed" ? 100 : 0);
     let statusTxt = "", cls = "", showProg = false, barCls = "", width = `${pct}%`;
     if (item.status === "pending") {
-      if (item.outgoing) { statusTxt = t("file.statusWaitingPeerShort"); showProg = true; barCls = "indet"; width = ""; }
-      else { statusTxt = item.is_dir ? t("file.statusWaitingFolder") : t("file.statusWaiting"); cls = "warn"; }
+      if (item.outgoing) {
+        statusTxt = item.isGroupAgg ? `${t("file.statusWaitingPeerShort")} (${item.delivered_count || 0}/${item.total_count || 1})` : t("file.statusWaitingPeerShort");
+        showProg = true; barCls = "indet"; width = "";
+      } else { statusTxt = item.is_dir ? t("file.statusWaitingFolder") : t("file.statusWaiting"); cls = "warn"; }
     } else if (item.status === "transferring") {
       const stateLabel = item.outgoing ? t("file.statusSending") : t("file.statusReceiving");
-      statusTxt = `${t("file.progress", { state: stateLabel, pct })}${item.speed_bps > 0 ? " · " + fmtBytes(item.speed_bps) + "/s" : ""}`;
+      const spd = item.speed_bps > 0 ? ` · ${fmtBytes(item.speed_bps)}/s` : "";
+      statusTxt = item.isGroupAgg
+        ? `${t("file.progress", { state: stateLabel, pct })} · ${formatGroupDelivered(item.delivered_count, item.total_count, 0)}${spd}`
+        : `${t("file.progress", { state: stateLabel, pct })}${spd}`;
       showProg = true;
     } else if (item.status === "completed") {
-      statusTxt = item.outgoing ? t("file.statusSent") : t("file.statusSaved"); cls = "ok"; showProg = true; barCls = "done"; width = "100%";
+      statusTxt = item.isGroupAgg ? formatGroupDelivered(item.delivered_count, item.total_count, 0) : (item.outgoing ? t("file.statusSent") : t("file.statusSaved"));
+      cls = "ok"; showProg = true; barCls = "done"; width = "100%";
     } else if (item.status === "declined") {
       statusTxt = item.outgoing ? t("file.statusDeclinedPeer") : t("file.statusDeclined"); cls = "err";
     } else if (item.status === "cancelled") {
@@ -1083,12 +1387,12 @@
       btns = `<button class="m-btn m-btn-ghost m-btn-sm" data-act="decline">${esc(t("file.decline"))}</button><button class="m-btn m-btn-primary m-btn-sm" data-act="accept">${esc(t("file.accept"))}</button>`;
     } else if (item.status === "pending" || item.status === "transferring") {
       btns = `<button class="m-btn m-btn-danger m-btn-sm" data-act="cancel">${esc(t("file.cancel"))}</button>`;
-    } else if (item.status === "completed" && !item.outgoing && item.save_path) {
-      btns = `<button class="m-btn m-btn-primary m-btn-sm" data-act="open">${esc(item.is_dir ? t("file.view") : t("file.openShort"))}</button>`;
+    } else if (item.status === "completed" && item.save_path) {
+      btns = `<button class="m-btn m-btn-ghost m-btn-sm" data-act="reveal">${esc(t("file.location"))}</button><button class="m-btn m-btn-primary m-btn-sm" data-act="open">${esc(item.is_dir ? t("file.view") : t("file.openShort"))}</button>`;
     }
     const sizeLine = item.is_dir
-      ? `${t("file.filesCount", { n: item.file_count ?? 0 })} · ${item.status === "transferring" ? fmtBytes(item.transferred) + " / " : ""}${fmtBytes(item.file_size)}`
-      : `${item.status === "transferring" ? fmtBytes(item.transferred) + " / " : ""}${fmtBytes(item.file_size)}`;
+      ? `${t("file.filesCount", { n: item.file_count ?? 0 })} · ${!item.isGroupAgg && item.status === "transferring" ? fmtBytes(item.transferred) + " / " : ""}${fmtBytes(item.file_size)}`
+      : `${!item.isGroupAgg && item.status === "transferring" ? fmtBytes(item.transferred) + " / " : ""}${fmtBytes(item.file_size)}`;
     const icon = b.isDir
       ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
       : esc(b.label);
@@ -1114,19 +1418,100 @@
   function createNode(item, roomId) {
     const row = document.createElement("div");
     row.className = `m-msg ${item.outgoing ? "out" : ""}`;
-    const showSender = isGroupRoom(roomId) && (!item.outgoing || item.kind === "file");
-    const senderText = item.outgoing ? t("peer.sentTo", { name: item.peer_name || t("common.device") }) : (item.from_name || t("common.device"));
+    const isGrp = isGroupRoom(roomId);
+    const showSender = isGrp && !item.outgoing;
+    const senderText = item.from_name || t("common.device");
     if (item.kind === "chat") {
-      const meta = item.outgoing
-        ? (item.status === "failed" ? `<span class="err">${esc(item.error || t("msg.failedShort"))}</span>` : `<span>${esc(item.error || t("msg.delivered"))}</span>`)
-        : "";
+      let meta = "";
+      if (item.outgoing) {
+        if (item.status === "failed") meta = `<span class="err">${esc(item.error || t("msg.failedShort"))}</span>`;
+        else if (isGrp && item.delivered_count !== undefined && item.delivered_count !== null) meta = `<span>${esc(formatGroupDelivered(item.delivered_count, item.total_count, item.offline_count))}</span>`;
+        else meta = `<span>${esc(item.error || t("msg.delivered"))}</span>`;
+      }
       row.innerHTML = `${showSender ? `<div class="m-sender">${esc(senderText)}</div>` : ""}<div class="m-bubble">${esc(item.text)}</div><div class="m-meta"><span>${fmtTime(item.timestamp)}</span>${meta}</div>`;
+    } else if (item.kind === "bundle") {
+      const built = bundleCardHtml(item);
+      row.innerHTML = `${showSender ? `<div class="m-sender">${esc(senderText)}</div>` : ""}<div class="m-file-card m-bundle-card ${built.pendingIn ? "pending-in" : ""}" data-bid="${esc(item.batch_id)}" data-st="${esc(built.stats.status)}" data-sig="${esc(built.stats.actSig)}" data-sc="${built.stats.slotStats.length}">${built.html}</div><div class="m-meta"><span>${fmtTime(item.timestamp)}</span></div>`;
+      row.querySelector(".m-bundle-card").addEventListener("click", (e) => onBundleClick(e, item.batch_id, roomId));
     } else {
       const built = fileCardHtml(item);
       row.innerHTML = `${showSender ? `<div class="m-sender">${esc(senderText)}</div>` : ""}<div class="m-file-card ${built.pendingIn ? "pending-in" : ""}" data-tid="${esc(item.id)}" data-st="${esc(item.status)}">${built.html}</div><div class="m-meta"><span>${fmtTime(item.timestamp)}</span></div>`;
       row.querySelector(".m-file-card").addEventListener("click", (e) => onFileAction(e, item.id, roomId));
     }
     return row;
+  }
+
+  async function onBundleClick(e, batchId, roomId) {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) { openBundleModal(roomId, batchId); return; }
+    e.stopPropagation();
+    const act = btn.dataset.act;
+    try {
+      if (act === "accept-all") { btn.disabled = true; await callNative("respond_batch_offer", { batch_id: batchId, accept: true }); }
+      else if (act === "decline-all") { btn.disabled = true; await callNative("respond_batch_offer", { batch_id: batchId, accept: false }); }
+      else if (act === "cancel-all") { btn.disabled = true; await callNative("cancel_batch", { batch_id: batchId }); }
+      else if (act === "open-dir") { await callNative("open_save_dir"); }
+      else if (act === "open-detail") { openBundleModal(roomId, batchId); }
+    } catch (err) { toast(String(err), "error"); }
+  }
+
+  function openBundleModal(roomId, batchId) {
+    state.openBundleModal = { roomId, batchId };
+    renderBundleModal();
+    el.bundleModal.classList.remove("hidden");
+  }
+
+  function closeBundleModal() {
+    state.openBundleModal = null;
+    el.bundleModal.classList.add("hidden");
+  }
+
+  function renderBundleModal() {
+    if (!state.openBundleModal) return;
+    const { roomId, batchId } = state.openBundleModal;
+    const room = state.rooms.get(roomId);
+    const bundle = room && room.idx.get(`batch:${batchId}`);
+    if (!bundle) { closeBundleModal(); return; }
+    const stats = computeBundleStats(bundle);
+    el.bundleModalTitle.textContent = formatBundleTitle(stats);
+    const parts = [t("bundle.itemCount", { n: stats.expectedTotal, size: fmtBytes(stats.totalSize) })];
+    if (bundle.outgoing && bundle.is_group) parts.push(formatGroupDelivered(stats.deliveredPeers, stats.expectedTargets, 0));
+    el.bundleModalSub.textContent = parts.join(" · ");
+
+    const bulk = [];
+    if (!bundle.outgoing && stats.pendingInSlots > 0) {
+      bulk.push(`<button class="m-btn m-btn-primary m-btn-sm" data-bulk="accept-all">${esc(t("bundle.acceptAllLong"))}</button>`);
+      bulk.push(`<button class="m-btn m-btn-ghost m-btn-sm" data-bulk="decline-all">${esc(t("bundle.declineAll"))}</button>`);
+    } else if (stats.pendingOutSlots > 0 || stats.transferringSlots > 0) {
+      bulk.push(`<button class="m-btn m-btn-danger m-btn-sm" data-bulk="cancel-all">${esc(t("bundle.cancelAll"))}</button>`);
+    }
+    if (!bundle.outgoing && stats.completedSlots > 0) {
+      bulk.push(`<button class="m-btn m-btn-ghost m-btn-sm" data-bulk="open-dir">${esc(t("bundle.openDir"))}</button>`);
+    }
+    el.bundleModalActions.innerHTML = bulk.join("");
+    el.bundleModalActions.classList.toggle("hidden", bulk.length === 0);
+
+    el.bundleModalList.innerHTML = stats.slotStats.map((ss) => {
+      const b = badgeInfo(ss.slot.file_name, ss.slot.is_dir);
+      const icon = b.isDir ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>` : esc(b.label);
+      let stTxt = "", stCls = "";
+      if (ss.status === "pending") { stTxt = bundle.outgoing ? t("bundle.itemWaitingPeer") : t("bundle.itemWaiting"); stCls = bundle.outgoing ? "" : "warn"; }
+      else if (ss.status === "transferring") stTxt = bundle.outgoing ? t("bundle.itemSending", { pct: ss.pct }) : t("bundle.itemReceiving", { pct: ss.pct });
+      else if (ss.status === "completed") { stTxt = bundle.outgoing && bundle.is_group ? formatGroupDelivered(ss.completed, ss.totalTargets, 0) : (bundle.outgoing ? t("bundle.itemSent") : t("bundle.itemReceived")); stCls = "ok"; }
+      else if (ss.status === "declined") { stTxt = bundle.outgoing ? t("bundle.itemDeclinedPeer") : t("bundle.itemDeclined"); stCls = "err"; }
+      else if (ss.status === "cancelled") { stTxt = t("bundle.itemCancelled"); stCls = "err"; }
+      else { stTxt = t("bundle.itemFailed"); stCls = "err"; }
+      const sizeStr = ss.slot.is_dir ? `${t("file.filesCount", { n: ss.slot.file_count ?? 0 })} · ${fmtBytes(ss.slot.file_size)}` : fmtBytes(ss.slot.file_size);
+      let btns = "";
+      if (!bundle.outgoing && ss.pending > 0) {
+        btns = `<button class="m-btn m-btn-ghost m-btn-sm" data-slot="${ss.slot.index}" data-sact="decline">${esc(t("file.decline"))}</button><button class="m-btn m-btn-primary m-btn-sm" data-slot="${ss.slot.index}" data-sact="accept">${esc(t("file.accept"))}</button>`;
+      } else if (ss.isActive) {
+        btns = `<button class="m-btn m-btn-danger m-btn-sm" data-slot="${ss.slot.index}" data-sact="cancel">${esc(t("file.cancel"))}</button>`;
+      } else if (ss.savePath && (ss.status === "completed" || bundle.outgoing)) {
+        btns = `<button class="m-btn m-btn-ghost m-btn-sm" data-slot="${ss.slot.index}" data-sact="reveal">${esc(t("file.location"))}</button><button class="m-btn m-btn-primary m-btn-sm" data-slot="${ss.slot.index}" data-sact="open">${esc(ss.slot.is_dir ? t("file.view") : t("file.openShort"))}</button>`;
+      }
+      return `<div class="m-bundle-row"><div class="m-file-badge m-bundle-row-badge" style="background:${b.color}">${icon}</div><div class="m-bundle-row-meta"><div class="m-bundle-row-name">${esc(ss.slot.file_name)}</div><div class="m-bundle-row-sub"><span>${esc(sizeStr)}</span><span class="m-file-status ${stCls}">${esc(stTxt)}</span></div></div><div class="m-bundle-row-btns">${btns}</div></div>`;
+    }).join("");
   }
 
   async function onFileAction(e, tid, roomId) {
@@ -1138,8 +1523,13 @@
     try {
       if (act === "accept") { btn.disabled = true; await callNative("respond_file_offer", { transfer_id: tid, accept: true }); }
       else if (act === "decline") { btn.disabled = true; await callNative("respond_file_offer", { transfer_id: tid, accept: false }); }
-      else if (act === "cancel") { btn.disabled = true; await callNative("cancel_transfer", { transfer_id: tid }); }
+      else if (act === "cancel") {
+        btn.disabled = true;
+        if (it && it.isGroupAgg && it.batch_id) await callNative("cancel_batch", { batch_id: it.batch_id });
+        else await callNative("cancel_transfer", { transfer_id: tid });
+      }
       else if (act === "open" && it && it.save_path) { await callNative("open_file", { path: it.save_path }); }
+      else if (act === "reveal" && it && it.save_path) { await callNative("reveal_in_folder", { path: it.save_path }); }
     } catch (err) {
       toast(String(err), "error");
     }
@@ -1156,6 +1546,169 @@
     for (const it of r.items) frag.appendChild(createNode(it, state.activeId));
     el.messages.appendChild(frag);
     if (scrollBottom) el.messages.scrollTop = el.messages.scrollHeight;
+  }
+
+  function syncGroupAggItem(item) {
+    const trs = Array.from(item.peerTransfers.values());
+    const total = Math.max(Number(item.target_count) || 1, trs.length);
+    let completed = 0, pending = 0, transferring = 0, declined = 0, cancelled = 0, failed = 0;
+    let sumTransferred = 0, speedBps = 0;
+    const singleSize = Number(item.file_size) || 0;
+    for (const tr of trs) {
+      if (tr.save_path && !item.save_path) item.save_path = tr.save_path;
+      if (tr.status === "completed") { completed += 1; sumTransferred += singleSize; }
+      else if (tr.status === "transferring") { transferring += 1; sumTransferred += Math.min(singleSize, Number(tr.transferred) || 0); speedBps += Number(tr.speed_bps) || 0; }
+      else if (tr.status === "pending") pending += 1;
+      else if (tr.status === "declined") declined += 1;
+      else if (tr.status === "cancelled") cancelled += 1;
+      else failed += 1;
+    }
+    if (transferring > 0) item.status = "transferring";
+    else if (pending > 0) item.status = "pending";
+    else if (completed > 0) item.status = "completed";
+    else if (trs.length > 0 && declined === trs.length) item.status = "declined";
+    else if (cancelled > 0) item.status = "cancelled";
+    else item.status = "failed";
+    item.delivered_count = completed;
+    item.total_count = total;
+    item.agg_transferred = sumTransferred;
+    item.agg_total_size = singleSize * total;
+    item.speed_bps = speedBps;
+  }
+
+  function upsertTransfer(roomId, tr) {
+    const batchTotal = Number(tr.batch_total) || 0;
+    if (tr.batch_id && batchTotal > 1) {
+      const r = ensureRoom(roomId);
+      const key = `batch:${tr.batch_id}`;
+      let bundle = r.idx.get(key);
+      const active = state.activeId === roomId;
+      const isNew = !bundle;
+      if (!bundle) {
+        bundle = {
+          kind: "bundle",
+          id: key,
+          batch_id: tr.batch_id,
+          batch_total: batchTotal,
+          outgoing: !!tr.outgoing,
+          is_group: !!tr.is_group,
+          group_id: tr.group_id || null,
+          target_count: Number(tr.target_count) || 1,
+          from_id: tr.from_id,
+          from_name: tr.from_name,
+          peer_id: tr.peer_id,
+          peer_name: tr.peer_name,
+          timestamp: tr.timestamp,
+          slots: new Map(),
+        };
+        r.items.push(bundle);
+        r.idx.set(key, bundle);
+        if (!active && !bundle.outgoing) r.unread += 1;
+      } else {
+        bundle.batch_total = Math.max(bundle.batch_total, batchTotal);
+        bundle.target_count = Math.max(bundle.target_count, Number(tr.target_count) || 1);
+      }
+      const slotIdx = (tr.batch_index !== undefined && tr.batch_index !== null) ? Number(tr.batch_index) : bundle.slots.size;
+      let slot = bundle.slots.get(slotIdx);
+      let changed = isNew;
+      if (!slot) {
+        slot = { index: slotIdx, file_name: tr.file_name, file_size: Number(tr.file_size) || 0, is_dir: !!tr.is_dir, file_count: tr.file_count ?? null, save_path: tr.save_path || null, transfers: new Map() };
+        bundle.slots.set(slotIdx, slot);
+        changed = true;
+      }
+      const prevTr = slot.transfers.get(tr.id);
+      if (prevTr) {
+        const oldR = STATUS_RANK[prevTr.status] || 0;
+        const newR = STATUS_RANK[tr.status] || 0;
+        if (newR < oldR) return;
+        if (newR === oldR && tr.status === "transferring" && (Number(tr.transferred) || 0) < (Number(prevTr.transferred) || 0)) return;
+        if (prevTr.status !== tr.status) changed = true;
+        slot.transfers.set(tr.id, { ...prevTr, ...tr });
+      } else {
+        slot.transfers.set(tr.id, { ...tr });
+        changed = true;
+      }
+      if (tr.save_path && (tr.status === "completed" || !slot.save_path)) slot.save_path = tr.save_path;
+
+      if (active) {
+        if (isNew) {
+          el.messages.querySelector(".m-msg-empty")?.remove();
+          el.messages.appendChild(createNode(bundle, roomId));
+          el.messages.scrollTop = el.messages.scrollHeight;
+        } else {
+          const card = el.messages.querySelector(`.m-bundle-card[data-bid="${CSS.escape(bundle.batch_id)}"]`);
+          if (card) {
+            const stats = computeBundleStats(bundle);
+            if (card.dataset.st === "transferring" && stats.status === "transferring" && card.dataset.sig === stats.actSig && card.dataset.sc === String(stats.slotStats.length)) {
+              const st = buildBundleStatusText(bundle, stats);
+              const bar = card.querySelector(".m-prog-bar");
+              const stEl = card.querySelector(".m-file-status");
+              if (bar) bar.style.width = `${stats.pct}%`;
+              if (stEl) stEl.textContent = st.statusTxt;
+            } else {
+              const built = bundleCardHtml(bundle);
+              card.className = `m-file-card m-bundle-card ${built.pendingIn ? "pending-in" : ""}`;
+              card.dataset.st = built.stats.status;
+              card.dataset.sig = built.stats.actSig;
+              card.dataset.sc = String(built.stats.slotStats.length);
+              card.innerHTML = built.html;
+            }
+          }
+        }
+      }
+      if (state.openBundleModal && state.openBundleModal.roomId === roomId && state.openBundleModal.batchId === tr.batch_id) {
+        renderBundleModal();
+      }
+      if (changed) renderPeers();
+      return;
+    }
+
+    if (tr.outgoing && tr.is_group && tr.batch_id) {
+      const r = ensureRoom(roomId);
+      const key = `batch:${tr.batch_id}`;
+      let item = r.idx.get(key);
+      const active = state.activeId === roomId;
+      const isNew = !item;
+      if (!item) {
+        item = { ...tr, kind: "file", isGroupAgg: true, id: key, batch_id: tr.batch_id, target_count: Number(tr.target_count) || 1, peerTransfers: new Map() };
+        r.items.push(item);
+        r.idx.set(key, item);
+      } else {
+        item.target_count = Math.max(item.target_count, Number(tr.target_count) || 1);
+      }
+      const prevTr = item.peerTransfers.get(tr.id);
+      if (prevTr) {
+        const oldR = STATUS_RANK[prevTr.status] || 0;
+        const newR = STATUS_RANK[tr.status] || 0;
+        if (newR < oldR) return;
+        if (newR === oldR && tr.status === "transferring" && (Number(tr.transferred) || 0) < (Number(prevTr.transferred) || 0)) return;
+        item.peerTransfers.set(tr.id, { ...prevTr, ...tr });
+      } else {
+        item.peerTransfers.set(tr.id, { ...tr });
+      }
+      const prevSt = item.status;
+      const prevDeliv = item.delivered_count;
+      syncGroupAggItem(item);
+      if (active) {
+        if (isNew) {
+          el.messages.querySelector(".m-msg-empty")?.remove();
+          el.messages.appendChild(createNode(item, roomId));
+          el.messages.scrollTop = el.messages.scrollHeight;
+        } else {
+          const card = el.messages.querySelector(`.m-file-card[data-tid="${CSS.escape(item.id)}"]`);
+          if (card) {
+            const built = fileCardHtml(item);
+            card.className = `m-file-card ${built.pendingIn ? "pending-in" : ""}`;
+            card.dataset.st = item.status;
+            card.innerHTML = built.html;
+          }
+        }
+      }
+      if (isNew || prevSt !== item.status || prevDeliv !== item.delivered_count) renderPeers();
+      return;
+    }
+
+    upsertItem(roomId, { kind: "file", ...tr });
   }
 
   function upsertItem(roomId, item) {
@@ -1306,14 +1859,14 @@
       }
       const rid = resolveRoomId(payload);
       const wasDone = state.received.some((x) => x.id === payload.id);
-      upsertItem(rid, { kind: "file", ...payload });
+      upsertTransfer(rid, payload);
       if (!payload.outgoing && payload.status === "completed" && !wasDone) {
         state.received.push({ ...payload });
         renderReceived();
       }
     } else if (event === "transfers-created") {
       const rid = payload.roomId || state.activeId;
-      for (const tr of payload.list || []) upsertItem(rid, { kind: "file", ...tr });
+      for (const tr of payload.list || []) upsertTransfer(rid, tr);
     } else if (event === "open-room") {
       if (payload.roomId) openChat(payload.roomId);
     } else if (event === "toast") {
@@ -1329,8 +1882,12 @@
   };
 
   window.__handleAndroidBack = () => {
-    for (const m of [el.nicModal, el.groupModal, el.addPeerModal, el.renameModal]) {
-      if (!m.classList.contains("hidden")) { m.classList.add("hidden"); return true; }
+    for (const m of [el.bundleModal, el.nicModal, el.groupModal, el.addPeerModal, el.renameModal]) {
+      if (m && !m.classList.contains("hidden")) {
+        if (m === el.bundleModal) closeBundleModal();
+        else m.classList.add("hidden");
+        return true;
+      }
     }
     if (!el.attachDrawer.classList.contains("hidden")) { el.attachDrawer.classList.add("hidden"); return true; }
     if (!el.chatView.classList.contains("hidden")) { closeChat(); return true; }
@@ -1378,7 +1935,9 @@
 
   // ---------- 版本更新检查（GitHub Releases） ----------
   const GITHUB_REPO = "wangchenge6/LanDrop";
-  const GITHUB_RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases/latest`;
+  const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
+  const WEBSITE_URL = "https://landrop.wcg678.ccwu.cc";
+  const GITHUB_RELEASES_PAGE = `${GITHUB_URL}/releases/latest`;
   const GITHUB_LATEST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 
   function parseVersionParts(v) {
@@ -1703,7 +2262,7 @@
       }
       if (!items.length) return;
       const list = await callNative("send_shared_files", { room_id: roomId, paths: items.map((i) => i.path) });
-      for (const tr of list || []) upsertItem(roomId, { kind: "file", ...tr });
+      for (const tr of list || []) upsertTransfer(roomId, tr);
     } catch (e) {
       toast(String(e), "error", 3000);
     }
@@ -1778,6 +2337,54 @@
   });
   $("btnQuitApp").addEventListener("click", () => callNative("quit_app"));
 
+  $("btnAboutWebsite")?.addEventListener("click", () => openUrl(WEBSITE_URL));
+  $("btnAboutGithub")?.addEventListener("click", () => openUrl(GITHUB_URL));
+  el.btnCloseBundleModal?.addEventListener("click", closeBundleModal);
+  el.bundleModal?.addEventListener("click", (e) => {
+    if (e.target === el.bundleModal) closeBundleModal();
+  });
+  el.bundleModalActions?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-bulk]");
+    if (!btn || !state.openBundleModal) return;
+    const { batchId } = state.openBundleModal;
+    const act = btn.dataset.bulk;
+    try {
+      if (act === "accept-all") { btn.disabled = true; await callNative("respond_batch_offer", { batch_id: batchId, accept: true }); }
+      else if (act === "decline-all") { btn.disabled = true; await callNative("respond_batch_offer", { batch_id: batchId, accept: false }); }
+      else if (act === "cancel-all") { btn.disabled = true; await callNative("cancel_batch", { batch_id: batchId }); }
+      else if (act === "open-dir") { await callNative("open_save_dir"); }
+    } catch (err) { toast(String(err), "error"); }
+  });
+  el.bundleModalList?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-sact]");
+    if (!btn || !state.openBundleModal) return;
+    const { roomId, batchId } = state.openBundleModal;
+    const room = state.rooms.get(roomId);
+    const bundle = room && room.idx.get(`batch:${batchId}`);
+    if (!bundle) return;
+    const slot = bundle.slots.get(Number(btn.dataset.slot));
+    if (!slot) return;
+    const act = btn.dataset.sact;
+    const trs = Array.from(slot.transfers.values());
+    try {
+      if (act === "accept" || act === "decline") {
+        btn.disabled = true;
+        for (const tr of trs) {
+          if (tr.status === "pending") await callNative("respond_file_offer", { transfer_id: tr.id, accept: act === "accept" });
+        }
+      } else if (act === "cancel") {
+        btn.disabled = true;
+        for (const tr of trs) {
+          if (tr.status === "pending" || tr.status === "transferring") await callNative("cancel_transfer", { transfer_id: tr.id });
+        }
+      } else if (act === "open" && slot.save_path) {
+        await callNative("open_file", { path: slot.save_path });
+      } else if (act === "reveal" && slot.save_path) {
+        await callNative("reveal_in_folder", { path: slot.save_path });
+      }
+    } catch (err) { toast(String(err), "error"); }
+  });
+
   const btnCheckUpdate = $("btnCheckUpdate");
   if (btnCheckUpdate) {
     btnCheckUpdate.addEventListener("click", () => {
@@ -1821,7 +2428,7 @@
       const res = await callNative("read_clipboard_image");
       if (res && res.kind === "uri" && res.uri) {
         const list = await callNative("send_clipboard_uri", { room_id: state.activeId, uri: res.uri });
-        for (const tr of list || []) upsertItem(state.activeId, { kind: "file", ...tr });
+        for (const tr of list || []) upsertTransfer(state.activeId, tr);
       } else if (res && res.kind === "text" && res.text) {
         el.msgInput.value += res.text;
         el.msgInput.focus();
@@ -1851,7 +2458,7 @@
           const b64 = String(reader.result || "").split(",")[1] || "";
           try {
             const list = await callNative("save_pasted_image_send", { room_id: state.activeId, base64: b64, mime: f.type });
-            for (const tr of list || []) upsertItem(state.activeId, { kind: "file", ...tr });
+            for (const tr of list || []) upsertTransfer(state.activeId, tr);
           } catch (err) { toast(String(err), "error"); }
         };
         reader.readAsDataURL(f);

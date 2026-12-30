@@ -250,4 +250,77 @@ class LanDropEngineTest {
             dirA.deleteRecursively(); dirB.deleteRecursively(); dirC.deleteRecursively()
         }
     }
+
+    @Test
+    fun testBatchTransferAndGroupCounts() = runBlocking {
+        val dirA = tempDir("ba")
+        val dirB = tempDir("bb")
+        val dirC = tempDir("bc")
+        val eventsA = CopyOnWriteArrayList<Pair<String, JSONObject>>()
+        val eventsB = CopyOnWriteArrayList<Pair<String, JSONObject>>()
+        val eventsC = CopyOnWriteArrayList<Pair<String, JSONObject>>()
+
+        val a = LanDropEngine("ba", "PhoneA", "Android", 0, 0, false, true, null, emptyList(), TempStorageBridge(dirA), onEvent = { e, j -> eventsA.add(e to j) })
+        val b = LanDropEngine("bb", "PhoneB", "Android", 0, 0, false, true, null, emptyList(), TempStorageBridge(dirB), onEvent = { e, j -> eventsB.add(e to j) })
+        val c = LanDropEngine("bc", "PhoneC", "Android", 0, 0, true, true, null, emptyList(), TempStorageBridge(dirC), onEvent = { e, j -> eventsC.add(e to j) })
+        a.start(false); b.start(false); c.start(false)
+        try {
+            a.connectPeerManual("127.0.0.1", b.tcpPort)
+            a.connectPeerManual("127.0.0.1", c.tcpPort)
+
+            // Group chat counts
+            val gEvt = a.sendMessage("__all__", "群发计数")
+            assertEquals("sent", gEvt.status)
+            assertEquals(2, gEvt.deliveredCount)
+            assertEquals(2, gEvt.totalCount)
+            assertEquals(0, gEvt.offlineCount)
+
+            // Multi-file send -> batch accept all (including late arrivals)
+            val f1 = File(dirA, "one.txt").apply { writeText("one") }
+            val f2 = File(dirA, "two.txt").apply { writeText("two") }
+            val f3 = File(dirA, "three.txt").apply { writeText("three") }
+            val batch = a.sendFiles("bb", listOf(f1.absolutePath, f2.absolutePath, f3.absolutePath))
+            assertEquals(3, batch.size)
+            val batchId = batch[0].batchId
+            assertNotNull(batchId)
+            batch.forEachIndexed { idx, ev ->
+                assertEquals(batchId, ev.batchId)
+                assertEquals(idx, ev.batchIndex)
+                assertEquals(3, ev.batchTotal)
+            }
+            waitForStatus(eventsB, batch[0].id, "pending")
+            b.respondBatchOffer(batchId!!, true)
+            for (ev in batch) {
+                val done = waitForStatus(eventsB, ev.id, "completed")
+                assertEquals(batchId, done.optString("batch_id"))
+                assertEquals(3, done.optInt("batch_total"))
+            }
+
+            // Single file group send -> sender gets local batchId & targetCount=2, receiver gets no batchId
+            val single = a.sendFiles("__all__", listOf(f1.absolutePath))
+            assertEquals(2, single.size)
+            val localBid = single[0].batchId
+            assertNotNull(localBid)
+            assertEquals(localBid, single[1].batchId)
+            assertEquals(1, single[0].batchTotal)
+            assertEquals(2, single[0].targetCount)
+            val cEv = single.first { it.peerId == "bc" }
+            val cDone = waitForStatus(eventsC, cEv.id, "completed")
+            assertFalse(cDone.has("batch_id"))
+
+            // Cancel batch on sender side
+            val cancelBatchList = a.sendFiles("bb", listOf(f1.absolutePath, f2.absolutePath))
+            val cancelBid = cancelBatchList[0].batchId!!
+            waitForStatus(eventsB, cancelBatchList[0].id, "pending")
+            val affected = a.cancelBatch(cancelBid)
+            assertTrue(affected >= 1)
+            for (ev in cancelBatchList) {
+                val cancelled = waitForStatus(eventsA, ev.id, "cancelled")
+                assertEquals(cancelBid, cancelled.optString("batch_id"))
+            }
+        } finally {
+            a.stop(); b.stop(); c.stop()
+            dirA.deleteRecursively(); dirB.deleteRecursively(); dirC.deleteRecursively()
+        }
+    }
 }

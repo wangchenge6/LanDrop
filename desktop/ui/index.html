@@ -316,14 +316,46 @@
           </div>
           <button class="btn btn-ghost btn-xs" id="btnCheckUpdate" data-i18n="settings.checkUpdate">检查更新</button>
         </div>
+        <div class="setting-about">
+          <div class="setting-title" data-i18n="settings.about">关于</div>
+          <div class="about-links">
+            <button type="button" class="about-link-row" id="btnAboutWebsite">
+              <span class="about-link-label" data-i18n="settings.website">官网</span>
+              <span class="about-link-url">https://landrop.wcg678.ccwu.cc</span>
+              <span class="about-link-action" data-i18n="settings.visit">访问</span>
+            </button>
+            <button type="button" class="about-link-row" id="btnAboutGithub">
+              <span class="about-link-label" data-i18n="settings.github">GitHub</span>
+              <span class="about-link-url">https://github.com/wangchenge6/LanDrop</span>
+              <span class="about-link-action" data-i18n="settings.visit">访问</span>
+            </button>
+          </div>
+        </div>
         <div class="setting-meta">
           <span id="configPathText" title="">配置路径：--</span>
-          <span id="versionText">v0.4.5</span>
+          <span id="versionText">v0.4.6</span>
         </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-primary btn-sm" id="btnDoneSettings" data-i18n="settings.done">完成</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Bundle Detail Modal -->
+  <div class="modal-backdrop hidden" id="bundleModal" role="dialog" aria-modal="true" aria-labelledby="bundleModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div class="bundle-modal-heading">
+          <h3 id="bundleModalTitle">文件组</h3>
+          <div class="bundle-modal-sub" id="bundleModalSub"></div>
+        </div>
+        <button class="icon-btn" id="btnCloseBundleModal" data-i18n-aria-label="common.close" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="bundle-modal-actions" id="bundleModalActions"></div>
+      <div class="bundle-modal-list" id="bundleModalList"></div>
     </div>
   </div>
 
@@ -337,7 +369,7 @@
         </button>
       </div>
       <div class="update-head">
-        <div class="update-ver" id="updateVerTitle">v0.4.5 → v0.4.5</div>
+        <div class="update-ver" id="updateVerTitle">v0.4.6 → v0.4.6</div>
         <div class="update-state" id="updateState"></div>
       </div>
       <div class="update-notes" id="updateNotes"></div>

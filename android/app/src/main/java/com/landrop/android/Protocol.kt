@@ -21,7 +21,7 @@ object ProtocolConstants {
     const val STREAM_CHUNK_SIZE = 256 * 1024
     const val MAX_NAME_CHARS = 48
     const val MAX_FOLDER_ENTRIES = 500_000
-    const val APP_VERSION = "0.4.5"
+    const val APP_VERSION = "0.4.6"
 }
 
 data class NetInterface(
@@ -127,7 +127,10 @@ data class ChatEvent(
     val outgoing: Boolean,
     val timestamp: Long,
     val status: String,
-    val error: String?
+    val error: String?,
+    val deliveredCount: Int? = null,
+    val totalCount: Int? = null,
+    val offlineCount: Int? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -141,6 +144,9 @@ data class ChatEvent(
         put("timestamp", timestamp)
         put("status", status)
         if (error != null) put("error", error) else put("error", JSONObject.NULL)
+        if (deliveredCount != null) put("delivered_count", deliveredCount)
+        if (totalCount != null) put("total_count", totalCount)
+        if (offlineCount != null) put("offline_count", offlineCount)
     }
 }
 
@@ -162,7 +168,11 @@ data class TransferEvent(
     var speedBps: Long,
     var savePath: String?,
     val timestamp: Long,
-    var error: String?
+    var error: String?,
+    val batchId: String? = null,
+    val batchIndex: Int? = null,
+    val batchTotal: Int? = null,
+    val targetCount: Int? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -183,6 +193,10 @@ data class TransferEvent(
         if (savePath != null) put("save_path", savePath) else put("save_path", JSONObject.NULL)
         put("timestamp", timestamp)
         if (error != null) put("error", error) else put("error", JSONObject.NULL)
+        if (batchId != null) put("batch_id", batchId)
+        if (batchIndex != null) put("batch_index", batchIndex)
+        if (batchTotal != null) put("batch_total", batchTotal)
+        if (targetCount != null) put("target_count", targetCount)
     }
 }
 

@@ -101,6 +101,14 @@ pub struct PeerInfo {
     pub last_seen: Instant,
 }
 
+pub enum OfferPreDecision {
+    Accepted,
+    Declined,
+    Cancelled,
+}
+
+const BATCH_DECISION_TTL: Duration = Duration::from_secs(600);
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChatEvent {
     pub id: String,
@@ -115,6 +123,12 @@ pub struct ChatEvent {
     pub timestamp: i64,
     pub status: String,
     pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delivered_count: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total_count: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_count: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -140,6 +154,14 @@ pub struct TransferEvent {
     pub save_path: Option<String>,
     pub timestamp: i64,
     pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_index: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch_total: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_count: Option<u32>,
 }
 
 pub fn ipv4_priority(ip: &str) -> u8 {
@@ -263,8 +285,10 @@ pub struct AppState {
     auto_start: AtomicBool,
     peers: RwLock<HashMap<String, PeerInfo>>,
     groups: RwLock<HashMap<String, GroupInfo>>,
-    pending_offers: RwLock<HashMap<String, oneshot::Sender<bool>>>,
-    cancellations: RwLock<HashMap<String, Arc<CancelHandle>>>,
+    pending_offers: RwLock<HashMap<String, (Option<String>, oneshot::Sender<bool>)>>,
+    cancellations: RwLock<HashMap<String, (Option<String>, Arc<CancelHandle>)>>,
+    batch_decisions: RwLock<HashMap<String, (bool, Instant)>>,
+    cancelled_batches: RwLock<HashMap<String, Instant>>,
     known_files: RwLock<HashMap<String, PathBuf>>,
     pub save_lock: AsyncMutex<()>,
     pub announce_notify: Arc<Notify>,
@@ -319,6 +343,8 @@ impl AppState {
             groups: RwLock::new(group_map),
             pending_offers: RwLock::new(HashMap::new()),
             cancellations: RwLock::new(HashMap::new()),
+            batch_decisions: RwLock::new(HashMap::new()),
+            cancelled_batches: RwLock::new(HashMap::new()),
             known_files: RwLock::new(HashMap::new()),
             save_lock: AsyncMutex::new(()),
             announce_notify: Arc::new(Notify::new()),
@@ -951,12 +977,55 @@ impl AppState {
         removed
     }
 
+    pub fn is_batch_cancelled(&self, batch_id: &str) -> bool {
+        let now = Instant::now();
+        let mut cancelled = self.cancelled_batches.write().unwrap();
+        cancelled.retain(|_, ts| now.saturating_duration_since(*ts) <= BATCH_DECISION_TTL);
+        cancelled.contains_key(batch_id)
+    }
+
+    pub fn register_offer_or_decide(
+        &self,
+        transfer_id: String,
+        batch_id: Option<String>,
+        tx: oneshot::Sender<bool>,
+    ) -> Option<OfferPreDecision> {
+        let now = Instant::now();
+        // Consistent lock order: cancelled_batches -> batch_decisions -> pending_offers
+        let mut cancelled = self.cancelled_batches.write().unwrap();
+        cancelled.retain(|_, ts| now.saturating_duration_since(*ts) <= BATCH_DECISION_TTL);
+        let mut decisions = self.batch_decisions.write().unwrap();
+        decisions.retain(|_, (_, ts)| now.saturating_duration_since(*ts) <= BATCH_DECISION_TTL);
+        if let Some(ref bid) = batch_id {
+            if cancelled.contains_key(bid) {
+                return Some(OfferPreDecision::Cancelled);
+            }
+            if let Some((accept, _)) = decisions.get(bid) {
+                return Some(if *accept {
+                    OfferPreDecision::Accepted
+                } else {
+                    OfferPreDecision::Declined
+                });
+            }
+        }
+        let mut pending = self.pending_offers.write().unwrap();
+        pending.insert(transfer_id, (batch_id, tx));
+        None
+    }
+
     pub fn register_offer(&self, transfer_id: String, tx: oneshot::Sender<bool>) {
-        self.pending_offers.write().unwrap().insert(transfer_id, tx);
+        self.pending_offers
+            .write()
+            .unwrap()
+            .insert(transfer_id, (None, tx));
     }
 
     pub fn take_offer(&self, transfer_id: &str) -> Option<oneshot::Sender<bool>> {
-        self.pending_offers.write().unwrap().remove(transfer_id)
+        self.pending_offers
+            .write()
+            .unwrap()
+            .remove(transfer_id)
+            .map(|(_, tx)| tx)
     }
 
     pub fn respond_offer(&self, transfer_id: &str, accept: bool) -> Result<(), String> {
@@ -966,12 +1035,60 @@ impl AppState {
         tx.send(accept).map_err(|_| "传输连接已关闭".to_string())
     }
 
+    pub fn respond_batch_offer(&self, batch_id: &str, accept: bool) -> usize {
+        if batch_id.trim().is_empty() {
+            return 0;
+        }
+        let now = Instant::now();
+        let senders: Vec<oneshot::Sender<bool>> = {
+            let mut decisions = self.batch_decisions.write().unwrap();
+            decisions.retain(|_, (_, ts)| now.saturating_duration_since(*ts) <= BATCH_DECISION_TTL);
+            decisions.insert(batch_id.to_string(), (accept, now));
+            let mut pending = self.pending_offers.write().unwrap();
+            let keys: Vec<String> = pending
+                .iter()
+                .filter(|(_, (bid, _))| bid.as_deref() == Some(batch_id))
+                .map(|(k, _)| k.clone())
+                .collect();
+            let mut out = Vec::with_capacity(keys.len());
+            for k in keys {
+                if let Some((_, tx)) = pending.remove(&k) {
+                    out.push(tx);
+                }
+            }
+            out
+        };
+        let mut count = 0usize;
+        for tx in senders {
+            if tx.send(accept).is_ok() {
+                count += 1;
+            }
+        }
+        count
+    }
+
     pub fn register_cancel(&self, transfer_id: String) -> Arc<CancelHandle> {
+        self.register_cancel_with_batch(transfer_id, None)
+    }
+
+    pub fn register_cancel_with_batch(
+        &self,
+        transfer_id: String,
+        batch_id: Option<String>,
+    ) -> Arc<CancelHandle> {
         let handle = Arc::new(CancelHandle::new());
+        let pre_cancelled = if let Some(ref bid) = batch_id {
+            self.is_batch_cancelled(bid)
+        } else {
+            false
+        };
+        if pre_cancelled {
+            handle.cancel();
+        }
         self.cancellations
             .write()
             .unwrap()
-            .insert(transfer_id, handle.clone());
+            .insert(transfer_id, (batch_id, handle.clone()));
         handle
     }
 
@@ -984,11 +1101,53 @@ impl AppState {
             let _ = tx.send(false);
             return true;
         }
-        if let Some(handle) = self.cancellations.read().unwrap().get(transfer_id).cloned() {
+        if let Some((_, handle)) = self.cancellations.read().unwrap().get(transfer_id).cloned() {
             handle.cancel();
             return true;
         }
         false
+    }
+
+    pub fn cancel_batch(&self, batch_id: &str) -> usize {
+        if batch_id.trim().is_empty() {
+            return 0;
+        }
+        let now = Instant::now();
+        let (senders, handles): (Vec<oneshot::Sender<bool>>, Vec<Arc<CancelHandle>>) = {
+            let mut cancelled = self.cancelled_batches.write().unwrap();
+            cancelled.retain(|_, ts| now.saturating_duration_since(*ts) <= BATCH_DECISION_TTL);
+            cancelled.insert(batch_id.to_string(), now);
+            let mut pending = self.pending_offers.write().unwrap();
+            let pending_keys: Vec<String> = pending
+                .iter()
+                .filter(|(_, (bid, _))| bid.as_deref() == Some(batch_id))
+                .map(|(k, _)| k.clone())
+                .collect();
+            let mut senders = Vec::with_capacity(pending_keys.len());
+            for k in pending_keys {
+                if let Some((_, tx)) = pending.remove(&k) {
+                    senders.push(tx);
+                }
+            }
+            let cancels = self.cancellations.read().unwrap();
+            let handles = cancels
+                .values()
+                .filter(|(bid, _)| bid.as_deref() == Some(batch_id))
+                .map(|(_, h)| h.clone())
+                .collect();
+            (senders, handles)
+        };
+        let mut count = 0usize;
+        for tx in senders {
+            if tx.send(false).is_ok() {
+                count += 1;
+            }
+        }
+        for h in handles {
+            h.cancel();
+            count += 1;
+        }
+        count
     }
 
     pub fn record_known_file(&self, path: &Path) {

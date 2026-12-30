@@ -106,6 +106,12 @@ pub enum WireMessage {
         #[serde(default)]
         group_name: Option<String>,
         timestamp: i64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        batch_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        batch_index: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        batch_total: Option<u32>,
     },
     FileResponse {
         accept: bool,
@@ -135,6 +141,12 @@ pub enum WireMessage {
         #[serde(default)]
         group_name: Option<String>,
         timestamp: i64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        batch_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        batch_index: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        batch_total: Option<u32>,
     },
     FolderEntry {
         rel_path: String,

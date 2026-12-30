@@ -676,8 +676,22 @@ fn respond_file_offer(
 }
 
 #[tauri::command]
+fn respond_batch_offer(
+    state: State<'_, Arc<AppState>>,
+    batch_id: String,
+    accept: bool,
+) -> usize {
+    state.respond_batch_offer(&batch_id, accept)
+}
+
+#[tauri::command]
 fn cancel_transfer(state: State<'_, Arc<AppState>>, transfer_id: String) -> bool {
     state.cancel_transfer(&transfer_id)
+}
+
+#[tauri::command]
+fn cancel_batch(state: State<'_, Arc<AppState>>, batch_id: String) -> usize {
+    state.cancel_batch(&batch_id)
 }
 
 #[tauri::command]
@@ -1312,7 +1326,9 @@ fn main() {
             send_message,
             send_files,
             respond_file_offer,
+            respond_batch_offer,
             cancel_transfer,
+            cancel_batch,
             open_save_dir,
             open_file,
             reveal_in_folder,

@@ -3,8 +3,8 @@
 
 use crate::state::{AppState, ChatEvent, TransferEvent};
 use crate::transfer::{
-    scan_folder, send_chat, send_custom_group_chat, send_group_chat, start_send_file,
-    start_send_folder_with_plan,
+    scan_folder, send_chat, send_custom_group_chat, send_group_chat, start_send_file_with_batch,
+    start_send_folder_with_batch, BatchMeta, FolderPlan,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -13,6 +13,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::broadcast;
+use uuid::Uuid;
+
+enum PreparedSend {
+    File(PathBuf),
+    Folder(Arc<FolderPlan>),
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SendFilesResult {
@@ -73,7 +79,7 @@ pub async fn send_files_to(
             (vec![peer_id.clone()], false, None, None)
         };
 
-    let mut transfers = Vec::new();
+    let mut prepared: Vec<PreparedSend> = Vec::with_capacity(paths.len());
     let mut errors = Vec::new();
 
     for raw_path in paths {
@@ -88,43 +94,75 @@ pub async fn send_files_to(
 
         if meta.is_dir() {
             match scan_folder(path).await {
-                Ok(plan) => {
-                    for target_id in &targets {
-                        match start_send_folder_with_plan(
-                            state.clone(),
-                            target_id.clone(),
-                            plan.clone(),
-                            is_group,
-                            group_id.clone(),
-                            group_name.clone(),
-                        )
-                        .await
-                        {
-                            Ok(evt) => transfers.push(evt),
-                            Err(e) => errors.push(e),
-                        }
-                    }
-                }
+                Ok(plan) => prepared.push(PreparedSend::Folder(plan)),
                 Err(e) => errors.push(e),
             }
         } else if meta.is_file() {
-            for target_id in &targets {
-                match start_send_file(
-                    state.clone(),
-                    target_id.clone(),
-                    path.clone(),
-                    is_group,
-                    group_id.clone(),
-                    group_name.clone(),
-                )
-                .await
-                {
-                    Ok(evt) => transfers.push(evt),
-                    Err(e) => errors.push(e),
-                }
-            }
+            prepared.push(PreparedSend::File(path));
         } else {
             errors.push(format!("已跳过不支持的路径类型「{raw_path}」"));
+        }
+    }
+
+    let batch_total = prepared.len() as u32;
+    let target_count = targets.len() as u32;
+    let local_batch_id = if batch_total > 1 || is_group {
+        Some(Uuid::new_v4().to_string())
+    } else {
+        None
+    };
+    let wire_batch_id = if batch_total > 1 {
+        local_batch_id.clone()
+    } else {
+        None
+    };
+
+    let mut transfers = Vec::new();
+    for (idx, item) in prepared.into_iter().enumerate() {
+        let batch = BatchMeta {
+            local_batch_id: local_batch_id.clone(),
+            wire_batch_id: wire_batch_id.clone(),
+            batch_index: local_batch_id.as_ref().map(|_| idx as u32),
+            batch_total: local_batch_id.as_ref().map(|_| batch_total),
+            target_count: Some(target_count),
+        };
+        match item {
+            PreparedSend::Folder(plan) => {
+                for target_id in &targets {
+                    match start_send_folder_with_batch(
+                        state.clone(),
+                        target_id.clone(),
+                        plan.clone(),
+                        is_group,
+                        group_id.clone(),
+                        group_name.clone(),
+                        batch.clone(),
+                    )
+                    .await
+                    {
+                        Ok(evt) => transfers.push(evt),
+                        Err(e) => errors.push(e),
+                    }
+                }
+            }
+            PreparedSend::File(path) => {
+                for target_id in &targets {
+                    match start_send_file_with_batch(
+                        state.clone(),
+                        target_id.clone(),
+                        path.clone(),
+                        is_group,
+                        group_id.clone(),
+                        group_name.clone(),
+                        batch.clone(),
+                    )
+                    .await
+                    {
+                        Ok(evt) => transfers.push(evt),
+                        Err(e) => errors.push(e),
+                    }
+                }
+            }
         }
     }
 

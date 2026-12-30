@@ -10,4 +10,4 @@ Categories=Network;Utility;FileTransfer;
 Keywords=LAN;Transfer;Chat;局域网;快传;
 StartupWMClass=LanDrop
 X-AppImage-Name=LanDrop
-X-AppImage-Version=0.4.5
+X-AppImage-Version=0.4.6

@@ -550,4 +550,120 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir_a);
         let _ = std::fs::remove_dir_all(&dir_b);
     }
+
+    #[tokio::test]
+    async fn test_batch_transfer_and_group_counts() {
+        let dir_a = temp_dir("batch_a");
+        let dir_b = temp_dir("batch_b");
+        let dir_c = temp_dir("batch_c");
+        let (a, _sink_a, _) = spawn_node("BatchA", dir_a.clone(), false, 0).await;
+        let (b, sink_b, _) = spawn_node("BatchB", dir_b.clone(), false, 0).await;
+        let (c, sink_c, _) = spawn_node("BatchC", dir_c.clone(), true, 0).await;
+
+        connect_peer_manual(a.clone(), "127.0.0.1".to_string(), b.tcp_port)
+            .await
+            .unwrap();
+        connect_peer_manual(a.clone(), "127.0.0.1".to_string(), c.tcp_port)
+            .await
+            .unwrap();
+
+        // 1) Group chat reports delivered_count and total_count
+        let grp_evt = send_group_chat(a.clone(), "群发计数测试".to_string())
+            .await
+            .unwrap();
+        assert_eq!(grp_evt.status, "sent");
+        assert_eq!(grp_evt.delivered_count, Some(2));
+        assert_eq!(grp_evt.total_count, Some(2));
+        assert_eq!(grp_evt.offline_count, Some(0));
+
+        let gid = uuid::Uuid::new_v4().to_string();
+        let group = a.upsert_group(GroupInfo {
+            id: gid.clone(),
+            name: "测试群".to_string(),
+            members: vec![a.id.clone(), b.id.clone(), "offline-id".to_string()],
+            member_names: HashMap::new(),
+            creator_id: a.id.clone(),
+        });
+        sync_group_to_members(a.clone(), group, Vec::new()).await;
+        let cgrp_evt = send_custom_group_chat(a.clone(), gid, "自定义群计数".to_string())
+            .await
+            .unwrap();
+        assert_eq!(cgrp_evt.delivered_count, Some(1));
+        assert_eq!(cgrp_evt.total_count, Some(1));
+        assert_eq!(cgrp_evt.offline_count, Some(1));
+
+        // 2) Multi-item batch (2 files + 1 folder) to B -> accept all with respond_batch_offer
+        let f1 = dir_a.join("a.txt");
+        let f2 = dir_a.join("b.txt");
+        let d1 = dir_a.join("folder1");
+        std::fs::create_dir_all(&d1).unwrap();
+        std::fs::write(&f1, b"alpha").unwrap();
+        std::fs::write(&f2, b"beta").unwrap();
+        std::fs::write(d1.join("inside.txt"), b"gamma").unwrap();
+
+        let mut rx_b = sink_b.subscribe();
+        let res = ops::send_files_to(
+            a.clone(),
+            b.id.clone(),
+            vec![
+                f1.to_string_lossy().to_string(),
+                f2.to_string_lossy().to_string(),
+                d1.to_string_lossy().to_string(),
+            ],
+        )
+        .await
+        .unwrap();
+        assert!(res.errors.is_empty());
+        assert_eq!(res.transfers.len(), 3);
+        let batch_id = res.transfers[0].batch_id.clone().expect("batch_id must be set");
+        for (i, tr) in res.transfers.iter().enumerate() {
+            assert_eq!(tr.batch_id.as_deref(), Some(batch_id.as_str()));
+            assert_eq!(tr.batch_index, Some(i as u32));
+            assert_eq!(tr.batch_total, Some(3));
+        }
+
+        // Wait until at least one pending offer arrives on B, then accept the whole batch
+        // (later arrivals must automatically follow the recorded pre-decision).
+        wait_for_transfer_status(&sink_b, &mut rx_b, &res.transfers[0].id, "pending").await;
+        b.respond_batch_offer(&batch_id, true);
+        for tr in &res.transfers {
+            let done = wait_for_transfer_status(&sink_b, &mut rx_b, &tr.id, "completed").await;
+            assert_eq!(done.batch_id.as_deref(), Some(batch_id.as_str()));
+            assert_eq!(done.batch_total, Some(3));
+        }
+
+        // 3) Single file sent to all online devices -> sender has local batch_id & target_count=2,
+        //    receiver C does NOT receive a wire batch_id.
+        let mut rx_c = sink_c.subscribe();
+        let single = ops::send_files_to(
+            a.clone(),
+            "__all__".to_string(),
+            vec![f1.to_string_lossy().to_string()],
+        )
+        .await
+        .unwrap();
+        assert_eq!(single.transfers.len(), 2);
+        let local_bid = single.transfers[0]
+            .batch_id
+            .clone()
+            .expect("group single file needs local batch_id");
+        assert_eq!(single.transfers[0].target_count, Some(2));
+        assert_eq!(single.transfers[0].batch_total, Some(1));
+        assert_eq!(single.transfers[1].batch_id.as_deref(), Some(local_bid.as_str()));
+
+        let c_tr = single
+            .transfers
+            .iter()
+            .find(|t| t.peer_id == c.id)
+            .unwrap();
+        let c_done = wait_for_transfer_status(&sink_c, &mut rx_c, &c_tr.id, "completed").await;
+        assert!(c_done.batch_id.is_none());
+
+        a.stop();
+        b.stop();
+        c.stop();
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
+        let _ = std::fs::remove_dir_all(&dir_c);
+    }
 }

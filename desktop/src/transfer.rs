@@ -3,7 +3,10 @@ use crate::protocol::{
     read_frame, sanitize_filename, sanitize_rel_path, unique_dest_dir, unique_dest_path,
     write_frame, GroupInfo, WireMessage, MAX_FOLDER_ENTRIES, STREAM_CHUNK_SIZE,
 };
-use crate::state::{is_local_non_loopback, AppState, CancelHandle, ChatEvent, PeerInfo, TransferEvent};
+use crate::state::{
+    is_local_non_loopback, AppState, CancelHandle, ChatEvent, OfferPreDecision, PeerInfo,
+    TransferEvent,
+};
 use serde_json::json;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4};
@@ -27,6 +30,15 @@ fn now_ms() -> i64 {
 fn our_ips(state: &AppState) -> Vec<String> {
     let sel = state.selected_nic();
     advertised_ips_for(sel.as_deref())
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct BatchMeta {
+    pub local_batch_id: Option<String>,
+    pub wire_batch_id: Option<String>,
+    pub batch_index: Option<u32>,
+    pub batch_total: Option<u32>,
+    pub target_count: Option<u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -436,6 +448,9 @@ async fn handle_incoming(state: Arc<AppState>, mut stream: TcpStream, addr: Sock
                 timestamp,
                 status: "received".to_string(),
                 error: None,
+                delivered_count: None,
+                total_count: None,
+                offline_count: None,
             };
             state.emit("chat-message", json!(evt));
             let _ = write_frame(&mut stream, &WireMessage::Ack { ok: true, error: None }).await;
@@ -453,6 +468,9 @@ async fn handle_incoming(state: Arc<AppState>, mut stream: TcpStream, addr: Sock
             group_id,
             group_name,
             timestamp,
+            batch_id,
+            batch_index,
+            batch_total,
         } => {
             if from_id == state.id {
                 return;
@@ -470,8 +488,19 @@ async fn handle_incoming(state: Arc<AppState>, mut stream: TcpStream, addr: Sock
                 state.ensure_group_stub(gid, group_name.as_deref(), &from_id, &from_name);
             }
             handle_incoming_file(
-                state, stream, id, from_id, from_name, file_name, file_size,
-                is_group || group_id.is_some(), group_id, timestamp,
+                state,
+                stream,
+                id,
+                from_id,
+                from_name,
+                file_name,
+                file_size,
+                is_group || group_id.is_some(),
+                group_id,
+                timestamp,
+                batch_id,
+                batch_index,
+                batch_total,
             )
             .await;
         }
@@ -489,6 +518,9 @@ async fn handle_incoming(state: Arc<AppState>, mut stream: TcpStream, addr: Sock
             group_id,
             group_name,
             timestamp,
+            batch_id,
+            batch_index,
+            batch_total,
         } => {
             if from_id == state.id {
                 return;
@@ -506,8 +538,20 @@ async fn handle_incoming(state: Arc<AppState>, mut stream: TcpStream, addr: Sock
                 state.ensure_group_stub(gid, group_name.as_deref(), &from_id, &from_name);
             }
             handle_incoming_folder(
-                state, stream, id, from_id, from_name, folder_name, file_count, total_size,
-                is_group || group_id.is_some(), group_id, timestamp,
+                state,
+                stream,
+                id,
+                from_id,
+                from_name,
+                folder_name,
+                file_count,
+                total_size,
+                is_group || group_id.is_some(),
+                group_id,
+                timestamp,
+                batch_id,
+                batch_index,
+                batch_total,
             )
             .await;
         }
@@ -523,10 +567,23 @@ async fn wait_for_offer_decision(
     evt: &TransferEvent,
 ) -> Option<bool> {
     if state.auto_accept() {
+        if let Some(ref bid) = evt.batch_id {
+            if state.is_batch_cancelled(bid) {
+                return None;
+            }
+        }
         return Some(true);
     }
     let (tx, rx) = oneshot::channel::<bool>();
-    state.register_offer(transfer_id.to_string(), tx);
+    if let Some(pre) =
+        state.register_offer_or_decide(transfer_id.to_string(), evt.batch_id.clone(), tx)
+    {
+        return match pre {
+            OfferPreDecision::Accepted => Some(true),
+            OfferPreDecision::Declined => Some(false),
+            OfferPreDecision::Cancelled => None,
+        };
+    }
     state.emit("transfer-update", json!(evt));
 
     let mut probe = [0u8; 1];
@@ -554,6 +611,9 @@ async fn handle_incoming_file(
     is_group: bool,
     group_id: Option<String>,
     timestamp: i64,
+    batch_id: Option<String>,
+    batch_index: Option<u32>,
+    batch_total: Option<u32>,
 ) {
     let safe_name = sanitize_filename(&raw_file_name);
     let mut evt = TransferEvent {
@@ -575,6 +635,10 @@ async fn handle_incoming_file(
         save_path: None,
         timestamp,
         error: None,
+        batch_id: batch_id.clone(),
+        batch_index,
+        batch_total,
+        target_count: None,
     };
 
     let accepted = match wait_for_offer_decision(&state, &mut stream, &transfer_id, &evt).await {
@@ -616,7 +680,7 @@ async fn handle_incoming_file(
         }
     };
 
-    let cancel = state.register_cancel(transfer_id.clone());
+    let cancel = state.register_cancel_with_batch(transfer_id.clone(), evt.batch_id.clone());
 
     if let Err(e) = write_frame(
         &mut stream,
@@ -694,6 +758,9 @@ async fn handle_incoming_folder(
     is_group: bool,
     group_id: Option<String>,
     timestamp: i64,
+    batch_id: Option<String>,
+    batch_index: Option<u32>,
+    batch_total: Option<u32>,
 ) {
     let safe_name = sanitize_filename(&raw_folder_name);
     let mut evt = TransferEvent {
@@ -715,6 +782,10 @@ async fn handle_incoming_folder(
         save_path: None,
         timestamp,
         error: None,
+        batch_id,
+        batch_index,
+        batch_total,
+        target_count: None,
     };
 
     let accepted = match wait_for_offer_decision(&state, &mut stream, &transfer_id, &evt).await {
@@ -748,7 +819,7 @@ async fn handle_incoming_folder(
         return;
     }
 
-    let cancel = state.register_cancel(transfer_id.clone());
+    let cancel = state.register_cancel_with_batch(transfer_id.clone(), evt.batch_id.clone());
 
     if let Err(e) = write_frame(
         &mut stream,
@@ -1267,6 +1338,9 @@ pub async fn send_chat(
         timestamp,
         status,
         error,
+        delivered_count: None,
+        total_count: None,
+        offline_count: None,
     })
 }
 
@@ -1324,15 +1398,8 @@ async fn fanout_group_chat(
         }
     }
 
-    let (status, error) = if ok_count == total_online && offline_count == 0 {
+    let (status, error) = if ok_count > 0 {
         ("sent".to_string(), None)
-    } else if ok_count > 0 {
-        let note = if offline_count > 0 {
-            format!("已送达 {ok_count}/{total_online}（{offline_count} 人离线）")
-        } else {
-            format!("已送达 {ok_count}/{total_online} 台设备")
-        };
-        ("sent".to_string(), Some(note))
     } else {
         ("failed".to_string(), Some("未能送达任何在线成员".to_string()))
     };
@@ -1349,6 +1416,9 @@ async fn fanout_group_chat(
         timestamp,
         status,
         error,
+        delivered_count: Some(ok_count as u32),
+        total_count: Some(total_online as u32),
+        offline_count: Some(offline_count as u32),
     })
 }
 
@@ -1397,6 +1467,27 @@ pub async fn start_send_file(
     group_id: Option<String>,
     group_name: Option<String>,
 ) -> Result<TransferEvent, String> {
+    start_send_file_with_batch(
+        state,
+        peer_id,
+        file_path,
+        is_group,
+        group_id,
+        group_name,
+        BatchMeta::default(),
+    )
+    .await
+}
+
+pub async fn start_send_file_with_batch(
+    state: Arc<AppState>,
+    peer_id: String,
+    file_path: PathBuf,
+    is_group: bool,
+    group_id: Option<String>,
+    group_name: Option<String>,
+    batch: BatchMeta,
+) -> Result<TransferEvent, String> {
     let peer = state
         .get_peer(&peer_id)
         .ok_or_else(|| "目标设备已离线或不存在".to_string())?;
@@ -1439,9 +1530,13 @@ pub async fn start_send_file(
         save_path: Some(file_path.to_string_lossy().to_string()),
         timestamp,
         error: None,
+        batch_id: batch.local_batch_id.clone(),
+        batch_index: batch.batch_index,
+        batch_total: batch.batch_total,
+        target_count: batch.target_count,
     };
 
-    let cancel = state.register_cancel(transfer_id);
+    let cancel = state.register_cancel_with_batch(transfer_id, batch.local_batch_id.clone());
     let mut evt = initial.clone();
 
     tokio::spawn(async move {
@@ -1454,6 +1549,7 @@ pub async fn start_send_file(
             is_group,
             group_id,
             group_name,
+            &batch,
             &cancel,
             &mut evt,
         )
@@ -1472,6 +1568,27 @@ pub async fn start_send_folder_with_plan(
     is_group: bool,
     group_id: Option<String>,
     group_name: Option<String>,
+) -> Result<TransferEvent, String> {
+    start_send_folder_with_batch(
+        state,
+        peer_id,
+        plan,
+        is_group,
+        group_id,
+        group_name,
+        BatchMeta::default(),
+    )
+    .await
+}
+
+pub async fn start_send_folder_with_batch(
+    state: Arc<AppState>,
+    peer_id: String,
+    plan: Arc<FolderPlan>,
+    is_group: bool,
+    group_id: Option<String>,
+    group_name: Option<String>,
+    batch: BatchMeta,
 ) -> Result<TransferEvent, String> {
     let peer = state
         .get_peer(&peer_id)
@@ -1502,9 +1619,13 @@ pub async fn start_send_folder_with_plan(
         save_path: Some(plan.root_path.to_string_lossy().to_string()),
         timestamp,
         error: None,
+        batch_id: batch.local_batch_id.clone(),
+        batch_index: batch.batch_index,
+        batch_total: batch.batch_total,
+        target_count: batch.target_count,
     };
 
-    let cancel = state.register_cancel(transfer_id);
+    let cancel = state.register_cancel_with_batch(transfer_id, batch.local_batch_id.clone());
     let mut evt = initial.clone();
 
     tokio::spawn(async move {
@@ -1515,6 +1636,7 @@ pub async fn start_send_folder_with_plan(
             is_group,
             group_id,
             group_name,
+            &batch,
             &cancel,
             &mut evt,
         )
@@ -1698,9 +1820,11 @@ async fn send_file_task(
     is_group: bool,
     group_id: Option<String>,
     group_name: Option<String>,
+    batch: &BatchMeta,
     cancel: &CancelHandle,
     evt: &mut TransferEvent,
 ) -> Result<(), SendOutcome> {
+    let wire_batch_id = batch.wire_batch_id.clone();
     let offer = WireMessage::FileOffer {
         id: evt.id.clone(),
         from_id: state.id.clone(),
@@ -1714,6 +1838,9 @@ async fn send_file_task(
         group_id,
         group_name,
         timestamp: evt.timestamp,
+        batch_index: wire_batch_id.as_ref().and(batch.batch_index),
+        batch_total: wire_batch_id.as_ref().and(batch.batch_total),
+        batch_id: wire_batch_id,
     };
     let mut stream = send_offer_and_wait(state, peer, &offer, cancel).await?;
 
@@ -1749,9 +1876,11 @@ async fn send_folder_task(
     is_group: bool,
     group_id: Option<String>,
     group_name: Option<String>,
+    batch: &BatchMeta,
     cancel: &CancelHandle,
     evt: &mut TransferEvent,
 ) -> Result<(), SendOutcome> {
+    let wire_batch_id = batch.wire_batch_id.clone();
     let offer = WireMessage::FolderOffer {
         id: evt.id.clone(),
         from_id: state.id.clone(),
@@ -1766,6 +1895,9 @@ async fn send_folder_task(
         group_id,
         group_name,
         timestamp: evt.timestamp,
+        batch_index: wire_batch_id.as_ref().and(batch.batch_index),
+        batch_total: wire_batch_id.as_ref().and(batch.batch_total),
+        batch_id: wire_batch_id,
     };
     let mut stream = send_offer_and_wait(state, peer, &offer, cancel).await?;
 

@@ -520,6 +520,20 @@ button, input, select, textarea {
   margin-bottom: 12px;
 }
 
+.m-card-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  padding: 10px 14px 2px;
+}
+
+.m-about-url {
+  color: var(--primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .m-setting-row {
   width: 100%;
   border: none;
@@ -986,6 +1000,164 @@ button, input, select, textarea {
 .m-file-btns {
   display: flex;
   gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Multi-file Bundle Card & Detail Sheet */
+.m-bundle-card {
+  cursor: pointer;
+}
+
+.m-bundle-icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.m-bundle-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.m-bundle-count {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
+}
+
+.m-bundle-prev {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.m-bundle-prev-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.m-bundle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.m-bundle-prev-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m-bundle-prev-size {
+  font-size: 11px;
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+
+.m-bundle-more {
+  font-size: 11.5px;
+  color: var(--text-3);
+  padding-left: 14px;
+}
+
+.m-bundle-sheet {
+  padding-top: 14px;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.m-bundle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.m-bundle-list {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 52vh;
+}
+
+.m-bundle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.m-bundle-row-badge {
+  width: 34px;
+  height: 34px;
+  font-size: 9.5px;
+  border-radius: 8px;
+}
+
+.m-bundle-row-badge svg {
+  width: 17px;
+  height: 17px;
+}
+
+.m-bundle-row-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-bundle-row-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m-bundle-row-sub {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.m-bundle-row-btns {
+  display: flex;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -1593,6 +1765,11 @@ html[data-theme="dark"] .m-nic-icon.other {
 html[data-theme="dark"] .m-nic-tag {
   background: #1c2740;
   color: #a4b3c9;
+}
+
+html[data-theme="dark"] .m-bundle-prev,
+html[data-theme="dark"] .m-bundle-row {
+  background: #162033;
 }
 
 html[data-theme="dark"] .m-nic-tag.virt {

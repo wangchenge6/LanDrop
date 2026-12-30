@@ -20,14 +20,14 @@
 
 ## 下载
 
-最新版本 **v0.4.5**，全部产物托管在 [GitHub Releases](https://github.com/wangchenge6/LanDrop/releases/latest)。
+最新版本 **v0.4.6**，全部产物托管在 [GitHub Releases](https://github.com/wangchenge6/LanDrop/releases/latest)。
 
 | 平台 | 文件 | 大小 | 说明 |
 | --- | --- | --- | --- |
-| **Windows 10 / 11 x64** | [`LanDrop-0.4.5-x64.exe`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.5-x64.exe) | 4.3 MB | 单文件免安装，双击即用 |
-| **Linux x64（deb，推荐）** | [`LanDrop-0.4.5-amd64.deb`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.5-amd64.deb) | 1.8 MB | `sudo apt install ./LanDrop-0.4.5-amd64.deb`，依赖自动补齐，进应用菜单 |
-| **Linux x64（AppImage）** | [`LanDrop-0.4.5-amd64.AppImage`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.5-amd64.AppImage) | 3.2 MB | `chmod +x` 后双击运行，不打包 WebKit，3 MB 左右 |
-| **Android 8.0+** | [`LanDrop-0.4.5-universal.apk`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.5-universal.apk) | 2.7 MB | 通用签名 APK，覆盖安装可保留数据 |
+| **Windows 10 / 11 x64** | [`LanDrop-0.4.6-x64.exe`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.6-x64.exe) | 4.7 MB | 单文件免安装，双击即用 |
+| **Linux x64（deb，推荐）** | [`LanDrop-0.4.6-amd64.deb`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.6-amd64.deb) | 2.0 MB | `sudo apt install ./LanDrop-0.4.6-amd64.deb`，依赖自动补齐，进应用菜单 |
+| **Linux x64（AppImage）** | [`LanDrop-0.4.6-amd64.AppImage`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.6-amd64.AppImage) | 3.4 MB | `chmod +x` 后双击运行，不打包 WebKit，3 MB 左右 |
+| **Android 8.0+** | [`LanDrop-0.4.6-universal.apk`](https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.6-universal.apk) | 2.6 MB | 通用签名 APK，覆盖安装可保留数据 |
 
 每个发行版页面都附有 SHA-256 校验值，下载后可自行比对。三端协议一致，可以互相发现、互相传输。
 
@@ -52,7 +52,7 @@
 
 ## 命令行（CLI）与 AI 自动化
 
-桌面端可执行文件内置 CLI（Windows 为 `LanDrop-0.4.5-x64.exe`，Linux 为 AppImage 内的 `LanDrop`，用法一致）：
+桌面端可执行文件内置 CLI（Windows 为 `LanDrop-0.4.6-x64.exe`，Linux 为 AppImage 内的 `LanDrop`，用法一致）：
 
 ```bash
 LanDrop cli --help                      # 完整用法
@@ -77,7 +77,7 @@ LanDrop cli listen --once --timeout 120 --dir ./received --json
 import json, subprocess
 
 def landrop(*args, timeout=330):
-    out = subprocess.check_output(["LanDrop-0.4.5-x64.exe", "cli", *args, "--json"],
+    out = subprocess.check_output(["LanDrop-0.4.6-x64.exe", "cli", *args, "--json"],
                                   text=True, encoding="utf-8", timeout=timeout)
     return json.loads(out)
 
@@ -180,8 +180,8 @@ gradle --no-daemon assembleRelease    # 产物：app/build/outputs/apk/release/a
 
 ## Linux 使用与排障
 
-- **首选 `.deb`**：`sudo apt install ./LanDrop-0.4.5-amd64.deb`，依赖由 apt 自动补齐，装完在应用菜单里直接启动。
-- **AppImage**：`chmod +x LanDrop-0.4.5-amd64.AppImage` 后双击。内嵌静态 runtime，没装 `libfuse2` 也能跑。
+- **首选 `.deb`**：`sudo apt install ./LanDrop-0.4.6-amd64.deb`，依赖由 apt 自动补齐，装完在应用菜单里直接启动。
+- **AppImage**：`chmod +x LanDrop-0.4.6-amd64.AppImage` 后双击。内嵌静态 runtime，没装 `libfuse2` 也能跑。
 - **黑屏防护**：Linux 上默认 `WEBKIT_DISABLE_DMABUF_RENDERER=1`（虚拟机、老核显、NVIDIA 专有驱动都容易因 DMA-BUF 渲染黑屏），检测到虚拟化 / 无 `/dev/drm` / NVIDIA 时再叠加 `WEBKIT_DISABLE_COMPOSITING_MODE=1`。想要硬件加速用 `LANDROP_GPU=1 LanDrop`，想强制最保守渲染用 `LANDROP_SAFE_RENDER=1`。默认还设了 `NO_AT_BRIDGE=1` 关掉 GTK 无障碍桥，避免输入框聚焦时卡界面。
 - **托盘库缺失不崩**：没有 `libayatana-appindicator3` 时自动降级为普通窗口模式，而不是启动即退出。
 - **首次启动**会在应用菜单和桌面写入 `LanDrop.desktop` 图标，指向当前 AppImage 的实际路径。

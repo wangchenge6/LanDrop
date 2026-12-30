@@ -35,6 +35,10 @@ class LanDropService : Service() {
 
     @Volatile var uiInForeground: Boolean = false
     private val listeners = CopyOnWriteArrayList<(String, JSONObject) -> Unit>()
+    private val notifyLock = Any()
+    private val notifiedBatchPending = mutableMapOf<String, Long>()
+    private val notifiedBatchAutoDone = mutableMapOf<String, Long>()
+    private val batchCompletedIds = mutableMapOf<String, MutableSet<String>>()
 
     fun addEventListener(cb: (String, JSONObject) -> Unit) {
         listeners.add(cb)
@@ -156,6 +160,46 @@ class LanDropService : Service() {
                             gid != null -> "group:$gid"
                             payload.optBoolean("is_group", false) -> "__all__"
                             else -> payload.optString("peer_id", "")
+                        }
+                        val batchId = payload.optString("batch_id", "").takeIf { it.isNotBlank() && it != "null" }
+                        val batchTotal = if (batchId != null) payload.optInt("batch_total", 0) else 0
+                        if (batchId != null && batchTotal > 1) {
+                            val now = System.currentTimeMillis()
+                            val shouldNotify = synchronized(notifyLock) {
+                                notifiedBatchPending.entries.removeIf { now - it.value > 600_000L }
+                                notifiedBatchAutoDone.entries.removeIf { now - it.value > 600_000L }
+                                batchCompletedIds.entries.removeIf { !notifiedBatchPending.containsKey(it.key) && now - (notifiedBatchAutoDone[it.key] ?: now) > 600_000L }
+                                if (status == "pending") {
+                                    if (notifiedBatchPending.containsKey(batchId)) false
+                                    else {
+                                        notifiedBatchPending[batchId] = now
+                                        true
+                                    }
+                                } else {
+                                    val set = batchCompletedIds.getOrPut(batchId) { mutableSetOf() }
+                                    set.add(payload.optString("id", ""))
+                                    if (set.size >= batchTotal && !notifiedBatchAutoDone.containsKey(batchId)) {
+                                        notifiedBatchAutoDone[batchId] = now
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                            }
+                            if (shouldNotify) {
+                                val title = if (status == "pending") {
+                                    "${payload.optString("from_name", "设备")} 发来 $batchTotal 个项目"
+                                } else {
+                                    "已自动接收 $batchTotal 个项目"
+                                }
+                                val body = if (status == "pending") {
+                                    "点击查看详情或一键接收"
+                                } else {
+                                    "${payload.optString("from_name", "设备")} 发来的文件已保存到接收目录"
+                                }
+                                NotificationHelper.showMessageNotification(this, title, body, roomId)
+                            }
+                            return
                         }
                         val noun = if (payload.optBoolean("is_dir", false)) "文件夹" else "文件"
                         val title = if (status == "pending") {
