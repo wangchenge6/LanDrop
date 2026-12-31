@@ -16,7 +16,7 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
+tauri = { version = "2", features = ["custom-protocol", "tray-icon", "protocol-asset"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "fs", "sync", "time"] }
 socket2 = { version = "0.6", features = ["all"] }
 serde = { version = "1", features = ["derive"] }
@@ -26,6 +26,7 @@ dirs = "7"
 gethostname = "1"
 rand = "0.8"
 rfd = "0.15"
+ureq = { version = "2.12", default-features = false, features = ["native-tls", "socks-proxy"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

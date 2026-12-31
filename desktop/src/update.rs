@@ -1,14 +1,16 @@
 //! 自更新：下载 GitHub Release 产物并替换为带新版本号的文件。
 //!
 //! - 默认自动探测本机代理（环境变量 / 系统代理 / 常见本地代理端口），无需用户开关；
-//! - Windows：写一个批处理，等主进程退出后把新 exe 放到新文件名（如 LanDrop-0.4.7-x64.exe）并删除旧 exe，再启动新版本；
+//! - 所有网络请求都在程序进程内完成（不走 curl / PowerShell），不会弹出命令行窗口；
+//! - Windows：启动自身隐藏更新辅助模式，等主进程退出后把新 exe 放到新文件名（如 LanDrop-0.4.7-x64.exe）并删除旧 exe，再启动新版本；
 //! - Linux AppImage：把新版本写到同目录的新文件名（如 LanDrop-0.4.7-amd64.AppImage），删除旧文件后启动；
 //! - Linux deb：/usr/bin 需要 root，普通用户下载到 ~/Downloads 供手动安装。
-//!
-//! 下载不引入 HTTP 依赖，统一用系统自带的 curl / wget / PowerShell。
 
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+use std::process::Command;
+use std::process::Stdio;
 use std::time::Duration;
 
 /// 当前平台的更新标识，前端据此挑选 GitHub Release 里的资产文件名。
@@ -156,7 +158,7 @@ pub fn local_proxy_candidates() -> Vec<String> {
         push(&mut out, windows_system_proxy());
     }
 
-    // 常见本地代理客户端默认端口：Clash / Clash Verge / v2rayN / sing-box / Shadowsocks / Privaoxy 等
+    // 常见本地代理客户端默认端口：Clash / Clash Verge / v2rayN / sing-box / Shadowsocks / Privoxy 等
     const LOCAL_PROXY_PORTS: &[(&str, u16)] = &[
         ("http://127.0.0.1:", 7890),
         ("http://127.0.0.1:", 7897),
@@ -187,139 +189,88 @@ fn try_order() -> Vec<Option<String>> {
     order
 }
 
-// ---------- 系统下载工具封装 ----------
+// ---------- 进程内 HTTPS 请求（ureq） ----------
 
-fn command_ok(cmd: &mut Command) -> bool {
-    matches!(cmd.status(), Ok(s) if s.success())
+/// ureq 的 SOCKS 代理实现只接受 socks5:// 前缀，这里把 socks5h:// / socks:// 归一化。
+fn proxy_for_ureq(proxy: &str) -> String {
+    let trimmed = proxy.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("socks5h://") {
+        return format!("socks5://{}", &trimmed[10..]);
+    }
+    if lower.starts_with("socks://") {
+        return format!("socks5://{}", &trimmed[8..]);
+    }
+    trimmed.to_string()
 }
 
-fn try_curl(url: &str, dest: &Path, proxy: Option<&str>, connect_timeout: u64, max_time: u64, retries: u32) -> bool {
-    let mut cmd = Command::new("curl");
-    cmd.args([
-        "-L",
-        "--fail",
-        "--silent",
-        "--show-error",
-        "--retry",
-        &retries.to_string(),
-        "--connect-timeout",
-        &connect_timeout.to_string(),
-        "--max-time",
-        &max_time.to_string(),
-    ]);
-    if url.starts_with("https://api.github.com") {
-        cmd.args(["-H", "Accept: application/vnd.github+json"]);
-    }
-    cmd.args(["-A", "LanDrop"]);
+fn build_agent(
+    proxy: Option<&str>,
+    connect_timeout: u64,
+    read_timeout: u64,
+) -> Result<ureq::Agent, String> {
+    let mut builder = ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(connect_timeout.max(1)))
+        .timeout_read(Duration::from_secs(read_timeout.max(1)))
+        .timeout_write(Duration::from_secs(read_timeout.max(1)));
     if let Some(p) = proxy {
-        cmd.args(["--proxy", p]);
+        let proxy_url = proxy_for_ureq(p);
+        let parsed = ureq::Proxy::new(&proxy_url)
+            .map_err(|e| format!("本机代理配置无效（{p}）: {e}"))?;
+        builder = builder.proxy(parsed);
     }
-    cmd.arg("-o").arg(dest).arg(url);
-    if !command_ok(&mut cmd) {
-        return false;
-    }
-    std::fs::metadata(dest)
-        .map(|m| m.is_file() && m.len() > 0)
-        .unwrap_or(false)
-}
-
-#[cfg(all(unix, not(target_os = "macos")))]
-fn try_wget(url: &str, dest: &Path, proxy: Option<&str>, timeout_secs: u64) -> bool {
-    let mut cmd = Command::new("wget");
-    cmd.args(["-q", "-O"]).arg(dest);
-    cmd.args(["--timeout", &timeout_secs.to_string(), "--tries", "1"]).arg(url);
-    // wget 只支持 http 代理；socks 代理交给 curl
-    match proxy {
-        Some(p) if p.to_ascii_lowercase().starts_with("http") => {
-            cmd.env("https_proxy", p).env("http_proxy", p);
-        }
-        Some(_) => return false,
-        None => {
-            cmd.env_remove("https_proxy").env_remove("http_proxy");
-        }
-    }
-    if !command_ok(&mut cmd) {
-        return false;
-    }
-    std::fs::metadata(dest)
-        .map(|m| m.is_file() && m.len() > 0)
-        .unwrap_or(false)
-}
-
-#[cfg(target_os = "windows")]
-fn try_powershell_fetch(url: &str, dest: &Path, proxy: Option<&str>, timeout_secs: u64) -> bool {
-    let proxy_arg = match proxy {
-        Some(p) if p.to_ascii_lowercase().starts_with("http") => format!(" -Proxy '{}'", p),
-        Some(_) => return false,
-        None => String::new(),
-    };
-    let script = format!(
-        "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri '{}' -OutFile '{}' -TimeoutSec {}{}",
-        url,
-        dest.to_string_lossy(),
-        timeout_secs,
-        proxy_arg
-    );
-    if !command_ok(
-        Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &script]),
-    ) {
-        return false;
-    }
-    std::fs::metadata(dest)
-        .map(|m| m.is_file() && m.len() > 0)
-        .unwrap_or(false)
+    Ok(builder.build())
 }
 
 fn temp_dir() -> PathBuf {
     std::env::temp_dir().join("landrop-update")
 }
 
-/// 读取 GitHub API 等文本接口：自动尝试本机代理，失败回退直连。
+/// 读取 GitHub API 等文本接口：程序进程内直接发 HTTPS 请求，自动尝试本机代理，失败回退直连。
 pub fn fetch_text(url: &str, connect_timeout: u64, max_time: u64) -> Result<String, String> {
     if !url_is_allowed(url) {
         return Err("地址不在允许范围内".to_string());
     }
-    let dir = temp_dir();
-    let _ = std::fs::create_dir_all(&dir);
-    let tmp = dir.join(format!("fetch-{}.json", uuid::Uuid::new_v4()));
     let mut last_err = String::from("无法连接网络，请检查网络或代理设置");
 
     for proxy in try_order() {
-        let _ = std::fs::remove_file(&tmp);
-        let mut ok = try_curl(url, &tmp, proxy.as_deref(), connect_timeout, max_time, 0);
-        if !ok {
-            #[cfg(all(unix, not(target_os = "macos")))]
-            {
-                let _ = std::fs::remove_file(&tmp);
-                ok = try_wget(url, &tmp, proxy.as_deref(), max_time.max(10));
+        let agent = match build_agent(proxy.as_deref(), connect_timeout, max_time) {
+            Ok(agent) => agent,
+            Err(err) => {
+                last_err = err;
+                continue;
             }
-            #[cfg(target_os = "windows")]
-            {
-                let _ = std::fs::remove_file(&tmp);
-                ok = try_powershell_fetch(url, &tmp, proxy.as_deref(), max_time.max(10));
-            }
-        }
-        if ok {
-            if let Ok(text) = std::fs::read_to_string(&tmp) {
-                let _ = std::fs::remove_file(&tmp);
-                if !text.trim().is_empty() {
+        };
+        let response = agent
+            .get(url)
+            .set("Accept", "application/vnd.github+json")
+            .set("User-Agent", "LanDrop")
+            .call();
+        match response {
+            Ok(resp) => {
+                let mut text = String::new();
+                let read = resp
+                    .into_reader()
+                    .take(4 * 1024 * 1024)
+                    .read_to_string(&mut text);
+                if read.is_ok() && !text.trim().is_empty() {
                     return Ok(text);
+                }
+                last_err = "返回内容为空".to_string();
+            }
+            Err(ureq::Error::Status(code, _)) => {
+                last_err = format!("GitHub 返回 HTTP {code}");
+            }
+            Err(ureq::Error::Transport(_)) => {
+                if let Some(p) = proxy {
+                    last_err = format!("无法连接网络（已尝试本机代理 {p}）");
+                } else {
+                    last_err = "无法连接网络，请检查网络或代理设置".to_string();
                 }
             }
         }
-        if let Some(p) = proxy {
-            last_err = format!("无法连接网络（已尝试本机代理 {p}）");
-        }
     }
-    let _ = std::fs::remove_file(&tmp);
     Err(last_err)
-}
-
-fn file_ok(path: &Path) -> bool {
-    std::fs::metadata(path)
-        .map(|m| m.is_file() && m.len() > 100_000)
-        .unwrap_or(false)
 }
 
 fn download(url: &str, dest: &Path) -> Result<(), String> {
@@ -331,37 +282,63 @@ fn download(url: &str, dest: &Path) -> Result<(), String> {
     }
     let _ = std::fs::remove_file(dest);
 
-    let mut last_err = String::new();
+    let mut last_err = String::from("下载失败，请检查网络或代理设置");
     for proxy in try_order() {
         let _ = std::fs::remove_file(dest);
-
-        // 1) curl（Windows 10+ 与常见 Linux 都自带）
-        if try_curl(url, dest, proxy.as_deref(), 12, 600, 1) && file_ok(dest) {
-            return Ok(());
-        }
-
-        // 2) Linux: wget
-        #[cfg(all(unix, not(target_os = "macos")))]
-        {
-            let _ = std::fs::remove_file(dest);
-            if try_wget(url, dest, proxy.as_deref(), 40) && file_ok(dest) {
-                return Ok(());
+        let agent = match build_agent(proxy.as_deref(), 12, 60) {
+            Ok(agent) => agent,
+            Err(err) => {
+                last_err = err;
+                continue;
             }
-        }
-
-        // 3) Windows: PowerShell
-        #[cfg(target_os = "windows")]
-        {
-            let _ = std::fs::remove_file(dest);
-            if try_powershell_fetch(url, dest, proxy.as_deref(), 300) && file_ok(dest) {
-                return Ok(());
+        };
+        let response = agent
+            .get(url)
+            .set("Accept", "application/octet-stream")
+            .set("User-Agent", "LanDrop")
+            .call();
+        match response {
+            Ok(resp) => {
+                let expected_len = resp
+                    .header("Content-Length")
+                    .and_then(|v| v.trim().parse::<u64>().ok())
+                    .unwrap_or(0);
+                let mut reader = resp.into_reader();
+                let mut file = match std::fs::File::create(dest) {
+                    Ok(f) => f,
+                    Err(e) => {
+                        last_err = format!("创建更新文件失败: {e}");
+                        continue;
+                    }
+                };
+                let copied = std::io::copy(&mut reader, &mut file);
+                let _ = file.flush();
+                drop(file);
+                if let Ok(written) = copied {
+                    let size_ok = expected_len == 0 || written == expected_len;
+                    if written > 100_000 && size_ok {
+                        return Ok(());
+                    }
+                    last_err = if !size_ok {
+                        "下载文件不完整".to_string()
+                    } else {
+                        "下载文件大小异常".to_string()
+                    };
+                } else {
+                    last_err = "下载中断，请检查网络或代理设置".to_string();
+                }
+                let _ = std::fs::remove_file(dest);
             }
-        }
-
-        if let Some(p) = proxy {
-            last_err = format!("下载失败（已尝试本机代理 {p}），请检查网络或代理设置");
-        } else {
-            last_err = "下载失败，请检查网络或代理设置".to_string();
+            Err(ureq::Error::Status(code, _)) => {
+                last_err = format!("下载失败（HTTP {code}）");
+            }
+            Err(ureq::Error::Transport(_)) => {
+                if let Some(p) = proxy {
+                    last_err = format!("下载失败（已尝试本机代理 {p}），请检查网络或代理设置");
+                } else {
+                    last_err = "下载失败，请检查网络或代理设置".to_string();
+                }
+            }
         }
     }
 
@@ -399,13 +376,155 @@ fn sanitize_file_name(name: &str) -> Option<String> {
     }
 }
 
+// ---------- Windows：自身隐藏辅助模式完成替换 ----------
+
+/// 新版本启动后在后台清理下载临时文件与旧版本备份，不阻塞界面。
+pub fn cleanup_update_temp_async() {
+    std::thread::spawn(|| {
+        let dir = temp_dir();
+        for _ in 0..20 {
+            let mut pending = false;
+            if let Ok(entries) = std::fs::read_dir(&dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if !p.is_file() {
+                        continue;
+                    }
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    if name.starts_with("download-")
+                        || name == "LanDrop.new.exe"
+                        || name == "apply-update.ps1"
+                        || name == "apply-update.bat"
+                        || name.ends_with(".old")
+                    {
+                        if std::fs::remove_file(&p).is_err() && p.exists() {
+                            pending = true;
+                        }
+                    }
+                }
+            }
+            if let Ok(exe) = std::env::current_exe() {
+                if let (Some(parent), Some(name)) = (exe.parent(), exe.file_name()) {
+                    let old_backup = parent.join(format!("{}.old", name.to_string_lossy()));
+                    if old_backup.is_file() && std::fs::remove_file(&old_backup).is_err() {
+                        pending = true;
+                    }
+                }
+            }
+            if !pending {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    });
+}
+
 #[cfg(target_os = "windows")]
-fn ps_quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "''"))
+pub fn maybe_run_update_helper() -> Option<i32> {
+    let mut args = std::env::args_os();
+    let _exe = args.next()?;
+    if args.next()?.to_string_lossy().as_ref() != "--apply-update" {
+        return None;
+    }
+    let parent_pid: u32 = args.next()?.to_string_lossy().parse().ok()?;
+    let old_target = PathBuf::from(args.next()?);
+    let new_target = PathBuf::from(args.next()?);
+    Some(run_windows_update_helper(parent_pid, &old_target, &new_target))
+}
+
+/// 以隐藏的辅助进程运行：等待旧进程退出（通过能否重命名旧 exe 判断），
+/// 把当前新版本复制到目标文件名，删除旧版本后启动新版本。
+#[cfg(target_os = "windows")]
+fn run_windows_update_helper(parent_pid: u32, old_target: &Path, new_target: &Path) -> i32 {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let exe = match std::env::current_exe() {
+        Ok(p) => p,
+        Err(_) => return 1,
+    };
+    let parent = new_target
+        .parent()
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let _ = std::fs::create_dir_all(&parent);
+    let backup = PathBuf::from(format!("{}.old", old_target.to_string_lossy()));
+
+    // 等旧进程退出：Windows 上运行中的 exe 不能被重命名，成功即说明旧进程已完全退出。
+    let mut moved_old = false;
+    for _ in 0..600 {
+        if !old_target.exists() {
+            break;
+        }
+        if std::fs::rename(old_target, &backup).is_ok() {
+            moved_old = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    if old_target.exists() {
+        // 超时仍未退出：尝试直接启动原程序，避免把用户卡在无界面状态。
+        let _ = Command::new(old_target)
+            .current_dir(&parent)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        return 1;
+    }
+
+    let mut copied = false;
+    for _ in 0..20 {
+        if let Ok(meta) = std::fs::metadata(&exe) {
+            if std::fs::copy(&exe, new_target).is_ok() {
+                if let Ok(new_meta) = std::fs::metadata(new_target) {
+                    if new_meta.len() == meta.len() && new_meta.len() > 100_000 {
+                        copied = true;
+                        break;
+                    }
+                }
+            }
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    if !copied {
+        if moved_old {
+            let _ = std::fs::rename(&backup, old_target);
+        }
+        let _ = Command::new(old_target)
+            .current_dir(&parent)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        return 1;
+    }
+
+    if moved_old {
+        let _ = std::fs::remove_file(&backup);
+    }
+    if old_target != new_target {
+        let _ = std::fs::remove_file(old_target);
+        let old_backup = PathBuf::from(format!("{}.old", old_target.to_string_lossy()));
+        let _ = std::fs::remove_file(old_backup);
+    }
+
+    let _ = parent_pid;
+    let _ = Command::new(new_target)
+        .current_dir(&parent)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn();
+    0
 }
 
 #[cfg(target_os = "windows")]
 fn install_windows(downloaded: &Path, target: &Path, file_name: &str) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
     let dir = temp_dir();
     std::fs::create_dir_all(&dir).map_err(|e| format!("创建目录失败: {e}"))?;
     let staged = dir.join("LanDrop.new.exe");
@@ -422,56 +541,20 @@ fn install_windows(downloaded: &Path, target: &Path, file_name: &str) -> Result<
         .ok_or_else(|| "无法确定新版本文件名".to_string())?;
     let new_target = parent.join(&new_name);
     let old_target = target.to_path_buf();
-
-    // 用 PowerShell 脚本等待旧进程退出，把新 exe 释放到新版本文件名并删除旧 exe，随后启动新版本。
-    // 脚本以 UTF-8 BOM 写入，避免中文路径/用户名在 cmd 代码页下乱码。
     let pid = std::process::id();
-    let script_body = format!(
-        "$ErrorActionPreference = 'SilentlyContinue'\r\n\
-try {{ Wait-Process -Id {pid} -Timeout 120 -ErrorAction SilentlyContinue }} catch {{}}\r\n\
-Start-Sleep -Milliseconds 300\r\n\
-$staged = {staged}\r\n\
-$new = {new}\r\n\
-$old = {old}\r\n\
-$parent = {parent}\r\n\
-Copy-Item -LiteralPath $staged -Destination $new -Force\r\n\
-if (-not (Test-Path -LiteralPath $new)) {{\r\n\
-  Copy-Item -LiteralPath $staged -Destination $old -Force\r\n\
-  Start-Process -FilePath $old -WorkingDirectory $parent\r\n\
-}} else {{\r\n\
-  if ($new -ne $old) {{ Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue }}\r\n\
-  Start-Process -FilePath $new -WorkingDirectory $parent\r\n\
-}}\r\n\
-Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue\r\n\
-Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n",
-        pid = pid,
-        staged = ps_quote(&staged.to_string_lossy()),
-        new = ps_quote(&new_target.to_string_lossy()),
-        old = ps_quote(&old_target.to_string_lossy()),
-        parent = ps_quote(&parent.to_string_lossy()),
-    );
-    let script_path = dir.join("apply-update.ps1");
-    let mut content = String::from("\u{FEFF}");
-    content.push_str(&script_body);
-    std::fs::write(&script_path, content.as_bytes())
-        .map_err(|e| format!("写入更新脚本失败: {e}"))?;
 
-    Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-WindowStyle",
-            "Hidden",
-            "-File",
-        ])
-        .arg(&script_path)
+    // 用下载好的新版本自身作为隐藏更新辅助进程（--apply-update），完全不需要 PowerShell 脚本。
+    Command::new(&staged)
+        .arg("--apply-update")
+        .arg(pid.to_string())
+        .arg(&old_target)
+        .arg(&new_target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
         .spawn()
-        .map_err(|e| format!("启动更新脚本失败: {e}"))?;
+        .map_err(|e| format!("启动更新程序失败: {e}"))?;
 
     schedule_exit();
     Ok("restarting".to_string())
@@ -674,6 +757,13 @@ mod tests {
         );
         assert_eq!(parse_proxy_server("127.0.0.1:7897").as_deref(), Some("http://127.0.0.1:7897"));
         assert_eq!(parse_proxy_server(""), None);
+    }
+
+    #[test]
+    fn test_proxy_for_ureq() {
+        assert_eq!(proxy_for_ureq("socks5h://127.0.0.1:10808"), "socks5://127.0.0.1:10808");
+        assert_eq!(proxy_for_ureq("socks://127.0.0.1:1080"), "socks5://127.0.0.1:1080");
+        assert_eq!(proxy_for_ureq("http://127.0.0.1:7890"), "http://127.0.0.1:7890");
     }
 
     #[test]

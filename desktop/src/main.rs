@@ -776,11 +776,26 @@ fn open_external_url(url: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
-        // 用 cmd /c start 打开，空标题参数避免 URL 里的 & 被当成命令分隔符
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", trimmed])
-            .spawn()
-            .map_err(|e| format!("打开浏览器失败: {e}"))?;
+        // 直接调用 ShellExecuteW，不经过 cmd，避免弹出命令行窗口。
+        use windows::core::PCWSTR;
+        use windows::Win32::UI::Shell::ShellExecuteW;
+        use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+        let op = to_wide_null("open");
+        let target = to_wide_null(trimmed);
+        let hinst = unsafe {
+            ShellExecuteW(
+                None,
+                PCWSTR(op.as_ptr()),
+                PCWSTR(target.as_ptr()),
+                None,
+                None,
+                SW_SHOWNORMAL,
+            )
+        };
+        if (hinst.0 as isize) <= 32 {
+            return Err(format!("打开浏览器失败（错误码 {}）", hinst.0 as isize));
+        }
         return Ok(());
     }
 
@@ -1198,6 +1213,10 @@ fn integrate_linux_desktop() {
 fn integrate_linux_desktop() {}
 
 fn main() {
+    #[cfg(target_os = "windows")]
+    if let Some(code) = lan_drop::update::maybe_run_update_helper() {
+        std::process::exit(code);
+    }
     if let Some(code) = cli::maybe_run_cli() {
         std::process::exit(code);
     }
@@ -1212,6 +1231,7 @@ fn main() {
         config::signal_existing_instance(&cfg_dir);
         return;
     };
+    lan_drop::update::cleanup_update_temp_async();
 
     let app = tauri::Builder::default()
         .setup(move |app| {

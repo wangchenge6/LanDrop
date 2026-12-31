@@ -11,12 +11,16 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -36,6 +40,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
 
@@ -622,6 +627,100 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun mediaKindOfPath(path: String): String? {
+        val clean = path.substringBefore('?').substringBefore('#')
+        val ext = clean.substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "heif", "avif" -> "image"
+            "mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "3gp" -> "video"
+            else -> null
+        }
+    }
+
+    private fun calcMediaSampleSize(width: Int, height: Int, maxDim: Int): Int {
+        var sample = 1
+        val limit = maxDim * 2
+        while ((width / sample) > limit || (height / sample) > limit) {
+            sample *= 2
+        }
+        return sample
+    }
+
+    private fun decodeImageThumbnail(path: String, maxDim: Int): Bitmap? {
+        if (path.startsWith("content://")) {
+            val uri = Uri.parse(path)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = calcMediaSampleSize(bounds.outWidth, bounds.outHeight, maxDim)
+            }
+            return contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+        }
+        val file = File(path)
+        if (!file.isFile) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = calcMediaSampleSize(bounds.outWidth, bounds.outHeight, maxDim)
+        }
+        return BitmapFactory.decodeFile(path, opts)
+    }
+
+    private fun scaleBitmapToMax(src: Bitmap, maxDim: Int): Bitmap {
+        val w = src.width
+        val h = src.height
+        val maxSide = maxOf(w, h)
+        if (maxSide <= maxDim || maxSide <= 0) return src
+        val ratio = maxDim.toFloat() / maxSide.toFloat()
+        val nw = (w * ratio).toInt().coerceAtLeast(1)
+        val nh = (h * ratio).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(src, nw, nh, true)
+    }
+
+    private fun extractVideoFrame(path: String): Bitmap? {
+        val mmr = MediaMetadataRetriever()
+        return try {
+            if (path.startsWith("content://")) {
+                mmr.setDataSource(this, Uri.parse(path))
+            } else {
+                val file = File(path)
+                if (!file.isFile) return null
+                mmr.setDataSource(path)
+            }
+            mmr.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: mmr.getFrameAtTime()
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { mmr.release() } catch (_: Exception) {}
+        }
+    }
+
+    private fun mediaThumbDataUrl(path: String, maxDim: Int): String? {
+        if (path.isBlank()) return null
+        val kind = mediaKindOfPath(path) ?: return null
+        val raw = if (kind == "video") extractVideoFrame(path) else decodeImageThumbnail(path, maxDim)
+        val bmp = raw ?: return null
+        val scaled = try {
+            scaleBitmapToMax(bmp, maxDim)
+        } catch (_: Exception) {
+            bmp
+        }
+        return try {
+            val out = ByteArrayOutputStream()
+            val ok = scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
+            if (!ok || out.size() == 0) null
+            else "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { if (scaled !== bmp) scaled.recycle() } catch (_: Exception) {}
+            try { bmp.recycle() } catch (_: Exception) {}
+        }
+    }
+
     inner class LanDropJsBridge {
         @JavascriptInterface
         fun call(reqId: String, method: String, argsJson: String) {
@@ -735,6 +834,21 @@ class MainActivity : AppCompatActivity() {
                             replyToJs(reqId, true, JSONObject.quote(text))
                         } catch (e: Exception) {
                             replyToJs(reqId, false, JSONObject.quote(e.message ?: "网络请求失败"))
+                        }
+                        return@launch
+                    }
+                    if (method == "media_thumb") {
+                        val path = args.optString("path", "")
+                        val maxDim = args.optInt("max", 480).coerceIn(64, 2048)
+                        try {
+                            val dataUrl = mediaThumbDataUrl(path, maxDim)
+                            if (dataUrl == null) {
+                                replyToJs(reqId, false, JSONObject.quote("无法读取媒体文件"))
+                            } else {
+                                replyToJs(reqId, true, JSONObject.quote(dataUrl))
+                            }
+                        } catch (e: Exception) {
+                            replyToJs(reqId, false, JSONObject.quote(e.message ?: "无法读取媒体文件"))
                         }
                         return@launch
                     }

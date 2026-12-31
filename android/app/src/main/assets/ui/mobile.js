@@ -10,6 +10,7 @@
       "common.save": "保存",
       "common.cancel": "取消",
       "common.close": "关闭",
+    "common.loading": "加载中…",
       "common.device": "设备",
       "common.thisDevice": "本机",
       "common.offlineDevice": "离线设备",
@@ -233,6 +234,7 @@
       "cardAction.cancel": "取消",
       "shareFile.title": "分享给在线用户",
       "shareFile.desc": "选择要分享到的在线用户（可多选）",
+    "shareFile.allOnline": "所有在线设备（{n}）",
       "shareFile.empty": "当前没有其他在线用户",
       "shareFile.send": "发送",
       "shareFile.sending": "发送中…",
@@ -275,6 +277,7 @@
       "common.save": "Save",
       "common.cancel": "Cancel",
       "common.close": "Close",
+    "common.loading": "Loading…",
       "common.device": "Device",
       "common.thisDevice": "This device",
       "common.offlineDevice": "Offline device",
@@ -498,6 +501,7 @@
       "cardAction.cancel": "Cancel",
       "shareFile.title": "Share with online users",
       "shareFile.desc": "Choose online users to share with (multiple allowed)",
+    "shareFile.allOnline": "All online devices ({n})",
       "shareFile.empty": "No other users online right now",
       "shareFile.send": "Send",
       "shareFile.sending": "Sending…",
@@ -707,6 +711,36 @@
   // 分享面板开着时，设备/群组一有变化就刷新它的目标列表
   let shareSheetRefresh = null;
 
+  // 动态弹窗统一管理：同一时间只保留一个弹窗，避免长按/系统分享重复触发叠出两个窗口
+  let activeMobileModal = null;
+
+  function showMobileModal(overlay, cleanup) {
+    if (activeMobileModal) {
+      const prev = activeMobileModal;
+      activeMobileModal = null;
+      try { prev.close(true); } catch (_) { try { prev.overlay.remove(); } catch (_) {} }
+    }
+    const entry = {
+      overlay,
+      close(replacing) {
+        if (activeMobileModal === entry) activeMobileModal = null;
+        try { if (cleanup) cleanup(!!replacing); } catch (_) {}
+        try { overlay.remove(); } catch (_) {}
+      },
+    };
+    activeMobileModal = entry;
+    document.body.appendChild(overlay);
+    return entry;
+  }
+
+  function closeActiveMobileModal() {
+    if (!activeMobileModal) return false;
+    const cur = activeMobileModal;
+    activeMobileModal = null;
+    try { cur.close(false); } catch (_) {}
+    return true;
+  }
+
   const $ = (id) => document.getElementById(id);
   const el = {
     homeView: $("homeView"),
@@ -815,6 +849,132 @@
     if (["xls", "xlsx", "csv"].includes(ext)) return { label: "XLS", color: "#059669" };
     if (["apk", "exe", "msi"].includes(ext)) return { label: "APP", color: "#4f46e5" };
     return { label: name.includes(".") ? ext.toUpperCase().slice(0, 4) : "FILE", color: "#64748b" };
+  }
+
+  // ---------- 图片 / 视频缩略图与大图查看 ----------
+  const MEDIA_IMAGE_EXTS = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "heif", "avif"];
+  const MEDIA_VIDEO_EXTS = ["mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "3gp"];
+  const mediaThumbCache = new Map();
+
+  function mediaPreviewKind(name, isDir) {
+    if (isDir) return null;
+    const raw = String(name || "");
+    if (!raw.includes(".")) return null;
+    const ext = (raw.split(".").pop() || "").toLowerCase();
+    if (MEDIA_IMAGE_EXTS.includes(ext)) return "image";
+    if (MEDIA_VIDEO_EXTS.includes(ext)) return "video";
+    return null;
+  }
+
+  function mediaThumbPlaceholder(className, path, kind, name) {
+    return `<div class="${className} m-media-thumb" data-media-path="${esc(path)}" data-media-kind="${kind}" data-media-name="${esc(name || "")}"></div>`;
+  }
+
+  function hydrateMediaPreviews(root) {
+    if (!root) return;
+    root.querySelectorAll(".m-media-thumb[data-media-path]").forEach((mediaEl) => {
+      const path = mediaEl.dataset.mediaPath;
+      const kind = mediaEl.dataset.mediaKind || "image";
+      if (!path) return;
+      const cacheKey = `${path}|480`;
+      const apply = (url) => {
+        if (!url) {
+          mediaEl.remove();
+          return;
+        }
+        mediaEl.classList.add("ready");
+        mediaEl.innerHTML = `<img src="${url}" alt="" draggable="false" />` +
+          (kind === "video"
+            ? `<span class="m-media-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>`
+            : "");
+      };
+      if (mediaThumbCache.has(cacheKey)) {
+        const cached = mediaThumbCache.get(cacheKey);
+        if (cached) apply(cached); else mediaEl.remove();
+        return;
+      }
+      callNative("media_thumb", { path, max: 480 })
+        .then((url) => {
+          mediaThumbCache.set(cacheKey, url || "");
+          apply(url);
+        })
+        .catch(() => {
+          mediaThumbCache.set(cacheKey, "");
+          mediaEl.remove();
+        });
+    });
+  }
+
+  let mobileMediaViewerKeyHandler = null;
+
+  function closeMobileMediaViewer() {
+    const box = document.getElementById("mobileMediaViewer");
+    const existed = Boolean(box);
+    if (box) box.remove();
+    if (mobileMediaViewerKeyHandler) {
+      document.removeEventListener("keydown", mobileMediaViewerKeyHandler, true);
+      mobileMediaViewerKeyHandler = null;
+    }
+    return existed;
+  }
+
+  async function openMobileMediaViewer(path, kind, name) {
+    if (!path) return;
+    closeMobileMediaViewer();
+    const overlay = document.createElement("div");
+    overlay.id = "mobileMediaViewer";
+    overlay.className = "m-media-viewer";
+    overlay.innerHTML = `
+      <button type="button" class="m-media-viewer-close" aria-label="${esc(t("common.close"))}">✕</button>
+      <div class="m-media-viewer-body"><div class="m-media-viewer-loading">${esc(t("common.loading"))}</div></div>
+      <div class="m-media-viewer-caption">${esc(name || "")}</div>
+    `;
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target.closest(".m-media-viewer-close")) closeMobileMediaViewer();
+    });
+    document.body.appendChild(overlay);
+    mobileMediaViewerKeyHandler = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMobileMediaViewer();
+      }
+    };
+    document.addEventListener("keydown", mobileMediaViewerKeyHandler, true);
+
+    const body = overlay.querySelector(".m-media-viewer-body");
+    if (kind === "video") {
+      body.innerHTML = `<div class="m-media-viewer-video" data-media-path="${esc(path)}" data-media-kind="video" data-media-name="${esc(name || "")}"><img src="${esc(mediaThumbCache.get(`${path}|480`) || "")}" alt="" /><span class="m-media-viewer-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></div>`;
+      const vEl = body.querySelector(".m-media-viewer-video");
+      if (!mediaThumbCache.get(`${path}|480`)) {
+        try {
+          const url = await callNative("media_thumb", { path, max: 1400 });
+          if (url && vEl.isConnected) {
+            vEl.querySelector("img").src = url;
+            mediaThumbCache.set(`${path}|480`, url);
+          }
+        } catch (_) {}
+      }
+      vEl.addEventListener("click", async () => {
+        try { await callNative("open_file", { path }); } catch (e) { toast(String(e), "error"); }
+      });
+      return;
+    }
+    try {
+      const cacheKey = `${path}|1400`;
+      let url = mediaThumbCache.get(cacheKey);
+      if (!url) {
+        url = await callNative("media_thumb", { path, max: 1600 });
+        if (url) mediaThumbCache.set(cacheKey, url);
+      }
+      if (!overlay.isConnected) return;
+      if (!url) throw new Error(t("file.openShort"));
+      body.innerHTML = `<img class="m-media-viewer-img" src="${url}" alt="${esc(name || "")}" />`;
+      const img = body.querySelector("img");
+      img.addEventListener("click", (e) => e.stopPropagation());
+    } catch (e) {
+      body.innerHTML = `<div class="m-media-viewer-loading">${esc(String(e || ""))}</div>`;
+    }
   }
 
   function toast(msg, kind = "info", ms = 2500) {
@@ -1457,7 +1617,12 @@
     const rem = Math.max(0, stats.expectedTotal - preview.length);
     const rows = preview.map((ss) => {
       const b = badgeInfo(ss.slot.file_name, ss.slot.is_dir);
-      return `<div class="m-bundle-prev-row"><span class="m-bundle-dot" style="background:${b.color}"></span><span class="m-bundle-prev-name">${esc(ss.slot.file_name)}</span><span class="m-bundle-prev-size">${esc(fmtBytes(ss.slot.file_size))}</span></div>`;
+      const mediaKind = mediaPreviewKind(ss.slot.file_name, ss.slot.is_dir);
+      const canMedia = Boolean(mediaKind && ss.savePath && (bundle.outgoing || ss.status === "completed"));
+      const lead = canMedia
+        ? mediaThumbPlaceholder("m-bundle-media", ss.savePath, mediaKind, ss.slot.file_name)
+        : `<span class="m-bundle-dot" style="background:${b.color}"></span>`;
+      return `<div class="m-bundle-prev-row">${lead}<span class="m-bundle-prev-name">${esc(ss.slot.file_name)}</span><span class="m-bundle-prev-size">${esc(fmtBytes(ss.slot.file_size))}</span></div>`;
     }).join("");
     const more = rem > 0 ? `<div class="m-bundle-more">${esc(t("bundle.moreFiles", { n: rem }))}</div>` : "";
     let btns = "";
@@ -1537,9 +1702,13 @@
     const icon = b.isDir
       ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
       : esc(b.label);
+    const mediaKind = mediaPreviewKind(item.file_name, item.is_dir);
+    const showMedia = Boolean(mediaKind && item.save_path && (item.status === "completed" || item.outgoing));
+    const mediaHtml = showMedia ? mediaThumbPlaceholder("m-file-media", item.save_path, mediaKind, item.file_name) : "";
     return {
       pendingIn: !item.outgoing && item.status === "pending",
       html: `
+        ${mediaHtml}
         <div class="m-file-head">
           <div class="m-file-badge" style="background:${b.color}">${icon}</div>
           <div class="m-file-info">
@@ -1575,16 +1744,24 @@
       row.innerHTML = `${showSender ? `<div class="m-sender">${esc(senderText)}</div>` : ""}<div class="m-file-card m-bundle-card ${built.pendingIn ? "pending-in" : ""}" data-bid="${esc(item.batch_id)}" data-st="${esc(built.stats.status)}" data-sig="${esc(built.stats.actSig)}" data-sc="${built.stats.slotStats.length}">${built.html}</div><div class="m-meta"><span>${fmtTime(item.timestamp)}</span></div>`;
       row.querySelector(".m-bundle-card").addEventListener("click", (e) => onBundleClick(e, item.batch_id, roomId));
       bindMobileCardLongPress(row.querySelector(".m-bundle-card"), roomId);
+      hydrateMediaPreviews(row);
     } else {
       const built = fileCardHtml(item);
       row.innerHTML = `${showSender ? `<div class="m-sender">${esc(senderText)}</div>` : ""}<div class="m-file-card ${built.pendingIn ? "pending-in" : ""}" data-tid="${esc(item.id)}" data-st="${esc(item.status)}">${built.html}</div><div class="m-meta"><span>${fmtTime(item.timestamp)}</span></div>`;
       row.querySelector(".m-file-card").addEventListener("click", (e) => onFileAction(e, item.id, roomId));
       bindMobileCardLongPress(row.querySelector(".m-file-card"), roomId);
+      hydrateMediaPreviews(row);
     }
     return row;
   }
 
   async function onBundleClick(e, batchId, roomId) {
+    const mediaEl = e.target.closest(".m-media-thumb");
+    if (mediaEl) {
+      e.stopPropagation();
+      openMobileMediaViewer(mediaEl.dataset.mediaPath, mediaEl.dataset.mediaKind, mediaEl.dataset.mediaName);
+      return;
+    }
     const btn = e.target.closest("[data-act]");
     if (!btn) { openBundleModal(roomId, batchId); return; }
     e.stopPropagation();
@@ -1658,6 +1835,12 @@
   }
 
   async function onFileAction(e, tid, roomId) {
+    const mediaEl = e.target.closest(".m-media-thumb");
+    if (mediaEl) {
+      e.stopPropagation();
+      openMobileMediaViewer(mediaEl.dataset.mediaPath, mediaEl.dataset.mediaKind, mediaEl.dataset.mediaName);
+      return;
+    }
     const btn = e.target.closest("[data-act]");
     if (!btn) return;
     const act = btn.dataset.act;
@@ -1702,23 +1885,30 @@
     return { roomId, paths: [item.save_path], label: item.file_name || t("shareFile.filesSummary", { n: 1 }) };
   }
 
+  let lastMobileCardActionOpenAt = 0;
+
   function openMobileCardActions(roomId, card) {
+    const now = Date.now();
+    if (now - lastMobileCardActionOpenAt < 650) return;
     const ctx = mobileCardShareCtx(roomId, card);
     if (!ctx) {
       toast(t("shareFile.noFile"), "info", 1800);
       return;
     }
+    lastMobileCardActionOpenAt = now;
     const overlay = document.createElement("div");
-    overlay.style.cssText = "position:fixed;inset:0;z-index:220;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;";
+    overlay.className = "m-dlg-overlay";
+    overlay.style.zIndex = "220";
     const sheet = document.createElement("div");
-    sheet.style.cssText =
-      "width:100%;max-width:520px;background:var(--surface,#fff);color:var(--text,#111);" +
-      "border-radius:18px 18px 0 0;padding:16px 14px calc(14px + var(--safe-bot, 0px));box-sizing:border-box;" +
-      "box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+    sheet.className = "m-dlg";
+    sheet.style.maxWidth = "360px";
     const head = document.createElement("div");
     head.style.cssText = "font-size:13px;font-weight:600;color:var(--text,#111);margin-bottom:10px;word-break:break-all;";
     head.textContent = ctx.label || "";
     sheet.appendChild(head);
+
+    let modal = null;
+    const closeModal = () => { if (modal) modal.close(); };
 
     const shareBtn = document.createElement("button");
     shareBtn.type = "button";
@@ -1728,7 +1918,7 @@
     shareBtn.innerHTML = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary,#2563eb);flex-shrink:0;"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span></span>`;
     shareBtn.querySelector("span").textContent = t("cardAction.share");
     shareBtn.addEventListener("click", () => {
-      overlay.remove();
+      closeModal();
       openMobileSharePeersSheet(ctx);
     });
     sheet.appendChild(shareBtn);
@@ -1738,21 +1928,24 @@
     cancelBtn.style.cssText =
       "width:100%;margin-top:10px;padding:13px 12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:transparent;color:var(--text-2,#475569);font-size:14px;";
     cancelBtn.textContent = t("cardAction.cancel");
-    cancelBtn.addEventListener("click", () => overlay.remove());
+    cancelBtn.addEventListener("click", closeModal);
     sheet.appendChild(cancelBtn);
 
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
     overlay.appendChild(sheet);
-    document.body.appendChild(overlay);
+    modal = showMobileModal(overlay);
   }
 
   function openMobileSharePeersSheet(ctx) {
     const overlay = document.createElement("div");
-    overlay.style.cssText = "position:fixed;inset:0;z-index:225;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
+    overlay.className = "m-dlg-overlay";
+    overlay.style.zIndex = "225";
     const sheet = document.createElement("div");
-    sheet.style.cssText =
-      "width:100%;max-width:520px;max-height:80vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#111);" +
-      "border-radius:18px 18px 0 0;padding:16px 14px calc(14px + var(--safe-bot, 0px));box-sizing:border-box;box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+    sheet.className = "m-dlg m-dlg-col";
+    sheet.style.maxWidth = "440px";
+
+    let modal = null;
+    const closeModal = () => { if (modal) modal.close(); };
 
     const title = document.createElement("div");
     title.style.cssText = "font-size:16px;font-weight:600;margin-bottom:4px;";
@@ -1768,22 +1961,31 @@
     list.style.cssText = "flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0;min-height:60px;";
     sheet.appendChild(list);
 
+    const peerInputs = () => Array.from(list.querySelectorAll('input[type="checkbox"]:not([data-all])'));
+
     const renderPeers = () => {
       const peers = Array.from(state.peers.values()).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
       if (!peers.length) {
         list.innerHTML = `<div style="padding:22px 8px;text-align:center;color:var(--text-3,#94a3b8);font-size:13px;">${esc(t("shareFile.empty"))}</div>`;
         return;
       }
-      list.innerHTML = peers.map((p) => {
+      const allRow = `<label class="m-share-row m-share-all-row">
+          <input type="checkbox" data-all="1" style="width:18px;height:18px;flex-shrink:0;accent-color:var(--primary,#2563eb);" />
+          <span class="m-share-meta">
+            <span class="m-share-name">${esc(t("shareFile.allOnline", { n: peers.length }))}</span>
+          </span>
+        </label>`;
+      const rows = peers.map((p) => {
         const sub = p.ip ? `${p.ip}:${p.tcp_port || ""}`.replace(/:$/, "") : "";
-        return `<label style="display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:var(--surface-2,#f8fafc);">
+        return `<label class="m-share-row">
           <input type="checkbox" value="${esc(p.id)}" style="width:18px;height:18px;flex-shrink:0;accent-color:var(--primary,#2563eb);" />
-          <span style="display:flex;flex-direction:column;min-width:0;gap:1px;">
-            <span style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name || "")}</span>
-            ${sub ? `<span style="font-size:11px;color:var(--text-3,#94a3b8);">${esc(sub)}</span>` : ""}
+          <span class="m-share-meta">
+            <span class="m-share-name">${esc(p.name || "")}</span>
+            ${sub ? `<span class="m-share-sub">${esc(sub)}</span>` : ""}
           </span>
         </label>`;
       }).join("");
+      list.innerHTML = allRow + rows;
     };
     renderPeers();
 
@@ -1798,7 +2000,7 @@
     cancel.style.cssText =
       "flex:1;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:transparent;color:var(--text-2,#475569);font-size:14px;";
     cancel.textContent = t("cardAction.cancel");
-    cancel.addEventListener("click", () => overlay.remove());
+    cancel.addEventListener("click", closeModal);
 
     const send = document.createElement("button");
     send.type = "button";
@@ -1808,7 +2010,7 @@
     send.textContent = t("shareFile.send");
     send.addEventListener("click", async () => {
       if (send.disabled) return;
-      const selected = Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value);
+      const selected = peerInputs().filter((c) => c.checked).map((c) => c.value);
       if (!selected.length) return;
       send.disabled = true;
       send.style.opacity = ".7";
@@ -1829,7 +2031,7 @@
       send.style.opacity = "1";
       send.textContent = t("shareFile.send");
       if (okCount > 0) {
-        overlay.remove();
+        closeModal();
         toast(t("shareFile.sent", { n: okCount }), "success", 2200);
       } else {
         const msg = lastErr || t("shareFile.noFile");
@@ -1838,19 +2040,32 @@
       }
     });
 
-    list.addEventListener("change", () => {
-      const n = list.querySelectorAll('input[type="checkbox"]:checked').length;
+    const syncSendState = () => {
+      const n = peerInputs().filter((c) => c.checked).length;
       send.disabled = n === 0;
       send.style.opacity = n === 0 ? ".5" : "1";
+    };
+
+    list.addEventListener("change", (e) => {
+      const target = e.target;
+      if (!target || target.type !== "checkbox") return;
+      const inputs = peerInputs();
+      const allInput = list.querySelector('input[data-all]');
+      if (target.dataset && target.dataset.all) {
+        inputs.forEach((c) => { c.checked = target.checked; });
+      } else if (allInput) {
+        allInput.checked = inputs.length > 0 && inputs.every((c) => c.checked);
+      }
+      syncSendState();
     });
 
     row.appendChild(cancel);
     row.appendChild(send);
     sheet.appendChild(row);
 
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
     overlay.appendChild(sheet);
-    document.body.appendChild(overlay);
+    modal = showMobileModal(overlay);
   }
 
   function bindMobileCardLongPress(cardEl, roomId) {
@@ -1872,7 +2087,7 @@
       timer = setTimeout(() => {
         timer = null;
         fired = true;
-        cardLongPressSuppressUntil = Date.now() + 500;
+        cardLongPressSuppressUntil = Date.now() + 800;
         try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
         openMobileCardActions(roomId, cardEl);
       }, 480);
@@ -1897,6 +2112,7 @@
     }, true);
     cardEl.addEventListener("contextmenu", (e) => {
       e.preventDefault();
+      if (Date.now() < cardLongPressSuppressUntil) return;
       openMobileCardActions(roomId, cardEl);
     });
   }
@@ -2019,6 +2235,7 @@
               card.dataset.sig = built.stats.actSig;
               card.dataset.sc = String(built.stats.slotStats.length);
               card.innerHTML = built.html;
+              hydrateMediaPreviews(card);
             }
           }
         }
@@ -2069,6 +2286,7 @@
             card.className = `m-file-card ${built.pendingIn ? "pending-in" : ""}`;
             card.dataset.st = item.status;
             card.innerHTML = built.html;
+            hydrateMediaPreviews(card);
           }
         }
       }
@@ -2099,6 +2317,7 @@
           card.className = `m-file-card ${built.pendingIn ? "pending-in" : ""}`;
           card.dataset.st = existing.status;
           card.innerHTML = built.html;
+          hydrateMediaPreviews(card);
         }
       }
       if (changedSt) renderPeers();
@@ -2251,6 +2470,8 @@
   };
 
   window.__handleAndroidBack = () => {
+    if (closeMobileMediaViewer()) return true;
+    if (closeActiveMobileModal()) return true;
     for (const m of [el.bundleModal, el.nicModal, el.groupModal, el.addPeerModal, el.renameModal]) {
       if (m && !m.classList.contains("hidden")) {
         if (m === el.bundleModal) closeBundleModal();
@@ -2437,14 +2658,14 @@
     if (!updateInfo) return;
     const current = state.self?.version || "";
     const overlay = document.createElement("div");
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
+    overlay.className = "m-dlg-overlay";
+    overlay.style.zIndex = "210";
 
     const sheet = document.createElement("div");
-    sheet.style.cssText =
-      "width:100%;max-width:520px;max-height:82vh;overflow-y:auto;background:var(--surface,#fff);color:var(--text,#111);" +
-      "border-radius:18px 18px 0 0;padding:16px 14px calc(18px + var(--safe-bot, 0px));box-sizing:border-box;" +
-      "box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+    sheet.className = "m-dlg";
+
+    let modal = null;
+    const closeModal = () => { if (modal) modal.close(); };
 
     const title = document.createElement("div");
     title.style.cssText = "font-size:16px;font-weight:600;margin-bottom:2px;";
@@ -2475,7 +2696,7 @@
     later.style.cssText =
       "flex:1;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:transparent;color:var(--text-2,#475569);font-size:14px;";
     later.textContent = t("update.later");
-    later.addEventListener("click", () => overlay.remove());
+    later.addEventListener("click", () => closeModal());
 
     const now = document.createElement("button");
     now.type = "button";
@@ -2500,7 +2721,7 @@
         });
         state_.textContent = t("update.installingHint");
         now.textContent = t("update.installed");
-        setTimeout(() => overlay.remove(), 1200);
+        setTimeout(() => closeModal(), 1200);
       } catch (e) {
         state_.textContent = `${t("update.failedPrefix")}${String(e)}`;
         now.disabled = false;
@@ -2514,10 +2735,10 @@
     sheet.appendChild(row);
 
     overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) overlay.remove();
+      if (e.target === overlay) closeModal();
     });
     overlay.appendChild(sheet);
-    document.body.appendChild(overlay);
+    modal = showMobileModal(overlay);
   }
 
   function formatReleaseDate(iso) {
@@ -2530,14 +2751,14 @@
 
   function openChangelogSheet() {
     const overlay = document.createElement("div");
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:215;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
+    overlay.className = "m-dlg-overlay";
+    overlay.style.zIndex = "215";
 
     const sheet = document.createElement("div");
-    sheet.style.cssText =
-      "width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#111);" +
-      "border-radius:18px 18px 0 0;padding:16px 14px calc(16px + var(--safe-bot, 0px));box-sizing:border-box;" +
-      "box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+    sheet.className = "m-dlg m-dlg-col";
+
+    let modal = null;
+    const closeModal = () => { if (modal) modal.close(); };
 
     const title = document.createElement("div");
     title.style.cssText = "font-size:16px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;";
@@ -2547,7 +2768,7 @@
     closeBtn.type = "button";
     closeBtn.textContent = "✕";
     closeBtn.style.cssText = "border:none;background:transparent;color:var(--text-3,#94a3b8);font-size:16px;padding:4px 6px;";
-    closeBtn.addEventListener("click", () => overlay.remove());
+    closeBtn.addEventListener("click", () => closeModal());
     title.appendChild(titleText);
     title.appendChild(closeBtn);
     sheet.appendChild(title);
@@ -2642,10 +2863,10 @@
     };
 
     overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) overlay.remove();
+      if (e.target === overlay) closeModal();
     });
     overlay.appendChild(sheet);
-    document.body.appendChild(overlay);
+    modal = showMobileModal(overlay);
     load();
   }
 
@@ -2673,13 +2894,15 @@
 
   function openShareSheet(items, text) {
     const overlay = document.createElement("div");
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
+    overlay.className = "m-dlg-overlay";
+    overlay.style.zIndex = "200";
 
     const sheet = document.createElement("div");
-    sheet.style.cssText =
-      "width:100%;max-width:520px;max-height:76vh;overflow-y:auto;background:var(--surface,#fff);color:var(--text,#111);" +
-      "border-radius:18px 18px 0 0;padding:16px 14px 22px;box-sizing:border-box;box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+    sheet.className = "m-dlg";
+
+    let modal = null;
+    let closed = false;
+    const closeModal = () => { if (modal) modal.close(); };
 
     const title = document.createElement("div");
     title.style.cssText = "font-size:16px;font-weight:600;margin-bottom:4px;";
@@ -2709,8 +2932,6 @@
     statusEl.style.cssText = "font-size:12px;color:var(--text-3,#888);margin:2px 2px 10px;min-height:16px;";
     sheet.appendChild(statusEl);
 
-    let closed = false;
-
     function renderShareTargets() {
       if (closed) return;
       const targets = collectShareTargets();
@@ -2731,9 +2952,7 @@
           row.addEventListener("click", () => toast(t("peer.offlineDesc"), "info", 1600));
         } else {
           row.addEventListener("click", async () => {
-            closed = true;
-            shareSheetRefresh = null;
-            overlay.remove();
+            closeModal();
             await sendSharedTo(tg.id, items, text);
           });
         }
@@ -2763,22 +2982,17 @@
     cancel.style.cssText =
       "width:100%;padding:12px;margin-top:2px;border:none;border-radius:12px;background:transparent;color:var(--text-3,#888);font-size:13px;";
     cancel.textContent = t("common.cancel") || "取消";
-    cancel.addEventListener("click", () => {
-      closed = true;
-      shareSheetRefresh = null;
-      overlay.remove();
-    });
+    cancel.addEventListener("click", () => closeModal());
     sheet.appendChild(cancel);
 
     overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) {
-        closed = true;
-        shareSheetRefresh = null;
-        overlay.remove();
-      }
+      if (e.target === overlay) closeModal();
     });
     overlay.appendChild(sheet);
-    document.body.appendChild(overlay);
+    modal = showMobileModal(overlay, () => {
+      closed = true;
+      shareSheetRefresh = null;
+    });
   }
 
   async function sendSharedTo(roomId, items, text) {
@@ -2795,10 +3009,18 @@
     }
   }
 
+  let lastIncomingShareKey = "";
+  let lastIncomingShareAt = 0;
+
   function handleIncomingShare(payload) {
     const items = (payload.items || []).filter((i) => i && i.path);
     const text = (payload.text || "").trim();
     if (!items.length && !text) return;
+    const key = `${items.map((i) => i.path).join("|")}#${text}`;
+    const now = Date.now();
+    if (key === lastIncomingShareKey && now - lastIncomingShareAt < 1500) return;
+    lastIncomingShareKey = key;
+    lastIncomingShareAt = now;
     openShareSheet(items, text);
   }
 

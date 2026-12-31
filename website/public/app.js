@@ -298,10 +298,10 @@
     tag: "0.4.7",
     htmlUrl: "https://github.com/wangchenge6/LanDrop/releases/latest",
     assets: {
-      exe: { name: "LanDrop-0.4.7-x64.exe", size: 4433920, url: "https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.7-x64.exe", sha256: "03ff46e5b5c1e80125ef3e89c5e67c8e33f4ea5eebc84cabbd26fd109e4d56a2" },
-      apk: { name: "LanDrop-0.4.7-universal.apk", size: 2741016, url: "https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.7-universal.apk", sha256: "a2454d6edc39eb3ecde18290428e36e066aa092782199436cd46c5f86b9ed921" },
-      deb: { name: "LanDrop-0.4.7-amd64.deb", size: 1900168, url: "https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.7-amd64.deb", sha256: "0dc79ca580cfd80c07eb57b3bc7c84db8e39e21e79d74208df6013165caf5d09" },
-      appimage: { name: "LanDrop-0.4.7-amd64.AppImage", size: 3262968, url: "https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.7-amd64.AppImage", sha256: "13d5a047ddd0a59b21628e0706e93118823aee84b1cd069d8c9f3db042636f83" },
+      exe: { name: "LanDrop-0.4.7-x64.exe", size: 4605440, url: "https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.7-x64.exe", sha256: "8935a69722ef1b17556524899f3b908015cf3e79892fae5540da031270f7c32b" },
+      apk: { name: "LanDrop-0.4.7-universal.apk", size: 2745996, url: "https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.7-universal.apk", sha256: "63f358dfb1e47bdb65c3eef0118f0a4e8e153b76d71af0f96d2d5507f7f90c22" },
+      deb: { name: "LanDrop-0.4.7-amd64.deb", size: 1962932, url: "https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.7-amd64.deb", sha256: "2cf7c230d68a7bda5479da1d478ca38dc54396b9ddf22b48d38ebd120d6c20a2" },
+      appimage: { name: "LanDrop-0.4.7-amd64.AppImage", size: 3340792, url: "https://github.com/wangchenge6/LanDrop/releases/latest/download/LanDrop-0.4.7-amd64.AppImage", sha256: "2ab19d31a11e7bb3ff7251f3fcb9da3ec68c9512d0905637e19f7a1057142557" },
     },
   };
 

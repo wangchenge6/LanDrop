@@ -1026,6 +1026,101 @@
     return { label: ext.toUpperCase().slice(0, 4), color: "#475569" };
   }
 
+  // ---------- 图片 / 视频缩略图与大图查看 ----------
+  const MEDIA_IMAGE_EXTS = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "ico", "heic", "avif"];
+  const MEDIA_VIDEO_EXTS = ["mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v"];
+
+  function mediaPreviewKind(name, isDir) {
+    if (isDir) return null;
+    const raw = String(name || "");
+    if (!raw.includes(".")) return null;
+    const ext = (raw.split(".").pop() || "").toLowerCase();
+    if (MEDIA_IMAGE_EXTS.includes(ext)) return "image";
+    if (MEDIA_VIDEO_EXTS.includes(ext)) return "video";
+    return null;
+  }
+
+  function tauriAssetUrl(path) {
+    if (!path) return "";
+    try {
+      const convert = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.convertFileSrc;
+      return typeof convert === "function" ? convert(path) : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function mediaPreviewInfo(name, isDir, path) {
+    if (!path) return null;
+    const kind = mediaPreviewKind(name, isDir);
+    if (!kind) return null;
+    const url = tauriAssetUrl(path);
+    if (!url) return null;
+    return { kind, path, url };
+  }
+
+  function desktopMediaPreviewHtml(media, className, name) {
+    const playBadge = media.kind === "video"
+      ? `<span class="media-play-badge"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>`
+      : "";
+    const content = media.kind === "video"
+      ? `<video src="${escapeHtml(media.url)}" preload="metadata" muted playsinline></video>${playBadge}`
+      : `<img src="${escapeHtml(media.url)}" alt="${escapeHtml(name || "")}" loading="lazy" draggable="false" />`;
+    return `<div class="${className} m-media-preview" data-media-path="${escapeHtml(media.path)}" data-media-kind="${media.kind}" data-media-name="${escapeHtml(name || "")}" title="点击查看大图">${content}</div>`;
+  }
+
+  let mediaLightboxKeyHandler = null;
+
+  function closeMediaLightbox() {
+    const box = document.getElementById("mediaLightbox");
+    if (box) {
+      const video = box.querySelector("video");
+      if (video) {
+        try { video.pause(); } catch {}
+      }
+      box.remove();
+    }
+    if (mediaLightboxKeyHandler) {
+      document.removeEventListener("keydown", mediaLightboxKeyHandler, true);
+      mediaLightboxKeyHandler = null;
+    }
+  }
+
+  function openMediaLightbox(path, kind, name) {
+    const url = tauriAssetUrl(path);
+    if (!url) {
+      toast(t("file.openFile"), "error");
+      return;
+    }
+    closeMediaLightbox();
+    const overlay = document.createElement("div");
+    overlay.id = "mediaLightbox";
+    overlay.className = "media-lightbox";
+    const content = kind === "video"
+      ? `<video class="media-lightbox-content" src="${escapeHtml(url)}" controls autoplay playsinline></video>`
+      : `<img class="media-lightbox-content" src="${escapeHtml(url)}" alt="${escapeHtml(name || "")}" />`;
+    const closeLabel = typeof t === "function" ? t("common.close") : "关闭";
+    overlay.innerHTML = `
+      <button type="button" class="media-lightbox-close" aria-label="${escapeHtml(closeLabel)}" title="${escapeHtml(closeLabel)}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+      ${content}
+      <div class="media-lightbox-caption">${escapeHtml(name || "")}</div>
+    `;
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target.closest(".media-lightbox-close")) closeMediaLightbox();
+    });
+    document.body.appendChild(overlay);
+    mediaLightboxKeyHandler = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMediaLightbox();
+      }
+    };
+    document.addEventListener("keydown", mediaLightboxKeyHandler, true);
+  }
+
   function toast(msg, kind = "info", duration = 2800) {
     const node = document.createElement("div");
     node.className = `toast ${kind}`;
@@ -2143,8 +2238,14 @@
     const remaining = Math.max(0, stats.expectedTotal - previewItems.length);
     const previewRows = previewItems.map((ss) => {
       const b = fileBadgeInfo(ss.slot.file_name, ss.slot.is_dir);
+      const media = (bundle.outgoing || ss.status === "completed") && ss.savePath
+        ? mediaPreviewInfo(ss.slot.file_name, ss.slot.is_dir, ss.savePath)
+        : null;
+      const lead = media
+        ? desktopMediaPreviewHtml(media, "bundle-preview-media", ss.slot.file_name)
+        : `<span class="bundle-preview-dot" style="background:${b.color}"></span>`;
       return `<div class="bundle-preview-row">
-        <span class="bundle-preview-dot" style="background:${b.color}"></span>
+        ${lead}
         <span class="bundle-preview-name">${escapeHtml(ss.slot.file_name)}</span>
         <span class="bundle-preview-size">${escapeHtml(formatBytes(ss.slot.file_size))}</span>
       </div>`;
@@ -2288,10 +2389,14 @@
     const iconHtml = badge.isDir
       ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
       : escapeHtml(badge.label);
+    const media = (item.status === "completed" || item.outgoing)
+      ? mediaPreviewInfo(item.file_name, item.is_dir, item.save_path)
+      : null;
 
     return {
       pendingIn: !item.outgoing && item.status === "pending",
       html: `
+        ${media ? desktopMediaPreviewHtml(media, "file-media", item.file_name) : ""}
         <div class="file-head">
           <div class="file-ext" style="background:${badge.color}">${iconHtml}</div>
           <div class="file-info">
@@ -2420,6 +2525,12 @@
   }
 
   async function onBundleCardClick(e, batchId, roomId) {
+    const mediaEl = e.target.closest(".m-media-preview");
+    if (mediaEl) {
+      e.stopPropagation();
+      openMediaLightbox(mediaEl.dataset.mediaPath, mediaEl.dataset.mediaKind, mediaEl.dataset.mediaName);
+      return;
+    }
     const btn = e.target.closest("button[data-act]");
     if (!btn) {
       openBundleModal(roomId, batchId);
@@ -2553,6 +2664,12 @@
   }
 
   async function onFileCardAction(e, transferId, roomId) {
+    const mediaEl = e.target.closest(".m-media-preview");
+    if (mediaEl) {
+      e.stopPropagation();
+      openMediaLightbox(mediaEl.dataset.mediaPath, mediaEl.dataset.mediaKind, mediaEl.dataset.mediaName);
+      return;
+    }
     const btn = e.target.closest("button[data-act]");
     if (!btn) return;
     const act = btn.dataset.act;
