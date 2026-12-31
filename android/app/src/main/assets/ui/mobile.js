@@ -28,10 +28,10 @@
       "settings.nav.transfer": "传输",
       "settings.nav.network": "网络",
       "settings.nav.about": "关于",
-      "settings.vpnTitle": "VPN / WireGuard",
-      "settings.vpnActive": "已启用 · {n} 个",
-      "settings.vpnIdle": "未检测到隧道",
-      "settings.vpnEmpty": "暂未检测到 WireGuard / ZeroTier / Tailscale 等 VPN 虚拟网卡，连接后点“立即扫描”。",
+      "settings.vpnTitle": "虚拟网络",
+      "settings.vpnActive": "已启用 · {n} 个虚拟网络",
+      "settings.vpnIdle": "未检测到虚拟网络",
+      "settings.vpnEmpty": "暂未检测到虚拟网络网卡（如 WireGuard / ZeroTier / Tailscale / OpenVPN 等），连接后点“立即扫描”。",
       "settings.vpnRescan": "立即扫描",
       "settings.vpnRoutes": "路由：{routes}",
       "settings.aboutTagline": "去中心化局域网与异地组网快传",
@@ -107,8 +107,8 @@
       "nic.empty": "暂未检测到可用局域网网卡，请检查 Wi-Fi 或热点连接后点右上角刷新。",
       "nic.autoItemSub": "同时扫描并显示 {n} 个活跃网卡上的在线设备",
       "nic.kind.hotspot": "热点",
-      "nic.kind.vpn": "VPN / 虚拟",
-      "nic.vpnBadge": "VPN",
+      "nic.kind.vpn": "虚拟网络",
+      "nic.vpnBadge": "虚拟网络",
       "nic.kind.wifi": "Wi-Fi",
       "nic.kind.eth": "有线 / USB",
       "nic.kind.cell": "移动网络",
@@ -189,6 +189,7 @@
       "toast.copied": "已复制：{addr}",
       "toast.scanned": "已重新扫描局域网",
       "toast.cannotPaste": "剪贴板里没有可粘贴的内容",
+      "toast.needTarget": "请先选择一个在线用户或群组",
       "toast.nameEmpty": "设备名称不能为空",
       "toast.nameChanged": "设备名称已改为「{name}」",
       "toast.sendFailed": "发送失败",
@@ -202,8 +203,10 @@
       "update.checking": "检查中...",
       "update.latest": "已是最新版本",
       "update.available": "发现新版本 v{ver}",
-      "update.failed": "检查失败，点击打开 GitHub 发布页",
+      "update.failed": "检查失败，请检查网络或代理后重试",
+      "update.failedPrefix": "更新失败：",
       "update.openReleases": "打开发布页",
+      "update.view": "查看更新",
       "update.now": "立即更新",
       "update.later": "稍后",
       "update.changelogTitle": "更新内容",
@@ -215,7 +218,28 @@
       "update.noAsset": "该版本没有提供安卓安装包，已为你打开发布页",
       "update.availableTitle": "发现新版本，点击查看更新内容",
       "toast.updateLatest": "当前已是最新版本",
-      "toast.updateFailed": "无法连接 GitHub，已打开下载页",
+      "toast.updateFailed": "无法连接 GitHub，请检查网络或代理后重试",
+      "settings.changelog": "更新内容",
+      "settings.changelogDesc": "查看所有版本的更新说明",
+      "settings.viewChangelog": "查看",
+      "changelog.loading": "正在加载更新内容…",
+      "changelog.empty": "暂无更新记录",
+      "changelog.failed": "加载失败，请检查网络或代理后重试",
+      "changelog.retry": "重试",
+      "changelog.latest": "最新",
+      "changelog.current": "当前版本",
+      "chat.takePhoto": "拍照",
+      "cardAction.share": "分享",
+      "cardAction.cancel": "取消",
+      "shareFile.title": "分享给在线用户",
+      "shareFile.desc": "选择要分享到的在线用户（可多选）",
+      "shareFile.empty": "当前没有其他在线用户",
+      "shareFile.send": "发送",
+      "shareFile.sending": "发送中…",
+      "shareFile.sent": "已分享给 {n} 位在线用户",
+      "shareFile.failed": "分享失败：{err}",
+      "shareFile.noFile": "该文件已不在本机，无法分享",
+      "shareFile.filesSummary": "{n} 个文件",
       "share.incoming": "收到 {n} 个待分享文件",
       "share.title": "分享到 LanDrop",
       "share.hint": "选择要发送的目标设备或群组",
@@ -269,10 +293,10 @@
       "settings.nav.transfer": "Transfer",
       "settings.nav.network": "Network",
       "settings.nav.about": "About",
-      "settings.vpnTitle": "VPN / WireGuard",
-      "settings.vpnActive": "Active · {n}",
-      "settings.vpnIdle": "No tunnel",
-      "settings.vpnEmpty": "No WireGuard / ZeroTier / Tailscale VPN adapter detected yet. Connect and tap Rescan.",
+      "settings.vpnTitle": "Virtual Network",
+      "settings.vpnActive": "Active · {n} virtual network(s)",
+      "settings.vpnIdle": "No virtual network detected",
+      "settings.vpnEmpty": "No virtual network adapter detected yet (e.g. WireGuard / ZeroTier / Tailscale / OpenVPN). Connect and tap Rescan.",
       "settings.vpnRescan": "Rescan",
       "settings.vpnRoutes": "Routes: {routes}",
       "settings.aboutTagline": "Decentralized LAN & VPN transfer",
@@ -348,8 +372,8 @@
       "nic.empty": "No available LAN adapter found. Check Wi-Fi/hotspot and tap refresh at the top right.",
       "nic.autoItemSub": "Scan and show devices on all {n} active adapters",
       "nic.kind.hotspot": "Hotspot",
-      "nic.kind.vpn": "VPN / Virtual",
-      "nic.vpnBadge": "VPN",
+      "nic.kind.vpn": "Virtual network",
+      "nic.vpnBadge": "Virtual Net",
       "nic.kind.wifi": "Wi-Fi",
       "nic.kind.eth": "Wired / USB",
       "nic.kind.cell": "Cellular",
@@ -430,6 +454,7 @@
       "toast.copied": "Copied: {addr}",
       "toast.scanned": "LAN rescanned",
       "toast.cannotPaste": "Nothing to paste from clipboard",
+      "toast.needTarget": "Pick an online user or group first",
       "toast.nameEmpty": "Device name can't be empty",
       "toast.nameChanged": "Device renamed to “{name}”",
       "toast.sendFailed": "Failed to send",
@@ -443,8 +468,10 @@
       "update.checking": "Checking...",
       "update.latest": "You're on the latest version",
       "update.available": "New version v{ver} available",
-      "update.failed": "Check failed — tap to open GitHub releases",
+      "update.failed": "Check failed — check your network or proxy and retry",
+      "update.failedPrefix": "Update failed: ",
       "update.openReleases": "Open releases",
+      "update.view": "View update",
       "update.now": "Update now",
       "update.later": "Later",
       "update.changelogTitle": "What's new",
@@ -456,7 +483,28 @@
       "update.noAsset": "This release has no Android package; opened the releases page",
       "update.availableTitle": "New version available — tap to see what's new",
       "toast.updateLatest": "You're already on the latest version",
-      "toast.updateFailed": "Cannot reach GitHub; opened the releases page",
+      "toast.updateFailed": "Cannot reach GitHub — check your network or proxy and retry",
+      "settings.changelog": "What's new",
+      "settings.changelogDesc": "Browse release notes of all versions",
+      "settings.viewChangelog": "View",
+      "changelog.loading": "Loading release notes…",
+      "changelog.empty": "No release history yet",
+      "changelog.failed": "Failed to load — check your network or proxy and retry",
+      "changelog.retry": "Retry",
+      "changelog.latest": "Latest",
+      "changelog.current": "Current",
+      "chat.takePhoto": "Take photo",
+      "cardAction.share": "Share",
+      "cardAction.cancel": "Cancel",
+      "shareFile.title": "Share with online users",
+      "shareFile.desc": "Choose online users to share with (multiple allowed)",
+      "shareFile.empty": "No other users online right now",
+      "shareFile.send": "Send",
+      "shareFile.sending": "Sending…",
+      "shareFile.sent": "Shared with {n} online user(s)",
+      "shareFile.failed": "Share failed: {err}",
+      "shareFile.noFile": "This file is no longer on this device",
+      "shareFile.filesSummary": "{n} files",
       "share.incoming": "{n} file(s) shared to LanDrop",
       "share.title": "Share to LanDrop",
       "share.hint": "Choose a device or group to send to",
@@ -1003,10 +1051,12 @@
           const routesHtml = routes.length > 0
             ? `<div class="m-vpn-item-routes">${esc(t("settings.vpnRoutes", { routes: routes.join(", ") }))}</div>`
             : "";
+          const desc = nic.description && nic.description !== nic.name ? ` · ${nic.description}` : "";
+          const title = `${nic.name || t("settings.vpnTitle")}${desc}`;
           return `
             <div class="m-vpn-item">
               <div class="m-vpn-item-top">
-                <span>${esc(nic.name || "VPN")}</span>
+                <span>${esc(title)}</span>
                 <span class="m-vpn-item-ip">${esc(`${nic.ip}${cidr}`)}</span>
               </div>
               ${routesHtml}
@@ -1025,7 +1075,7 @@
     el.settingAddrVal.textContent = `${state.self.primary_ip}:${state.self.tcp_port}`;
     el.settingSaveDir.textContent = state.self.save_dir || "Download/LanDrop";
     el.filesDirText.textContent = state.self.save_dir || "Download/LanDrop";
-    const verStr = `v${state.self.version || "0.4.6"}`;
+    const verStr = `v${state.self.version || "0.4.7"}`;
     el.versionTag.textContent = verStr;
     if (el.aboutVersionText) el.aboutVersionText.textContent = verStr;
     el.chkAutoAccept.checked = !!state.self.auto_accept;
@@ -1524,10 +1574,12 @@
       const built = bundleCardHtml(item);
       row.innerHTML = `${showSender ? `<div class="m-sender">${esc(senderText)}</div>` : ""}<div class="m-file-card m-bundle-card ${built.pendingIn ? "pending-in" : ""}" data-bid="${esc(item.batch_id)}" data-st="${esc(built.stats.status)}" data-sig="${esc(built.stats.actSig)}" data-sc="${built.stats.slotStats.length}">${built.html}</div><div class="m-meta"><span>${fmtTime(item.timestamp)}</span></div>`;
       row.querySelector(".m-bundle-card").addEventListener("click", (e) => onBundleClick(e, item.batch_id, roomId));
+      bindMobileCardLongPress(row.querySelector(".m-bundle-card"), roomId);
     } else {
       const built = fileCardHtml(item);
       row.innerHTML = `${showSender ? `<div class="m-sender">${esc(senderText)}</div>` : ""}<div class="m-file-card ${built.pendingIn ? "pending-in" : ""}" data-tid="${esc(item.id)}" data-st="${esc(item.status)}">${built.html}</div><div class="m-meta"><span>${fmtTime(item.timestamp)}</span></div>`;
       row.querySelector(".m-file-card").addEventListener("click", (e) => onFileAction(e, item.id, roomId));
+      bindMobileCardLongPress(row.querySelector(".m-file-card"), roomId);
     }
     return row;
   }
@@ -1624,6 +1676,229 @@
     } catch (err) {
       toast(String(err), "error");
     }
+  }
+
+  // ---------- 文件卡片长按功能栏（分享给在线用户） ----------
+  let cardLongPressSuppressUntil = 0;
+
+  function mobileCardShareCtx(roomId, card) {
+    const room = state.rooms.get(roomId);
+    if (!room || !card) return null;
+    if (card.dataset && card.dataset.bid) {
+      const bundle = room.idx.get(`batch:${card.dataset.bid}`);
+      if (!bundle) return null;
+      const paths = [];
+      for (const slot of bundle.slots.values()) {
+        if (slot.save_path && !paths.includes(slot.save_path)) paths.push(slot.save_path);
+      }
+      if (!paths.length) return null;
+      return { roomId, paths, label: t("shareFile.filesSummary", { n: paths.length }) };
+    }
+    const tid = card.dataset ? card.dataset.tid : "";
+    if (!tid) return null;
+    const item = room.idx.get(tid);
+    if (!item || !item.save_path) return null;
+    if (!(item.status === "completed" || item.outgoing)) return null;
+    return { roomId, paths: [item.save_path], label: item.file_name || t("shareFile.filesSummary", { n: 1 }) };
+  }
+
+  function openMobileCardActions(roomId, card) {
+    const ctx = mobileCardShareCtx(roomId, card);
+    if (!ctx) {
+      toast(t("shareFile.noFile"), "info", 1800);
+      return;
+    }
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:220;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;";
+    const sheet = document.createElement("div");
+    sheet.style.cssText =
+      "width:100%;max-width:520px;background:var(--surface,#fff);color:var(--text,#111);" +
+      "border-radius:18px 18px 0 0;padding:16px 14px calc(14px + var(--safe-bot, 0px));box-sizing:border-box;" +
+      "box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+    const head = document.createElement("div");
+    head.style.cssText = "font-size:13px;font-weight:600;color:var(--text,#111);margin-bottom:10px;word-break:break-all;";
+    head.textContent = ctx.label || "";
+    sheet.appendChild(head);
+
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.style.cssText =
+      "width:100%;display:flex;align-items:center;gap:10px;padding:14px 12px;border:none;border-radius:12px;" +
+      "background:var(--surface-2,#f1f5f9);color:var(--text,#111);font-size:15px;font-weight:600;text-align:left;";
+    shareBtn.innerHTML = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary,#2563eb);flex-shrink:0;"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span></span>`;
+    shareBtn.querySelector("span").textContent = t("cardAction.share");
+    shareBtn.addEventListener("click", () => {
+      overlay.remove();
+      openMobileSharePeersSheet(ctx);
+    });
+    sheet.appendChild(shareBtn);
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.style.cssText =
+      "width:100%;margin-top:10px;padding:13px 12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:transparent;color:var(--text-2,#475569);font-size:14px;";
+    cancelBtn.textContent = t("cardAction.cancel");
+    cancelBtn.addEventListener("click", () => overlay.remove());
+    sheet.appendChild(cancelBtn);
+
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+  }
+
+  function openMobileSharePeersSheet(ctx) {
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:225;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
+    const sheet = document.createElement("div");
+    sheet.style.cssText =
+      "width:100%;max-width:520px;max-height:80vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#111);" +
+      "border-radius:18px 18px 0 0;padding:16px 14px calc(14px + var(--safe-bot, 0px));box-sizing:border-box;box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+
+    const title = document.createElement("div");
+    title.style.cssText = "font-size:16px;font-weight:600;margin-bottom:4px;";
+    title.textContent = t("shareFile.title");
+    sheet.appendChild(title);
+
+    const desc = document.createElement("div");
+    desc.style.cssText = "font-size:12px;color:var(--text-3,#94a3b8);margin-bottom:4px;word-break:break-all;";
+    desc.textContent = `${t("shareFile.desc")}${ctx.label ? " · " + ctx.label : ""}`;
+    sheet.appendChild(desc);
+
+    const list = document.createElement("div");
+    list.style.cssText = "flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0;min-height:60px;";
+    sheet.appendChild(list);
+
+    const renderPeers = () => {
+      const peers = Array.from(state.peers.values()).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      if (!peers.length) {
+        list.innerHTML = `<div style="padding:22px 8px;text-align:center;color:var(--text-3,#94a3b8);font-size:13px;">${esc(t("shareFile.empty"))}</div>`;
+        return;
+      }
+      list.innerHTML = peers.map((p) => {
+        const sub = p.ip ? `${p.ip}:${p.tcp_port || ""}`.replace(/:$/, "") : "";
+        return `<label style="display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:var(--surface-2,#f8fafc);">
+          <input type="checkbox" value="${esc(p.id)}" style="width:18px;height:18px;flex-shrink:0;accent-color:var(--primary,#2563eb);" />
+          <span style="display:flex;flex-direction:column;min-width:0;gap:1px;">
+            <span style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.name || "")}</span>
+            ${sub ? `<span style="font-size:11px;color:var(--text-3,#94a3b8);">${esc(sub)}</span>` : ""}
+          </span>
+        </label>`;
+      }).join("");
+    };
+    renderPeers();
+
+    const errEl = document.createElement("div");
+    errEl.style.cssText = "font-size:12px;color:#dc2626;margin:2px 0 8px;min-height:0;";
+    sheet.appendChild(errEl);
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:10px;margin-top:4px;";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.style.cssText =
+      "flex:1;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;background:transparent;color:var(--text-2,#475569);font-size:14px;";
+    cancel.textContent = t("cardAction.cancel");
+    cancel.addEventListener("click", () => overlay.remove());
+
+    const send = document.createElement("button");
+    send.type = "button";
+    send.disabled = true;
+    send.style.cssText =
+      "flex:1.6;padding:12px;border:none;border-radius:12px;background:var(--primary,#2563eb);color:#fff;font-size:14px;font-weight:600;opacity:.5;";
+    send.textContent = t("shareFile.send");
+    send.addEventListener("click", async () => {
+      if (send.disabled) return;
+      const selected = Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value);
+      if (!selected.length) return;
+      send.disabled = true;
+      send.style.opacity = ".7";
+      send.textContent = t("shareFile.sending");
+      errEl.textContent = "";
+      let okCount = 0;
+      let lastErr = "";
+      for (const peerId of selected) {
+        try {
+          const created = await callNative("send_card_files", { room_id: peerId, paths: ctx.paths });
+          for (const tr of created || []) upsertTransfer(peerId, tr);
+          if (created && created.length) okCount += 1;
+        } catch (e) {
+          lastErr = String(e || "");
+        }
+      }
+      send.disabled = false;
+      send.style.opacity = "1";
+      send.textContent = t("shareFile.send");
+      if (okCount > 0) {
+        overlay.remove();
+        toast(t("shareFile.sent", { n: okCount }), "success", 2200);
+      } else {
+        const msg = lastErr || t("shareFile.noFile");
+        errEl.textContent = t("shareFile.failed", { err: msg });
+        toast(t("shareFile.failed", { err: msg }), "error", 3000);
+      }
+    });
+
+    list.addEventListener("change", () => {
+      const n = list.querySelectorAll('input[type="checkbox"]:checked').length;
+      send.disabled = n === 0;
+      send.style.opacity = n === 0 ? ".5" : "1";
+    });
+
+    row.appendChild(cancel);
+    row.appendChild(send);
+    sheet.appendChild(row);
+
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.remove(); });
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+  }
+
+  function bindMobileCardLongPress(cardEl, roomId) {
+    if (!cardEl) return;
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+    let fired = false;
+    const clear = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+    };
+    cardEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) { clear(); return; }
+      const t = e.touches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+      fired = false;
+      clear();
+      timer = setTimeout(() => {
+        timer = null;
+        fired = true;
+        cardLongPressSuppressUntil = Date.now() + 500;
+        try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+        openMobileCardActions(roomId, cardEl);
+      }, 480);
+    }, { passive: true });
+    cardEl.addEventListener("touchmove", (e) => {
+      if (!timer) return;
+      const t = e.touches[0];
+      if (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10) clear();
+    }, { passive: true });
+    cardEl.addEventListener("touchend", (e) => {
+      const wasFired = fired;
+      clear();
+      fired = false;
+      if (wasFired) e.preventDefault();
+    }, { passive: false });
+    cardEl.addEventListener("touchcancel", () => { fired = false; clear(); });
+    cardEl.addEventListener("click", (e) => {
+      if (Date.now() < cardLongPressSuppressUntil) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+    cardEl.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      openMobileCardActions(roomId, cardEl);
+    });
   }
 
   function renderMessages(scrollBottom = false) {
@@ -2037,6 +2312,7 @@
   const WEBSITE_URL = "https://landrop.wcg678.ccwu.cc";
   const GITHUB_RELEASES_PAGE = `${GITHUB_URL}/releases/latest`;
   const GITHUB_LATEST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+  const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=30`;
 
   function parseVersionParts(v) {
     return String(v || "0").trim().replace(/^v/i, "").split(/[.+\-]/).map((p) => parseInt(p, 10) || 0);
@@ -2061,11 +2337,18 @@
     });
   }
 
-  async function fetchLatestRelease() {
+  async function fetchGithubJson(url) {
+    // 优先走原生请求：自动使用系统代理（Wi-Fi 代理 / 本地代理应用），失败回退直连
+    try {
+      const text = await callNative("http_get", { url });
+      return JSON.parse(text);
+    } catch (e) {
+      console.warn("native http_get failed, fallback to web fetch:", e);
+    }
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
     try {
-      const resp = await fetch(GITHUB_LATEST_API, {
+      const resp = await fetch(url, {
         headers: { Accept: "application/vnd.github+json" },
         cache: "no-store",
         signal: ctrl ? ctrl.signal : undefined,
@@ -2075,6 +2358,15 @@
     } finally {
       if (timer) clearTimeout(timer);
     }
+  }
+
+  async function fetchLatestRelease() {
+    return fetchGithubJson(GITHUB_LATEST_API);
+  }
+
+  async function fetchAllReleases() {
+    const list = await fetchGithubJson(GITHUB_RELEASES_API);
+    return Array.isArray(list) ? list : [];
   }
 
   let pendingUpdateTag = "";
@@ -2115,7 +2407,7 @@
       const latest = String(tag).replace(/^v/i, "");
       if (latest && isNewerVersion(latest, current)) {
         updateInfo = { version: latest, release, asset: pickApkAsset(release) };
-        paintUpdateRow(t("update.available", { ver: latest }), t("update.openReleases"), latest);
+        paintUpdateRow(t("update.available", { ver: latest }), t("update.view"), latest);
         setUpdateBadges(true);
         if (!silent) openUpdateSheet();
       } else {
@@ -2125,7 +2417,12 @@
         if (!silent) toast(t("toast.updateLatest"), "info", 2000);
       }
     } catch (err) {
-      paintUpdateRow(t("update.failed"), t("update.openReleases"), "");
+      // 检查失败时“检查更新”按钮保留，方便重试；已发现的新版本信息也继续保留
+      if (updateInfo && updateInfo.version) {
+        paintUpdateRow(t("update.failed"), t("update.view"), updateInfo.version);
+      } else {
+        paintUpdateRow(t("update.failed"), t("settings.checkUpdate"), "");
+      }
       if (!silent) toast(t("toast.updateFailed"), "error", 3200);
     }
   }
@@ -2205,7 +2502,7 @@
         now.textContent = t("update.installed");
         setTimeout(() => overlay.remove(), 1200);
       } catch (e) {
-        state_.textContent = String(e);
+        state_.textContent = `${t("update.failedPrefix")}${String(e)}`;
         now.disabled = false;
         now.style.opacity = "1";
         now.textContent = t("update.now");
@@ -2221,6 +2518,135 @@
     });
     overlay.appendChild(sheet);
     document.body.appendChild(overlay);
+  }
+
+  function formatReleaseDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function openChangelogSheet() {
+    const overlay = document.createElement("div");
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:215;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;";
+
+    const sheet = document.createElement("div");
+    sheet.style.cssText =
+      "width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text,#111);" +
+      "border-radius:18px 18px 0 0;padding:16px 14px calc(16px + var(--safe-bot, 0px));box-sizing:border-box;" +
+      "box-shadow:0 -6px 26px rgba(0,0,0,.25);";
+
+    const title = document.createElement("div");
+    title.style.cssText = "font-size:16px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;";
+    const titleText = document.createElement("span");
+    titleText.textContent = t("settings.changelog");
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "✕";
+    closeBtn.style.cssText = "border:none;background:transparent;color:var(--text-3,#94a3b8);font-size:16px;padding:4px 6px;";
+    closeBtn.addEventListener("click", () => overlay.remove());
+    title.appendChild(titleText);
+    title.appendChild(closeBtn);
+    sheet.appendChild(title);
+
+    const list = document.createElement("div");
+    list.style.cssText = "flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;min-height:80px;";
+    list.innerHTML = `<div style="padding:22px 8px;text-align:center;color:var(--text-3,#94a3b8);font-size:13px;">${esc(t("changelog.loading"))}</div>`;
+    sheet.appendChild(list);
+
+    const renderList = (releases) => {
+      const current = state.self?.version || "";
+      const items = (releases || []).filter((r) => r && (r.tag_name || r.name));
+      if (!items.length) {
+        list.innerHTML = `<div style="padding:22px 8px;text-align:center;color:var(--text-3,#94a3b8);font-size:13px;">${esc(t("changelog.empty"))}</div>`;
+        return;
+      }
+      list.innerHTML = "";
+      items.forEach((r, i) => {
+        const tag = String(r.tag_name || r.name || "").replace(/^v/i, "");
+        const date = formatReleaseDate(r.published_at || r.created_at);
+        const card = document.createElement("div");
+        card.style.cssText =
+          "border:1px solid var(--border,#e2e8f0);border-radius:12px;background:var(--surface-2,#f8fafc);overflow:hidden;flex-shrink:0;";
+
+        const head = document.createElement("button");
+        head.type = "button";
+        head.style.cssText =
+          "width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:none;background:transparent;color:var(--text,#111);text-align:left;";
+        const left = document.createElement("span");
+        left.style.cssText = "display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;";
+        left.textContent = `v${tag}`;
+        const badges = document.createElement("span");
+        badges.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+        const addTag = (txt) => {
+          const b = document.createElement("span");
+          b.textContent = txt;
+          b.style.cssText =
+            "font-size:10px;font-weight:600;color:var(--primary,#2563eb);background:rgba(37,99,235,.12);border-radius:999px;padding:1px 7px;";
+          badges.appendChild(b);
+        };
+        if (i === 0) addTag(t("changelog.latest"));
+        if (tag && current && tag === String(current)) addTag(t("changelog.current"));
+        left.appendChild(badges);
+
+        const right = document.createElement("span");
+        right.style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--text-3,#94a3b8);flex-shrink:0;";
+        right.textContent = date;
+        const arrow = document.createElement("span");
+        arrow.textContent = "›";
+        arrow.style.cssText = "font-size:15px;line-height:1;transition:transform .16s;";
+        right.appendChild(arrow);
+
+        head.appendChild(left);
+        head.appendChild(right);
+
+        const body = document.createElement("div");
+        const notes = renderUpdateNotes(r.body || r.name || "");
+        body.textContent = notes;
+        body.style.cssText =
+          "display:none;padding:8px 12px 12px;border-top:1px solid var(--border,#e2e8f0);font-size:13px;line-height:1.65;color:var(--text-2,#475569);white-space:pre-wrap;word-break:break-word;max-height:240px;overflow-y:auto;";
+        if (i === 0) {
+          body.style.display = "block";
+          arrow.style.transform = "rotate(90deg)";
+        }
+        head.addEventListener("click", () => {
+          const open = body.style.display !== "none";
+          body.style.display = open ? "none" : "block";
+          arrow.style.transform = open ? "" : "rotate(90deg)";
+        });
+        card.appendChild(head);
+        card.appendChild(body);
+        list.appendChild(card);
+      });
+    };
+
+    const load = async () => {
+      list.innerHTML = `<div style="padding:22px 8px;text-align:center;color:var(--text-3,#94a3b8);font-size:13px;">${esc(t("changelog.loading"))}</div>`;
+      try {
+        const releases = await fetchAllReleases();
+        renderList(releases);
+      } catch (e) {
+        console.warn("load changelog failed:", e);
+        list.innerHTML = `<div style="padding:22px 8px;text-align:center;color:var(--text-3,#94a3b8);font-size:13px;">${esc(t("changelog.failed"))}</div>`;
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = t("changelog.retry");
+        retry.style.cssText =
+          "display:block;margin:10px auto 0;padding:7px 18px;border:1px solid var(--border,#e2e8f0);border-radius:10px;background:transparent;color:var(--primary,#2563eb);font-size:13px;";
+        retry.addEventListener("click", load);
+        list.appendChild(retry);
+      }
+    };
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+    load();
   }
 
   // ---------- 从系统分享进来 ----------
@@ -2468,6 +2894,7 @@
 
   $("btnAboutWebsite")?.addEventListener("click", () => openUrl(WEBSITE_URL));
   $("btnAboutGithub")?.addEventListener("click", () => openUrl(GITHUB_URL));
+  $("btnAboutChangelog")?.addEventListener("click", openChangelogSheet);
   el.btnCloseBundleModal?.addEventListener("click", closeBundleModal);
   el.bundleModal?.addEventListener("click", (e) => {
     if (e.target === el.bundleModal) closeBundleModal();
@@ -2550,20 +2977,14 @@
     el.attachDrawer.classList.add("hidden");
     callNative("pick_folder", { room_id: state.activeId }).catch((e) => toast(String(e), "error"));
   });
-  $("actPasteClipboard").addEventListener("click", async () => {
+  $("actTakePhoto")?.addEventListener("click", async () => {
     el.attachDrawer.classList.add("hidden");
-    if (!state.activeId || !canSendToActive()) return;
+    if (!state.activeId || !canSendToActive()) {
+      toast(t("toast.needTarget"), "info", 1800);
+      return;
+    }
     try {
-      const res = await callNative("read_clipboard_image");
-      if (res && res.kind === "uri" && res.uri) {
-        const list = await callNative("send_clipboard_uri", { room_id: state.activeId, uri: res.uri });
-        for (const tr of list || []) upsertTransfer(state.activeId, tr);
-      } else if (res && res.kind === "text" && res.text) {
-        el.msgInput.value += res.text;
-        el.msgInput.focus();
-      } else {
-        toast(t("toast.cannotPaste"), "info", 1800);
-      }
+      await callNative("take_photo", { room_id: state.activeId });
     } catch (e) {
       toast(String(e), "error");
     }
@@ -2574,27 +2995,6 @@
     el.msgInput.style.height = `${Math.min(112, el.msgInput.scrollHeight)}px`;
   });
   el.msgInput.addEventListener("focus", () => el.attachDrawer.classList.add("hidden"));
-  el.msgInput.addEventListener("paste", async (e) => {
-    const cd = e.clipboardData;
-    if (!cd || !cd.items) return;
-    for (const it of Array.from(cd.items)) {
-      if (it.kind === "file" && it.type && it.type.startsWith("image/")) {
-        e.preventDefault();
-        const f = it.getAsFile();
-        if (!f || !state.activeId || !canSendToActive()) return;
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const b64 = String(reader.result || "").split(",")[1] || "";
-          try {
-            const list = await callNative("save_pasted_image_send", { room_id: state.activeId, base64: b64, mime: f.type });
-            for (const tr of list || []) upsertTransfer(state.activeId, tr);
-          } catch (err) { toast(String(err), "error"); }
-        };
-        reader.readAsDataURL(f);
-        return;
-      }
-    }
-  });
   el.btnSend.addEventListener("click", sendText);
 
   $("btnConfirmRename").addEventListener("click", async () => {

@@ -271,7 +271,7 @@
           </button>
         </nav>
         <div class="settings-nav-foot">
-          <span id="settingsNavVer">v0.4.6</span>
+          <span id="settingsNavVer">v0.4.7</span>
         </div>
       </aside>
       <div class="settings-main">
@@ -362,19 +362,19 @@
             <div class="setting-item setting-item-static setting-item-col">
               <div class="setting-info">
                 <div class="setting-title" data-i18n="settings.nic">网卡选择</div>
-                <div class="setting-desc" data-i18n="settings.nicDesc">自动模式扫描全部物理网卡与 VPN 虚拟网卡；锁定后仅与所选网段及路由互通</div>
+                <div class="setting-desc" data-i18n="settings.nicDesc">自动模式扫描全部物理网卡与虚拟网卡（VPN / WireGuard / ZeroTier / Tailscale 等）；锁定后仅与所选网段及路由互通</div>
               </div>
               <select class="nic-select settings-nic-select" id="settingsNicSelect" data-i18n-aria-label="nic.selectAria" aria-label="选择网卡"></select>
             </div>
             <div class="settings-vpn-card">
               <div class="settings-vpn-head">
                 <div class="settings-vpn-head-left">
-                  <span class="setting-title" data-i18n="settings.vpnTitle">VPN / WireGuard 异地组网</span>
+                  <span class="setting-title" data-i18n="settings.vpnTitle">虚拟网络</span>
                   <span class="settings-vpn-pill" id="settingsVpnBadge">--</span>
                 </div>
                 <button type="button" class="btn btn-ghost btn-xs" id="btnSettingsRescan" data-i18n="settings.vpnRescan">立即扫描</button>
               </div>
-              <div class="setting-desc" data-i18n="settings.vpnDesc">三层 TUN 隧道会丢弃组播/广播，LanDrop 将自动通过 UDP 单播与 TCP 45455 探测对端并保持在线。</div>
+              <div class="setting-desc" data-i18n="settings.vpnDesc">虚拟网络（如 WireGuard / ZeroTier / Tailscale 等）的三层隧道会丢弃组播/广播，LanDrop 将自动通过 UDP 单播与 TCP 45455 探测对端并保持在线。</div>
               <div class="settings-vpn-list" id="settingsVpnStatus"></div>
             </div>
             <div class="settings-vpn-card settings-fw-card" id="settingsFwCard">
@@ -388,7 +388,7 @@
                   <button type="button" class="btn btn-primary btn-xs" id="btnFirewallRepair" data-i18n="settings.fwRepair">一键修复</button>
                 </div>
               </div>
-              <div class="setting-desc" data-i18n="settings.fwDesc">放行 TCP 45455 / UDP 45454 入站规则（覆盖公用/专用/WireGuard 网络），解决扫不到设备或无法连接的问题。</div>
+              <div class="setting-desc" data-i18n="settings.fwDesc">放行 TCP 45455 / UDP 45454 入站规则（覆盖公用/专用/虚拟网络），解决扫不到设备或无法连接的问题。</div>
               <div class="settings-fw-detail" id="settingsFwDetail"></div>
               <div class="settings-fw-cmd hidden" id="settingsFwCmdRow">
                 <code id="settingsFwCmd"></code>
@@ -420,7 +420,7 @@
               <div class="about-hero-meta">
                 <div class="about-hero-title">
                   <span>LanDrop</span>
-                  <span class="about-hero-ver" id="versionText">v0.4.6</span>
+                  <span class="about-hero-ver" id="versionText">v0.4.7</span>
                 </div>
                 <div class="setting-desc" data-i18n="settings.aboutTagline">去中心化局域网与异地组网快传工具</div>
               </div>
@@ -431,6 +431,13 @@
                 <div class="setting-desc" id="updateDesc" data-i18n="settings.updateDesc">从 GitHub 检查是否有新版本</div>
               </div>
               <button class="btn btn-ghost btn-xs" id="btnCheckUpdate" data-i18n="settings.checkUpdate">检查更新</button>
+            </div>
+            <div class="setting-item setting-item-static">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.changelog">更新内容</div>
+                <div class="setting-desc" data-i18n="settings.changelogDesc">查看所有版本的更新说明</div>
+              </div>
+              <button class="btn btn-ghost btn-xs" id="btnAboutChangelog" data-i18n="settings.viewChangelog">查看</button>
             </div>
             <div class="setting-about">
               <div class="setting-title" data-i18n="settings.about">关于</div>
@@ -473,6 +480,19 @@
     </div>
   </div>
 
+  <!-- Changelog Modal -->
+  <div class="modal-backdrop hidden" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogHeading">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="changelogHeading" data-i18n="settings.changelog">更新内容</h3>
+        <button class="icon-btn" id="btnCloseChangelog" data-i18n-aria-label="common.close" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="changelog-list" id="changelogList"></div>
+    </div>
+  </div>
+
   <!-- Update Modal -->
   <div class="modal-backdrop hidden" id="updateModal" role="dialog" aria-modal="true" aria-labelledby="updateHeading">
     <div class="modal modal-md">
@@ -483,7 +503,7 @@
         </button>
       </div>
       <div class="update-head">
-        <div class="update-ver" id="updateVerTitle">v0.4.6 → v0.4.6</div>
+        <div class="update-ver" id="updateVerTitle">v0.4.7 → v0.4.7</div>
         <div class="update-state" id="updateState"></div>
       </div>
       <div class="update-notes" id="updateNotes"></div>
@@ -550,6 +570,29 @@
       <div class="modal-footer">
         <button class="btn btn-ghost" id="btnCancelModal" data-i18n="common.cancel">取消</button>
         <button class="btn btn-primary" id="btnConfirmAddPeer" data-i18n="addPeer.confirm">连接并添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File card action bar (right click) -->
+  <div class="card-action-bar hidden" id="cardActionBar" role="menu"></div>
+
+  <!-- Share file modal -->
+  <div class="modal-backdrop hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareHeading">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <h3 id="shareHeading" data-i18n="share.title">分享给在线用户</h3>
+        <button class="icon-btn" id="btnCloseShare" data-i18n-aria-label="common.close" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="share-file-name" id="shareFileName"></div>
+      <p class="modal-hint" data-i18n="share.desc">选择要分享到的在线用户（可多选）</p>
+      <div class="share-peer-list" id="sharePeerList"></div>
+      <div class="modal-error hidden" id="shareError"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-sm" id="btnShareCancel" data-i18n="common.cancel">取消</button>
+        <button class="btn btn-primary btn-sm" id="btnShareSend" disabled data-i18n="share.send">发送</button>
       </div>
     </div>
   </div>

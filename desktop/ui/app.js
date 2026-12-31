@@ -35,7 +35,7 @@
       "nic.autoAll": "自动（全部网卡）",
       "nic.autoAllN": "自动（全部网卡 · {n}）",
       "nic.virtualTag": " [虚拟]",
-      "nic.vpnTag": " [VPN]",
+      "nic.vpnTag": " [虚拟网络]",
       "nic.lockedMode": "已锁定网卡: {nic}",
       "nic.autoMode": "网卡模式: 自动（全部网卡）",
       "list.title": "会话与设备",
@@ -217,16 +217,16 @@
       "settings.nav.network": "网络与组网",
       "settings.nav.about": "关于",
       "settings.nic": "网卡选择",
-      "settings.nicDesc": "自动模式扫描全部物理网卡与 VPN 虚拟网卡；锁定后仅与所选网段及路由互通",
-      "settings.vpnTitle": "VPN / WireGuard 异地组网",
-      "settings.vpnDesc": "三层 TUN 隧道会丢弃组播/广播，LanDrop 将自动通过 UDP 单播与 TCP 45455 探测对端并保持在线。",
-      "settings.vpnActive": "已启用 · {n} 个隧道",
-      "settings.vpnIdle": "未检测到隧道",
-      "settings.vpnEmpty": "当前未检测到 WireGuard / ZeroTier / Tailscale / OpenVPN 等异地组网虚拟网卡。连接后点“立即扫描”即可。",
+      "settings.nicDesc": "自动模式扫描全部物理网卡与虚拟网卡（VPN / WireGuard / ZeroTier / Tailscale 等）；锁定后仅与所选网段及路由互通",
+      "settings.vpnTitle": "虚拟网络",
+      "settings.vpnDesc": "虚拟网络（如 WireGuard / ZeroTier / Tailscale 等）的三层隧道会丢弃组播/广播，LanDrop 将自动通过 UDP 单播与 TCP 45455 探测对端并保持在线。",
+      "settings.vpnActive": "已启用 · {n} 个虚拟网络",
+      "settings.vpnIdle": "未检测到虚拟网络",
+      "settings.vpnEmpty": "当前未检测到虚拟网络网卡（如 WireGuard / ZeroTier / Tailscale / OpenVPN 等）。连接后点“立即扫描”即可。",
       "settings.vpnRoutes": "路由：{routes}",
       "settings.vpnRescan": "立即扫描",
       "settings.fwTitle": "系统防火墙",
-      "settings.fwDesc": "放行 TCP 45455 / UDP 45454 入站规则（覆盖公用/专用/WireGuard 网络），解决扫不到设备或无法连接的问题。",
+      "settings.fwDesc": "放行 TCP 45455 / UDP 45454 入站规则（覆盖公用/专用/虚拟网络），解决扫不到设备或无法连接的问题。",
       "settings.fwChecking": "检测中...",
       "settings.fwOk": "已放行",
       "settings.fwNeedsRepair": "需修复",
@@ -276,13 +276,22 @@
       "settings.checking": "检查中...",
       "settings.latest": "已是最新版本",
       "settings.newVersion": "发现新版本 v{ver}",
-      "settings.updateFailed": "检查失败，可点此打开 GitHub Releases",
+      "settings.updateFailed": "检查失败，请检查网络或代理后重试",
       "settings.download": "去下载",
       "settings.openReleases": "打开发布页",
       "settings.updateManual": "已是最新",
+      "settings.changelog": "更新内容",
+      "settings.changelogDesc": "查看所有版本的更新说明",
+      "settings.viewChangelog": "查看",
       "toast.updateAvailable": "发现新版本 v{ver}，可在设置中查看",
       "toast.updateLatest": "当前已是最新版本",
-      "toast.updateFailed": "无法连接 GitHub（可能需要代理），已打开下载页",
+      "toast.updateFailed": "无法连接 GitHub，请检查网络或代理后重试",
+      "changelog.loading": "正在加载更新内容…",
+      "changelog.empty": "暂无更新记录",
+      "changelog.failed": "加载失败，请检查网络或代理后重试",
+      "changelog.retry": "重试",
+      "changelog.latest": "最新",
+      "changelog.current": "当前版本",
       "update.title": "版本更新",
       "update.availableTitle": "发现新版本，点击查看更新内容",
       "update.now": "立即更新",
@@ -295,6 +304,17 @@
       "update.restartingShort": "正在重启…",
       "update.savedDeb": "已下载安装包到下载目录，双击后用系统安装即可完成更新",
       "update.noAsset": "该版本没有适用于当前系统的安装包，请到发布页手动下载",
+      "update.failedPrefix": "更新失败：",
+      "cardAction.share": "分享",
+      "share.title": "分享给在线用户",
+      "share.desc": "选择要分享到的在线用户（可多选）",
+      "share.empty": "当前没有其他在线用户",
+      "share.send": "发送",
+      "share.sending": "发送中…",
+      "share.sent": "已分享给 {n} 位在线用户",
+      "share.failed": "分享失败：{err}",
+      "share.noFile": "该文件已不在本机，无法分享",
+      "share.filesSummary": "{n} 个文件",
       "group.createTitle": "创建群组",
       "group.editTitle": "管理群组",
       "group.createHint": "选择局域网设备创建专属群组，消息与文件仅发送给群内成员并自动同步到各端。",
@@ -356,7 +376,7 @@
       "nic.autoAll": "Auto (all adapters)",
       "nic.autoAllN": "Auto (all adapters · {n})",
       "nic.virtualTag": " [Virtual]",
-      "nic.vpnTag": " [VPN]",
+      "nic.vpnTag": " [Virtual Net]",
       "nic.lockedMode": "Locked adapter: {nic}",
       "nic.autoMode": "Adapter mode: Auto (all adapters)",
       "list.title": "Chats & Devices",
@@ -538,16 +558,16 @@
       "settings.nav.network": "Network",
       "settings.nav.about": "About",
       "settings.nic": "Network adapter",
-      "settings.nicDesc": "Auto scans all physical and VPN virtual adapters; locking filters peers to that subnet and its routes",
-      "settings.vpnTitle": "VPN / WireGuard Mesh",
-      "settings.vpnDesc": "L3 TUN tunnels drop multicast/broadcast. LanDrop automatically probes peers via UDP unicast and TCP 45455.",
-      "settings.vpnActive": "Active · {n} tunnel(s)",
-      "settings.vpnIdle": "No tunnel detected",
-      "settings.vpnEmpty": "No WireGuard / ZeroTier / Tailscale / OpenVPN virtual adapter detected yet. Connect and click Rescan.",
+      "settings.nicDesc": "Auto scans all physical and virtual adapters (VPN / WireGuard / ZeroTier / Tailscale, etc.); locking filters peers to that subnet and its routes",
+      "settings.vpnTitle": "Virtual Network",
+      "settings.vpnDesc": "L3 tunnels of virtual networks (e.g. WireGuard / ZeroTier / Tailscale) drop multicast/broadcast. LanDrop automatically probes peers via UDP unicast and TCP 45455.",
+      "settings.vpnActive": "Active · {n} virtual network(s)",
+      "settings.vpnIdle": "No virtual network detected",
+      "settings.vpnEmpty": "No virtual network adapter detected yet (e.g. WireGuard / ZeroTier / Tailscale / OpenVPN). Connect and click Rescan.",
       "settings.vpnRoutes": "Routes: {routes}",
       "settings.vpnRescan": "Rescan",
       "settings.fwTitle": "System Firewall",
-      "settings.fwDesc": "Allow inbound TCP 45455 / UDP 45454 rules (Private/Public/WireGuard) when devices cannot be discovered or connected.",
+      "settings.fwDesc": "Allow inbound TCP 45455 / UDP 45454 rules (Private/Public/Virtual network) when devices cannot be discovered or connected.",
       "settings.fwChecking": "Checking...",
       "settings.fwOk": "Allowed",
       "settings.fwNeedsRepair": "Needs repair",
@@ -597,13 +617,22 @@
       "settings.checking": "Checking...",
       "settings.latest": "You're on the latest version",
       "settings.newVersion": "New version v{ver} available",
-      "settings.updateFailed": "Check failed — click to open GitHub Releases",
+      "settings.updateFailed": "Check failed — check your network or proxy and retry",
       "settings.download": "Download",
       "settings.openReleases": "Open releases",
       "settings.updateManual": "Up to date",
+      "settings.changelog": "What's new",
+      "settings.changelogDesc": "Browse release notes of all versions",
+      "settings.viewChangelog": "View",
       "toast.updateAvailable": "New version v{ver} is available — see Settings",
       "toast.updateLatest": "You're already on the latest version",
-      "toast.updateFailed": "Cannot reach GitHub (proxy may be required); opened the releases page",
+      "toast.updateFailed": "Cannot reach GitHub — check your network or proxy and retry",
+      "changelog.loading": "Loading release notes…",
+      "changelog.empty": "No release history yet",
+      "changelog.failed": "Failed to load — check your network or proxy and retry",
+      "changelog.retry": "Retry",
+      "changelog.latest": "Latest",
+      "changelog.current": "Current",
       "update.title": "App update",
       "update.availableTitle": "New version available — click to see what's new",
       "update.now": "Update now",
@@ -616,6 +645,17 @@
       "update.restartingShort": "Restarting…",
       "update.savedDeb": "Installer saved to your Downloads folder — double-click it to finish updating",
       "update.noAsset": "This release has no package for your system; please download it from the releases page",
+      "update.failedPrefix": "Update failed: ",
+      "cardAction.share": "Share",
+      "share.title": "Share with online users",
+      "share.desc": "Choose online users to share with (multiple allowed)",
+      "share.empty": "No other users online right now",
+      "share.send": "Send",
+      "share.sending": "Sending…",
+      "share.sent": "Shared with {n} online user(s)",
+      "share.failed": "Share failed: {err}",
+      "share.noFile": "This file is no longer on this device",
+      "share.filesSummary": "{n} files",
       "group.createTitle": "Create Group",
       "group.editTitle": "Manage Group",
       "group.createHint": "Choose LAN devices to create a private group. Messages and files go only to members and sync automatically.",
@@ -878,6 +918,10 @@
     btnCheckUpdate: $("btnCheckUpdate"),
     btnAboutWebsite: $("btnAboutWebsite"),
     btnAboutGithub: $("btnAboutGithub"),
+    btnAboutChangelog: $("btnAboutChangelog"),
+    changelogModal: $("changelogModal"),
+    changelogList: $("changelogList"),
+    btnCloseChangelog: $("btnCloseChangelog"),
     bundleModal: $("bundleModal"),
     bundleModalTitle: $("bundleModalTitle"),
     bundleModalSub: $("bundleModalSub"),
@@ -893,6 +937,14 @@
     btnUpdateLater: $("btnUpdateLater"),
     btnUpdateReleases: $("btnUpdateReleases"),
     btnCloseUpdate: $("btnCloseUpdate"),
+    cardActionBar: $("cardActionBar"),
+    shareModal: $("shareModal"),
+    shareFileName: $("shareFileName"),
+    sharePeerList: $("sharePeerList"),
+    shareError: $("shareError"),
+    btnShareCancel: $("btnShareCancel"),
+    btnCloseShare: $("btnCloseShare"),
+    btnShareSend: $("btnShareSend"),
     // Group modal
     groupModal: $("groupModal"),
     groupHeading: $("groupHeading"),
@@ -992,6 +1044,7 @@
   const WEBSITE_URL = "https://landrop.wcg678.ccwu.cc";
   const GITHUB_RELEASES_PAGE = `${GITHUB_URL}/releases/latest`;
   const GITHUB_LATEST_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+  const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=30`;
 
   function openExternalUrl(url) {
     invoke("open_external_url", { url }).catch(() => {
@@ -1034,11 +1087,18 @@
     }
   }
 
-  async function fetchLatestRelease() {
+  async function fetchGithubJson(url) {
+    // 优先走桌面端后端请求：自动使用本机代理，失败回退直连，无需任何开关
+    try {
+      const text = await invoke("github_fetch", { url });
+      return JSON.parse(text);
+    } catch (err) {
+      console.warn("github_fetch failed, fallback to web fetch:", err);
+    }
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
     try {
-      const resp = await fetch(GITHUB_LATEST_API, {
+      const resp = await fetch(url, {
         headers: { Accept: "application/vnd.github+json" },
         cache: "no-store",
         signal: ctrl ? ctrl.signal : undefined,
@@ -1048,6 +1108,15 @@
     } finally {
       if (timer) clearTimeout(timer);
     }
+  }
+
+  async function fetchLatestRelease() {
+    return fetchGithubJson(GITHUB_LATEST_API);
+  }
+
+  async function fetchAllReleases() {
+    const list = await fetchGithubJson(GITHUB_RELEASES_API);
+    return Array.isArray(list) ? list : [];
   }
 
   async function checkForUpdate(silent) {
@@ -1077,7 +1146,13 @@
       }
     } catch (err) {
       console.warn("update check failed:", err);
-      setUpdateRow(t("settings.updateFailed"), t("settings.openReleases"), null);
+      // 检查失败时“检查更新”按钮保留，方便重试；已发现的新版本信息也继续保留
+      const known = state.updateInfo;
+      if (known && known.version) {
+        setUpdateRow(t("settings.updateFailed"), t("settings.download"), known.version);
+      } else {
+        setUpdateRow(t("settings.updateFailed"), t("settings.checkUpdate"), null);
+      }
       if (!silent) toast(t("toast.updateFailed"), "error", 3600);
     } finally {
       if (el.btnCheckUpdate) el.btnCheckUpdate.disabled = false;
@@ -1162,10 +1237,70 @@
       if (el.updateState) el.updateState.textContent = t("update.restarting");
       el.btnUpdateNow.textContent = t("update.restartingShort");
     } catch (err) {
-      if (el.updateState) el.updateState.textContent = String(err);
+      const msg = String(err || "").trim();
+      if (el.updateState) el.updateState.textContent = `${t("update.failedPrefix")}${msg}`;
       el.btnUpdateNow.disabled = false;
       el.btnUpdateNow.textContent = t("update.now");
     }
+  }
+
+  function formatReleaseDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function renderChangelogList(releases) {
+    if (!el.changelogList) return;
+    const current = (state.self && state.self.version) || "";
+    const list = (releases || []).filter((r) => r && (r.tag_name || r.name));
+    if (!list.length) {
+      el.changelogList.innerHTML = `<div class="changelog-empty">${escapeHtml(t("changelog.empty"))}</div>`;
+      return;
+    }
+    el.changelogList.innerHTML = list.map((r, i) => {
+      const tag = String(r.tag_name || r.name || "").replace(/^v/i, "");
+      const date = formatReleaseDate(r.published_at || r.created_at);
+      const badges = [];
+      if (i === 0) badges.push(`<span class="changelog-item-tag">${escapeHtml(t("changelog.latest"))}</span>`);
+      if (tag && current && tag === String(current)) {
+        badges.push(`<span class="changelog-item-tag current">${escapeHtml(t("changelog.current"))}</span>`);
+      }
+      const notes = renderReleaseNotes(r.body || r.name || "");
+      return `
+        <div class="changelog-item${i === 0 ? " open" : ""}">
+          <div class="changelog-item-head" role="button" tabindex="0">
+            <span class="changelog-item-title"><span>v${escapeHtml(tag)}</span>${badges.join("")}</span>
+            <span class="changelog-item-date">${escapeHtml(date)}<span class="changelog-item-arrow">›</span></span>
+          </div>
+          <div class="changelog-item-body">${notes}</div>
+        </div>`;
+    }).join("");
+  }
+
+  async function openChangelogDialog() {
+    if (!el.changelogModal) return;
+    el.changelogModal.classList.remove("hidden");
+    if (el.changelogList) {
+      el.changelogList.innerHTML = `<div class="changelog-empty">${escapeHtml(t("changelog.loading"))}</div>`;
+    }
+    try {
+      const releases = await fetchAllReleases();
+      renderChangelogList(releases);
+    } catch (err) {
+      console.warn("load changelog failed:", err);
+      if (el.changelogList) {
+        el.changelogList.innerHTML = `<div class="changelog-empty">${escapeHtml(t("changelog.failed"))}<br><button type="button" class="btn btn-ghost btn-xs" id="btnRetryChangelog" style="margin-top:10px;">${escapeHtml(t("changelog.retry"))}</button></div>`;
+        const retry = document.getElementById("btnRetryChangelog");
+        if (retry) retry.addEventListener("click", openChangelogDialog);
+      }
+    }
+  }
+
+  function closeChangelogDialog() {
+    if (el.changelogModal) el.changelogModal.classList.add("hidden");
   }
 
   function isGroupRoom(roomId) {
@@ -2449,6 +2584,132 @@
     }
   }
 
+  // ---------- 文件卡片功能栏（右键）与分享 ----------
+  let cardActionCtx = null;
+
+  function hideCardActionBar() {
+    if (el.cardActionBar) el.cardActionBar.classList.add("hidden");
+  }
+
+  function collectCardSharePaths(card) {
+    const room = state.rooms.get(state.activeId);
+    if (!room || !card) return null;
+    if (card.dataset.batchId) {
+      const bundle = room.itemIndex.get(`batch:${card.dataset.batchId}`);
+      if (!bundle) return null;
+      const paths = [];
+      for (const slot of bundle.slots.values()) {
+        if (slot.save_path && !paths.includes(slot.save_path)) paths.push(slot.save_path);
+      }
+      if (!paths.length) return null;
+      return { paths, label: t("share.filesSummary", { n: paths.length }) };
+    }
+    const tid = card.dataset.transferId;
+    if (!tid) return null;
+    const item = room.itemIndex.get(tid);
+    if (!item || !item.save_path) return null;
+    if (!(item.status === "completed" || item.outgoing)) return null;
+    return { paths: [item.save_path], label: item.file_name || t("share.filesSummary", { n: 1 }) };
+  }
+
+  function showCardActionBar(x, y, ctx) {
+    if (!el.cardActionBar || !ctx) return;
+    cardActionCtx = ctx;
+    el.cardActionBar.innerHTML = `<button type="button" class="card-action-item" data-card-act="share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>${escapeHtml(t("cardAction.share"))}</span>
+      </button>`;
+    el.cardActionBar.classList.remove("hidden");
+    const rect = el.cardActionBar.getBoundingClientRect();
+    const left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8));
+    const top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8));
+    el.cardActionBar.style.left = `${left}px`;
+    el.cardActionBar.style.top = `${top}px`;
+  }
+
+  function closeShareDialog() {
+    if (el.shareModal) el.shareModal.classList.add("hidden");
+  }
+
+  function renderSharePeerList() {
+    if (!el.sharePeerList) return;
+    const peers = Array.from(state.peers.values()).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+    if (!peers.length) {
+      el.sharePeerList.innerHTML = `<div class="share-empty">${escapeHtml(t("share.empty"))}</div>`;
+      return;
+    }
+    el.sharePeerList.innerHTML = peers.map((p) => {
+      const sub = p.ip ? `${p.ip}${p.tcp_port ? ":" + p.tcp_port : ""}` : "";
+      return `<label class="share-peer-row">
+          <input type="checkbox" value="${escapeHtml(p.id)}" />
+          <span class="share-peer-meta">
+            <span class="share-peer-name">${escapeHtml(p.name || t("common.offlineDevice"))}</span>
+            ${sub ? `<span class="share-peer-sub">${escapeHtml(sub)}</span>` : ""}
+          </span>
+        </label>`;
+    }).join("");
+  }
+
+  function openShareDialog(ctx) {
+    if (!el.shareModal || !ctx || !ctx.paths.length) return;
+    cardActionCtx = ctx;
+    if (el.shareFileName) el.shareFileName.textContent = ctx.label || "";
+    if (el.shareError) {
+      el.shareError.textContent = "";
+      el.shareError.classList.add("hidden");
+    }
+    if (el.btnShareSend) {
+      el.btnShareSend.disabled = true;
+      el.btnShareSend.textContent = t("share.send");
+    }
+    renderSharePeerList();
+    el.shareModal.classList.remove("hidden");
+  }
+
+  async function submitShareToSelected() {
+    if (!cardActionCtx || !el.sharePeerList) return;
+    const selected = Array.from(el.sharePeerList.querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value);
+    if (!selected.length) return;
+    if (el.btnShareSend) {
+      el.btnShareSend.disabled = true;
+      el.btnShareSend.textContent = t("share.sending");
+    }
+    if (el.shareError) {
+      el.shareError.textContent = "";
+      el.shareError.classList.add("hidden");
+    }
+    const paths = cardActionCtx.paths || [];
+    let okCount = 0;
+    let lastErr = "";
+    for (const peerId of selected) {
+      try {
+        const res = await invoke("send_files", { peerId, paths });
+        const transfers = (res && res.transfers) || [];
+        const errors = (res && res.errors) || [];
+        for (const tr of transfers) upsertTransfer(peerId, tr);
+        if (transfers.length) okCount += 1;
+        if (errors.length) lastErr = errors[0];
+      } catch (err) {
+        lastErr = String(err || "");
+      }
+    }
+    if (el.btnShareSend) {
+      el.btnShareSend.disabled = false;
+      el.btnShareSend.textContent = t("share.send");
+    }
+    if (okCount > 0) {
+      closeShareDialog();
+      toast(t("share.sent", { n: okCount }), "success", 2400);
+    } else {
+      const msg = lastErr || t("share.noFile");
+      if (el.shareError) {
+        el.shareError.textContent = t("share.failed", { err: msg });
+        el.shareError.classList.remove("hidden");
+      }
+      toast(t("share.failed", { err: msg }), "error", 3600);
+    }
+  }
+
   function renderMessages(forceScroll = false) {
     const roomId = state.activeId;
     if (!roomId) return;
@@ -3349,6 +3610,21 @@
   });
   if (el.btnAboutWebsite) el.btnAboutWebsite.addEventListener("click", () => openExternalUrl(WEBSITE_URL));
   if (el.btnAboutGithub) el.btnAboutGithub.addEventListener("click", () => openExternalUrl(GITHUB_URL));
+  if (el.btnAboutChangelog) el.btnAboutChangelog.addEventListener("click", openChangelogDialog);
+  if (el.btnCloseChangelog) el.btnCloseChangelog.addEventListener("click", closeChangelogDialog);
+  if (el.changelogModal) {
+    el.changelogModal.addEventListener("click", (e) => {
+      if (e.target === el.changelogModal) closeChangelogDialog();
+    });
+  }
+  if (el.changelogList) {
+    el.changelogList.addEventListener("click", (e) => {
+      const head = e.target.closest(".changelog-item-head");
+      if (!head) return;
+      const item = head.closest(".changelog-item");
+      if (item) item.classList.toggle("open");
+    });
+  }
   if (el.btnCloseBundleModal) el.btnCloseBundleModal.addEventListener("click", closeBundleModal);
   if (el.bundleModal) {
     el.bundleModal.addEventListener("click", (e) => {
@@ -3528,6 +3804,9 @@
       if (!el.groupModal.classList.contains("hidden")) closeGroupModal();
       if (!el.addPeerModal.classList.contains("hidden")) closeAddModal();
       if (el.updateModal && !el.updateModal.classList.contains("hidden")) closeUpdateDialog();
+      if (el.changelogModal && !el.changelogModal.classList.contains("hidden")) closeChangelogDialog();
+      if (el.shareModal && !el.shareModal.classList.contains("hidden")) closeShareDialog();
+      hideCardActionBar();
     }
   });
 
@@ -3556,8 +3835,53 @@
       target.closest("input, textarea, [contenteditable='true'], [contenteditable=''], [contenteditable]");
     if (editable) return;
     e.preventDefault();
+    hideCardActionBar();
+    // 文件卡片右键：弹出功能栏
+    const card = target && target.closest ? target.closest(".file-card") : null;
+    if (card && el.messages && el.messages.contains(card)) {
+      const ctx = collectCardSharePaths(card);
+      if (ctx) {
+        e.stopPropagation();
+        showCardActionBar(e.clientX, e.clientY, ctx);
+      }
+    }
     return false;
   });
+
+  if (el.cardActionBar) {
+    el.cardActionBar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-card-act]");
+      if (!btn) return;
+      hideCardActionBar();
+      if (btn.dataset.cardAct === "share" && cardActionCtx) openShareDialog(cardActionCtx);
+    });
+  }
+  document.addEventListener("mousedown", (e) => {
+    if (
+      el.cardActionBar &&
+      !el.cardActionBar.classList.contains("hidden") &&
+      !el.cardActionBar.contains(e.target)
+    ) {
+      hideCardActionBar();
+    }
+  });
+  if (el.messages) el.messages.addEventListener("scroll", hideCardActionBar, { passive: true });
+  window.addEventListener("blur", hideCardActionBar);
+  if (el.btnShareCancel) el.btnShareCancel.addEventListener("click", closeShareDialog);
+  if (el.btnCloseShare) el.btnCloseShare.addEventListener("click", closeShareDialog);
+  if (el.btnShareSend) el.btnShareSend.addEventListener("click", submitShareToSelected);
+  if (el.shareModal) {
+    el.shareModal.addEventListener("click", (e) => {
+      if (e.target === el.shareModal) closeShareDialog();
+    });
+  }
+  if (el.sharePeerList) {
+    el.sharePeerList.addEventListener("change", () => {
+      if (!el.btnShareSend) return;
+      const n = el.sharePeerList.querySelectorAll('input[type="checkbox"]:checked').length;
+      el.btnShareSend.disabled = n === 0;
+    });
+  }
 
   function applyPeers(list) {
     state.peers.clear();

@@ -119,7 +119,7 @@
       <section id="tabSettings" class="tab-page">
         <header class="m-header">
           <div class="m-page-title" data-i18n="settings.title">设置</div>
-          <span class="m-version" id="versionTag">v0.4.6</span>
+          <span class="m-version" id="versionTag">v0.4.7</span>
         </header>
         <div class="m-settings-layout">
           <nav class="m-settings-nav" role="tablist" aria-orientation="vertical">
@@ -258,7 +258,7 @@
               <div class="m-group-card m-vpn-card">
                 <div class="m-vpn-head">
                   <div class="m-vpn-head-left">
-                    <div class="m-setting-title" data-i18n="settings.vpnTitle">VPN / WireGuard</div>
+                    <div class="m-setting-title" data-i18n="settings.vpnTitle">虚拟网络</div>
                     <span class="m-vpn-pill" id="settingsVpnBadge">--</span>
                   </div>
                   <button type="button" class="m-btn-xs" id="btnSettingsRescan" data-i18n="settings.vpnRescan">立即扫描</button>
@@ -282,7 +282,7 @@
                 <div class="m-about-meta">
                   <div class="m-about-title">
                     <span>LanDrop</span>
-                    <span class="m-about-ver" id="aboutVersionText">v0.4.6</span>
+                    <span class="m-about-ver" id="aboutVersionText">v0.4.7</span>
                   </div>
                   <div class="m-setting-desc" data-i18n="settings.aboutTagline">去中心化局域网与异地组网快传</div>
                 </div>
@@ -295,6 +295,16 @@
                     <div class="m-setting-desc" id="updateDesc" data-i18n="settings.updateDesc">从 GitHub 检查是否有新版本</div>
                   </div>
                   <span class="m-action-txt" id="updateAction" data-i18n="settings.checkUpdate">检查更新</span>
+                </button>
+                <button class="m-setting-row" id="btnAboutChangelog">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.changelog">更新内容</div>
+                    <div class="m-setting-desc" data-i18n="settings.changelogDesc">查看所有版本的更新说明</div>
+                  </div>
+                  <span class="m-setting-right">
+                    <span class="m-action-txt" data-i18n="settings.viewChangelog">查看</span>
+                    <span class="m-chevron">›</span>
+                  </span>
                 </button>
               </div>
 
@@ -402,14 +412,14 @@
           </span>
           <span data-i18n="chat.sendFolder">发送文件夹</span>
         </button>
-        <button class="m-drawer-item" id="actPasteClipboard">
+        <button class="m-drawer-item" id="actTakePhoto">
           <span class="m-drawer-icon green">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="9" y="2" width="6" height="4" rx="1"/>
-              <path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/>
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
             </svg>
           </span>
-          <span data-i18n="chat.pasteSend">粘贴发送</span>
+          <span data-i18n="chat.takePhoto">拍照</span>
         </button>
       </div>
 

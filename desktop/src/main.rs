@@ -758,6 +758,14 @@ async fn install_update(url: String, file_name: String) -> Result<String, String
     .map_err(|e| format!("更新任务异常: {e}"))?
 }
 
+/// 读取 GitHub API 等文本接口（自动走本机代理，失败回退直连）
+#[tauri::command]
+async fn github_fetch(url: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || lan_drop::update::fetch_text(&url, 8, 25))
+        .await
+        .map_err(|e| format!("网络请求异常: {e}"))?
+}
+
 /// 用系统默认浏览器打开外部链接（仅允许 http/https，避免被当成任意命令执行器）
 #[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
@@ -1363,6 +1371,7 @@ fn main() {
             open_external_url,
             update_platform,
             install_update,
+            github_fetch,
         ])
         .build(tauri::generate_context!())
         .expect("error while building LanDrop");

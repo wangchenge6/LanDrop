@@ -47,6 +47,8 @@ class MainActivity : AppCompatActivity() {
     private var bound = false
     private var pendingOpenRoomId: String? = null
     private var pendingPickRoomId: String? = null
+    private var pendingCameraRoomId: String? = null
+    private var pendingCameraPath: String? = null
     private var pageReady = false
     private val pendingShareItems = mutableListOf<JSONObject>()
     private var pendingShareText: String? = null
@@ -105,6 +107,36 @@ class MainActivity : AppCompatActivity() {
                 pushEventToJs("transfers-created", JSONObject().put("roomId", roomId).put("list", arr).toString())
             } catch (e: Exception) {
                 pushEventToJs("toast", JSONObject().put("msg", e.message ?: "发送文件失败").put("kind", "error").toString())
+            }
+        }
+    }
+
+    private val takePictureLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { ok ->
+        val roomId = pendingCameraRoomId
+        val path = pendingCameraPath
+        pendingCameraRoomId = null
+        pendingCameraPath = null
+        if (!ok || roomId == null || path == null) return@registerForActivityResult
+        val photo = File(path)
+        if (!photo.exists() || photo.length() == 0L) {
+            pushEventToJs("toast", JSONObject().put("msg", "拍照失败，请重试").put("kind", "error").toString())
+            return@registerForActivityResult
+        }
+        val eng = service?.engine ?: return@registerForActivityResult
+        uiScope.launch {
+            try {
+                val created = eng.sendFiles(roomId, listOf(photo.absolutePath))
+                if (created.isEmpty()) {
+                    pushEventToJs("toast", JSONObject().put("msg", "照片发送失败").put("kind", "error").toString())
+                    return@launch
+                }
+                val arr = JSONArray()
+                created.forEach { arr.put(it.toJson()) }
+                pushEventToJs("transfers-created", JSONObject().put("roomId", roomId).put("list", arr).toString())
+            } catch (e: Exception) {
+                pushEventToJs("toast", JSONObject().put("msg", e.message ?: "发送照片失败").put("kind", "error").toString())
             }
         }
     }
@@ -331,6 +363,45 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- 应用内更新（下载 APK 并调起系统安装器） ----------
 
+    /**
+     * 读取 GitHub API 文本：优先走系统代理（Wi-Fi 代理 / 本地代理应用），失败再回退直连。
+     */
+    private fun httpGetText(url: String): String {
+        if (!url.startsWith("https://api.github.com/")) {
+            throw IllegalArgumentException("地址不在允许范围内")
+        }
+        var lastErr: Exception? = null
+        try {
+            return readUrlText(url, true)
+        } catch (e: Exception) {
+            lastErr = e
+        }
+        try {
+            return readUrlText(url, false)
+        } catch (e: Exception) {
+            lastErr = e
+        }
+        throw lastErr ?: IllegalStateException("网络请求失败")
+    }
+
+    private fun readUrlText(url: String, useSystemProxy: Boolean): String {
+        val raw = java.net.URL(url)
+        val conn = (if (useSystemProxy) raw.openConnection() else raw.openConnection(java.net.Proxy.NO_PROXY)) as java.net.HttpURLConnection
+        conn.connectTimeout = 8_000
+        conn.readTimeout = 20_000
+        conn.instanceFollowRedirects = true
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        conn.setRequestProperty("User-Agent", "LanDrop-Android")
+        try {
+            conn.connect()
+            val code = conn.responseCode
+            if (code !in 200..299) throw IllegalStateException("HTTP $code")
+            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            runCatching { conn.disconnect() }
+        }
+    }
+
     private fun downloadApk(url: String, fileName: String, version: String): File {
         val dir = File(cacheDir, "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { runCatching { it.delete() } }
@@ -338,25 +409,35 @@ class MainActivity : AppCompatActivity() {
             "LanDrop-${version.ifBlank { "update" }}.apk"
         }
         val target = File(dir, if (safeName.endsWith(".apk", true)) safeName else "$safeName.apk")
-        val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-            connectTimeout = 20_000
-            readTimeout = 60_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "LanDrop-Android")
-        }
-        try {
-            conn.connect()
-            if (conn.responseCode !in 200..299) {
-                throw IllegalStateException("下载失败（HTTP ${conn.responseCode}）")
+        var lastErr: Exception? = null
+        // 先走系统代理（Wi-Fi 代理 / 本地代理应用），失败再回退直连
+        for (useSystemProxy in listOf(true, false)) {
+            try {
+                if (target.exists()) target.delete()
+                val raw = java.net.URL(url)
+                val conn = (if (useSystemProxy) raw.openConnection() else raw.openConnection(java.net.Proxy.NO_PROXY)) as java.net.HttpURLConnection
+                conn.connectTimeout = 20_000
+                conn.readTimeout = 60_000
+                conn.instanceFollowRedirects = true
+                conn.setRequestProperty("User-Agent", "LanDrop-Android")
+                try {
+                    conn.connect()
+                    if (conn.responseCode !in 200..299) {
+                        throw IllegalStateException("下载失败（HTTP ${conn.responseCode}）")
+                    }
+                    conn.inputStream.use { ins -> target.outputStream().use { out -> ins.copyTo(out) } }
+                } finally {
+                    runCatching { conn.disconnect() }
+                }
+                if (!target.exists() || target.length() < 100_000L) {
+                    throw IllegalStateException("安装包下载不完整，请重试")
+                }
+                return target
+            } catch (e: Exception) {
+                lastErr = e
             }
-            conn.inputStream.use { ins -> target.outputStream().use { out -> ins.copyTo(out) } }
-        } finally {
-            runCatching { conn.disconnect() }
         }
-        if (!target.exists() || target.length() < 100_000L) {
-            throw IllegalStateException("安装包下载不完整，请重试")
-        }
-        return target
+        throw lastErr ?: IllegalStateException("下载安装包失败")
     }
 
     private fun startApkInstall(apk: File) {
@@ -647,6 +728,46 @@ class MainActivity : AppCompatActivity() {
                         }
                         return@launch
                     }
+                    if (method == "http_get") {
+                        val url = args.optString("url", "").trim()
+                        try {
+                            val text = httpGetText(url)
+                            replyToJs(reqId, true, JSONObject.quote(text))
+                        } catch (e: Exception) {
+                            replyToJs(reqId, false, JSONObject.quote(e.message ?: "网络请求失败"))
+                        }
+                        return@launch
+                    }
+                    if (method == "take_photo") {
+                        val roomId = args.optString("room_id", "")
+                        if (roomId.isBlank()) {
+                            replyToJs(reqId, false, JSONObject.quote("请先选择接收对象"))
+                            return@launch
+                        }
+                        try {
+                            val dir = File(cacheDir, "camera").apply { mkdirs() }
+                            val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
+                            val photo = File(dir, "照片_${stamp}.jpg")
+                            val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", photo)
+                            pendingCameraRoomId = roomId
+                            pendingCameraPath = photo.absolutePath
+                            runOnUiThread {
+                                try {
+                                    takePictureLauncher.launch(uri)
+                                } catch (e: Exception) {
+                                    pendingCameraRoomId = null
+                                    pendingCameraPath = null
+                                    pushEventToJs("toast", JSONObject().put("msg", "未找到可用的相机应用").put("kind", "error").toString())
+                                }
+                            }
+                            replyToJs(reqId, true, "{}")
+                        } catch (e: Exception) {
+                            pendingCameraRoomId = null
+                            pendingCameraPath = null
+                            replyToJs(reqId, false, JSONObject.quote(e.message ?: "无法启动相机"))
+                        }
+                        return@launch
+                    }
 
                     if (eng == null) {
                         replyToJs(reqId, false, JSONObject.quote("服务正在启动，请稍候"))
@@ -748,6 +869,28 @@ class MainActivity : AppCompatActivity() {
                                 return@launch
                             }
                             val created = eng.sendFiles(roomId, paths)
+                            val arr = JSONArray()
+                            created.forEach { arr.put(it.toJson()) }
+                            arr.toString()
+                        }
+                        "send_card_files" -> {
+                            // 聊天文件卡片「分享」：直接把卡片对应的本机文件/句柄发出去
+                            val roomId = args.optString("room_id", "")
+                            val pathsArr = args.optJSONArray("paths") ?: JSONArray()
+                            val paths = mutableListOf<String>()
+                            for (i in 0 until pathsArr.length()) {
+                                val p = pathsArr.optString(i, "")
+                                if (p.isNotBlank()) paths.add(p)
+                            }
+                            if (paths.isEmpty()) {
+                                replyToJs(reqId, false, JSONObject.quote("该文件已不在本机，无法分享"))
+                                return@launch
+                            }
+                            val created = eng.sendFiles(roomId, paths)
+                            if (created.isEmpty()) {
+                                replyToJs(reqId, false, JSONObject.quote("该文件已不在本机，无法分享"))
+                                return@launch
+                            }
                             val arr = JSONArray()
                             created.forEach { arr.put(it.toJson()) }
                             arr.toString()
