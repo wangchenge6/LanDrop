@@ -177,6 +177,8 @@ pub fn ipv4_priority(ip: &str) -> u8 {
         3
     } else if o[0] == 172 && (16..=31).contains(&o[1]) {
         2
+    } else if o[0] == 100 && (64..=127).contains(&o[1]) {
+        2
     } else if addr.is_link_local() || (o[0] == 198 && (o[1] == 18 || o[1] == 19)) {
         0
     } else {
@@ -219,6 +221,8 @@ fn score_candidate_ip(
                         score += 70;
                     } else if !iface.is_virtual {
                         score += 60;
+                    } else if iface.is_vpn {
+                        score += 40;
                     } else {
                         score += 30;
                     }
@@ -961,6 +965,28 @@ impl AppState {
             self.emit_peers();
         }
         removed
+    }
+
+    pub fn stale_non_manual_peer_ids(&self, idle_threshold: Duration) -> Vec<String> {
+        let now = Instant::now();
+        let selected = self.selected_nic();
+        let active_iface = selected
+            .as_deref()
+            .and_then(|sel| list_active_interfaces_for(Some(sel)).into_iter().next());
+        if selected.is_some() && active_iface.is_none() {
+            return Vec::new();
+        }
+        self.peers
+            .read()
+            .unwrap()
+            .values()
+            .filter(|p| {
+                !p.manual
+                    && now.saturating_duration_since(p.last_seen) >= idle_threshold
+                    && Self::filter_peer_for_nic((*p).clone(), active_iface.as_ref()).is_some()
+            })
+            .map(|p| p.id.clone())
+            .collect()
     }
 
     pub fn prune_stale_peers(&self, ttl: Duration) -> bool {

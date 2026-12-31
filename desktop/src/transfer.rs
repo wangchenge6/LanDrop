@@ -1112,6 +1112,56 @@ pub async fn introduce_to_peer(state: Arc<AppState>, peer_id: String) {
     }
 }
 
+pub async fn probe_peer_tcp(
+    state: Arc<AppState>,
+    ip: Ipv4Addr,
+    port: u16,
+    bind_local: Option<Ipv4Addr>,
+) -> bool {
+    if port == 0 {
+        return false;
+    }
+    let addr = SocketAddr::V4(SocketAddrV4::new(ip, port));
+    let Ok(Ok(mut stream)) = timeout(Duration::from_millis(550), dial_single(addr, bind_local)).await
+    else {
+        return false;
+    };
+    let hello = WireMessage::Hello {
+        id: state.id.clone(),
+        name: state.name(),
+        os: state.os.clone(),
+        tcp_port: state.tcp_port,
+        ips: our_ips(&state),
+    };
+    if !matches!(
+        timeout(Duration::from_millis(1200), write_frame(&mut stream, &hello)).await,
+        Ok(Ok(()))
+    ) {
+        return false;
+    }
+    let Ok(Ok(WireMessage::HelloAck {
+        id,
+        name,
+        os,
+        tcp_port,
+        ips,
+    })) = timeout(Duration::from_millis(1200), read_frame::<_, WireMessage>(&mut stream)).await
+    else {
+        return false;
+    };
+    if id.is_empty() || id == state.id {
+        return false;
+    }
+    if let Some(sel) = state.selected_nic() {
+        if !crate::network::packet_matches_pinned_nic(ip, &ips, &sel) {
+            return false;
+        }
+    }
+    let actual_port = if tcp_port == 0 { port } else { tcp_port };
+    state.upsert_peer(id, name, os, ip.to_string(), ips, actual_port, false, true);
+    true
+}
+
 pub fn notify_rename_to_peers(state: Arc<AppState>) {
     let peers = state.list_peers();
     for peer in peers {

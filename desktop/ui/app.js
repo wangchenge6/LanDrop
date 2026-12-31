@@ -35,6 +35,7 @@
       "nic.autoAll": "自动（全部网卡）",
       "nic.autoAllN": "自动（全部网卡 · {n}）",
       "nic.virtualTag": " [虚拟]",
+      "nic.vpnTag": " [VPN]",
       "nic.lockedMode": "已锁定网卡: {nic}",
       "nic.autoMode": "网卡模式: 自动（全部网卡）",
       "list.title": "会话与设备",
@@ -211,6 +212,44 @@
       "toast.connected": "已连接「{name}」",
       "toast.initFailed": "初始化失败: {err}",
       "settings.title": "设置",
+      "settings.nav.general": "通用",
+      "settings.nav.transfer": "传输与存储",
+      "settings.nav.network": "网络与组网",
+      "settings.nav.about": "关于",
+      "settings.nic": "网卡选择",
+      "settings.nicDesc": "自动模式扫描全部物理网卡与 VPN 虚拟网卡；锁定后仅与所选网段及路由互通",
+      "settings.vpnTitle": "VPN / WireGuard 异地组网",
+      "settings.vpnDesc": "三层 TUN 隧道会丢弃组播/广播，LanDrop 将自动通过 UDP 单播与 TCP 45455 探测对端并保持在线。",
+      "settings.vpnActive": "已启用 · {n} 个隧道",
+      "settings.vpnIdle": "未检测到隧道",
+      "settings.vpnEmpty": "当前未检测到 WireGuard / ZeroTier / Tailscale / OpenVPN 等异地组网虚拟网卡。连接后点“立即扫描”即可。",
+      "settings.vpnRoutes": "路由：{routes}",
+      "settings.vpnRescan": "立即扫描",
+      "settings.fwTitle": "系统防火墙",
+      "settings.fwDesc": "放行 TCP 45455 / UDP 45454 入站规则（覆盖公用/专用/WireGuard 网络），解决扫不到设备或无法连接的问题。",
+      "settings.fwChecking": "检测中...",
+      "settings.fwOk": "已放行",
+      "settings.fwNeedsRepair": "需修复",
+      "settings.fwInactive": "未开启",
+      "settings.fwUnknown": "待确认",
+      "settings.fwRecheck": "重新检测",
+      "settings.fwRepair": "一键修复",
+      "settings.fwRepairing": "修复中...",
+      "settings.fwDetailPorts": "{backend} · TCP {tcp}：{tcpSt} · UDP {udp}：{udpSt}",
+      "settings.fwDetailInactive": "{backend} · 防火墙当前未启用，无需放行",
+      "settings.fwDetailBlock": "{backend} · 检测到公用网络拦截规则（Block），请点击“一键修复”清除并放行",
+      "settings.fwDetailUnknown": "{backend} · 非管理员无法读取当前规则，若连接失败请点击“一键修复”",
+      "settings.fwCopyCmd": "复制命令",
+      "settings.fwAllowed": "已放行",
+      "settings.fwBlocked": "未放行",
+      "toast.fwRepaired": "防火墙规则已修复，正在重新扫描局域网",
+      "toast.fwCancelled": "已取消管理员授权",
+      "toast.fwNoPkexec": "未找到 pkexec，请复制下方命令在终端执行",
+      "toast.fwCopied": "已复制修复命令",
+      "settings.localIps": "本机地址",
+      "settings.ports": "监听端口",
+      "settings.configPathLabel": "配置文件路径",
+      "settings.aboutTagline": "去中心化局域网与异地组网快传工具",
       "settings.theme": "外观模式",
       "settings.themeDesc": "浅色、深色或自动跟随系统外观",
       "settings.language": "显示语言",
@@ -317,6 +356,7 @@
       "nic.autoAll": "Auto (all adapters)",
       "nic.autoAllN": "Auto (all adapters · {n})",
       "nic.virtualTag": " [Virtual]",
+      "nic.vpnTag": " [VPN]",
       "nic.lockedMode": "Locked adapter: {nic}",
       "nic.autoMode": "Adapter mode: Auto (all adapters)",
       "list.title": "Chats & Devices",
@@ -493,6 +533,44 @@
       "toast.connected": "Connected to “{name}”",
       "toast.initFailed": "Initialization failed: {err}",
       "settings.title": "Settings",
+      "settings.nav.general": "General",
+      "settings.nav.transfer": "Transfer",
+      "settings.nav.network": "Network",
+      "settings.nav.about": "About",
+      "settings.nic": "Network adapter",
+      "settings.nicDesc": "Auto scans all physical and VPN virtual adapters; locking filters peers to that subnet and its routes",
+      "settings.vpnTitle": "VPN / WireGuard Mesh",
+      "settings.vpnDesc": "L3 TUN tunnels drop multicast/broadcast. LanDrop automatically probes peers via UDP unicast and TCP 45455.",
+      "settings.vpnActive": "Active · {n} tunnel(s)",
+      "settings.vpnIdle": "No tunnel detected",
+      "settings.vpnEmpty": "No WireGuard / ZeroTier / Tailscale / OpenVPN virtual adapter detected yet. Connect and click Rescan.",
+      "settings.vpnRoutes": "Routes: {routes}",
+      "settings.vpnRescan": "Rescan",
+      "settings.fwTitle": "System Firewall",
+      "settings.fwDesc": "Allow inbound TCP 45455 / UDP 45454 rules (Private/Public/WireGuard) when devices cannot be discovered or connected.",
+      "settings.fwChecking": "Checking...",
+      "settings.fwOk": "Allowed",
+      "settings.fwNeedsRepair": "Needs repair",
+      "settings.fwInactive": "Inactive",
+      "settings.fwUnknown": "Unknown",
+      "settings.fwRecheck": "Recheck",
+      "settings.fwRepair": "Repair",
+      "settings.fwRepairing": "Repairing...",
+      "settings.fwDetailPorts": "{backend} · TCP {tcp}: {tcpSt} · UDP {udp}: {udpSt}",
+      "settings.fwDetailInactive": "{backend} · Firewall is disabled, no rules needed",
+      "settings.fwDetailBlock": "{backend} · Inbound Block rule detected (e.g. Public/VPN profile); click Repair to clear and allow",
+      "settings.fwDetailUnknown": "{backend} · Cannot read rules without elevation; click Repair if connections fail",
+      "settings.fwCopyCmd": "Copy cmd",
+      "settings.fwAllowed": "allowed",
+      "settings.fwBlocked": "missing",
+      "toast.fwRepaired": "Firewall rules repaired; rescanning LAN",
+      "toast.fwCancelled": "Administrator authorization cancelled",
+      "toast.fwNoPkexec": "pkexec not found; copy the command below and run it in a terminal",
+      "toast.fwCopied": "Repair command copied",
+      "settings.localIps": "Local IPs",
+      "settings.ports": "Ports",
+      "settings.configPathLabel": "Config file path",
+      "settings.aboutTagline": "Decentralized LAN & VPN fast file transfer",
       "settings.theme": "Appearance",
       "settings.themeDesc": "Light, dark, or automatically follow the system",
       "settings.language": "Language",
@@ -677,7 +755,9 @@
   function refreshI18n() {
     applyStaticI18n();
     updateSegUI();
+    selectSettingsTab(state.settingsTab);
     renderSelf();
+    renderFirewallStatus();
     renderPeers();
     if (state.activeId) {
       renderChatHeader();
@@ -707,14 +787,18 @@
     rooms: new Map(),        // roomId -> { items: [], itemIndex: Map<id, obj>, unread: 0 }
     staged: [],              // [{ path, name, size, is_dir, previewUrl? }]
     hidden: false,
+    windowFocused: typeof document !== "undefined" ? document.hasFocus() : true,
+    activitySeq: 0,
     editingGroupId: null,    // null = create, string = edit
+    settingsTab: "general",
+    firewallStatus: null,
     updateInfo: null,        // { version, release } 最新版本信息
     notifiedBatches: new Set(),
     openBundleModal: null,   // { roomId, batchId }
   };
 
   function isWindowActive() {
-    return !state.hidden && !document.hidden && document.hasFocus();
+    return !state.hidden && !document.hidden && state.windowFocused && document.hasFocus();
   }
 
   const $ = (id) => document.getElementById(id);
@@ -762,6 +846,23 @@
     dropSub: $("dropSub"),
     // Settings modal
     settingsModal: $("settingsModal"),
+    settingsNavVer: $("settingsNavVer"),
+    settingsPaneTitle: $("settingsPaneTitle"),
+    settingsAboutDot: $("settingsAboutDot"),
+    settingsNicSelect: $("settingsNicSelect"),
+    settingsVpnBadge: $("settingsVpnBadge"),
+    settingsVpnStatus: $("settingsVpnStatus"),
+    btnSettingsRescan: $("btnSettingsRescan"),
+    settingsFwCard: $("settingsFwCard"),
+    settingsFwBadge: $("settingsFwBadge"),
+    settingsFwDetail: $("settingsFwDetail"),
+    btnFirewallCheck: $("btnFirewallCheck"),
+    btnFirewallRepair: $("btnFirewallRepair"),
+    settingsFwCmdRow: $("settingsFwCmdRow"),
+    settingsFwCmd: $("settingsFwCmd"),
+    btnCopyFwCmd: $("btnCopyFwCmd"),
+    settingsLocalIps: $("settingsLocalIps"),
+    settingsPorts: $("settingsPorts"),
     btnCloseSettings: $("btnCloseSettings"),
     btnDoneSettings: $("btnDoneSettings"),
     chkAutoAccept: $("chkAutoAccept"),
@@ -964,12 +1065,14 @@
         setUpdateRow(t("settings.newVersion", { ver: latest }), t("settings.download"), latest);
         if (el.versionText) el.versionText.classList.add("has-update");
         if (el.btnUpdateAvailable) el.btnUpdateAvailable.classList.remove("hidden");
+        if (el.settingsAboutDot) el.settingsAboutDot.classList.remove("hidden");
         if (!silent) openUpdateDialog();
       } else {
         state.updateInfo = null;
         setUpdateRow(t("settings.latest"), t("settings.checkUpdate"), null);
         if (el.versionText) el.versionText.classList.remove("has-update");
         if (el.btnUpdateAvailable) el.btnUpdateAvailable.classList.add("hidden");
+        if (el.settingsAboutDot) el.settingsAboutDot.classList.add("hidden");
         if (!silent) toast(t("toast.updateLatest"), "info", 2200);
       }
     } catch (err) {
@@ -1109,10 +1212,30 @@
   function ensureRoom(roomId) {
     let room = state.rooms.get(roomId);
     if (!room) {
-      room = { items: [], itemIndex: new Map(), unread: 0 };
+      room = { items: [], itemIndex: new Map(), unread: 0, lastActivity: 0 };
       state.rooms.set(roomId, room);
     }
     return room;
+  }
+
+  function touchRoomActivity(roomId) {
+    const room = ensureRoom(roomId);
+    room.lastActivity = ++state.activitySeq;
+  }
+
+  function roomLastActivity(roomId) {
+    const room = state.rooms.get(roomId);
+    return (room && room.lastActivity) || 0;
+  }
+
+  function sortByRecentActivity(list, roomIdOf, nameOf) {
+    return list.sort((a, b) => {
+      const actDiff = roomLastActivity(roomIdOf(b)) - roomLastActivity(roomIdOf(a));
+      if (actDiff !== 0) return actDiff;
+      const na = String(nameOf(a) || "").toLowerCase();
+      const nb = String(nameOf(b) || "").toLowerCase();
+      return na.localeCompare(nb) || String(a.id || "").localeCompare(String(b.id || ""));
+    });
   }
 
   function roomPendingCount(roomId) {
@@ -1155,18 +1278,142 @@
   }
 
   function renderNicOptions() {
-    if (!state.self || !el.nicSelect) return;
+    if (!state.self) return;
     const ifaces = state.self.interfaces || [];
     const selected = state.self.selected_nic || "";
     const opts = [`<option value="">${escapeHtml(t("nic.autoAllN", { n: ifaces.length }))}</option>`];
     for (const nic of ifaces) {
-      const vtag = nic.is_virtual ? t("nic.virtualTag") : "";
-      const label = `${nic.name}${vtag} · ${nic.ip}`;
+      const tag = nic.is_vpn ? t("nic.vpnTag") : (nic.is_virtual ? t("nic.virtualTag") : "");
+      const label = `${nic.name}${tag} · ${nic.ip}`;
       const sel = nic.ip === selected ? " selected" : "";
       opts.push(`<option value="${escapeHtml(nic.ip)}"${sel}>${escapeHtml(label)}</option>`);
     }
-    el.nicSelect.innerHTML = opts.join("");
-    el.nicSelect.value = ifaces.some((i) => i.ip === selected) ? selected : "";
+    const html = opts.join("");
+    const val = ifaces.some((i) => i.ip === selected) ? selected : "";
+    for (const selEl of [el.nicSelect, el.settingsNicSelect]) {
+      if (!selEl) continue;
+      selEl.innerHTML = html;
+      selEl.value = val;
+    }
+  }
+
+  function renderSettingsNetwork() {
+    if (!state.self) return;
+    const ifaces = state.self.interfaces || [];
+    const vpnIfaces = ifaces.filter((i) => i.is_vpn);
+    if (el.settingsVpnBadge) {
+      el.settingsVpnBadge.classList.toggle("active", vpnIfaces.length > 0);
+      el.settingsVpnBadge.textContent = vpnIfaces.length > 0
+        ? t("settings.vpnActive", { n: vpnIfaces.length })
+        : t("settings.vpnIdle");
+    }
+    if (el.settingsVpnStatus) {
+      if (vpnIfaces.length === 0) {
+        el.settingsVpnStatus.innerHTML = `<div class="settings-vpn-empty">${escapeHtml(t("settings.vpnEmpty"))}</div>`;
+      } else {
+        el.settingsVpnStatus.innerHTML = vpnIfaces.map((nic) => {
+          const routes = (nic.routes || []).filter(Boolean);
+          const routesHtml = routes.length > 0
+            ? `<div class="settings-vpn-item-routes">${escapeHtml(t("settings.vpnRoutes", { routes: routes.join(", ") }))}</div>`
+            : "";
+          const cidr = nic.prefix_len ? `/${nic.prefix_len}` : "";
+          const desc = nic.description && nic.description !== nic.name ? ` · ${nic.description}` : "";
+          return `
+            <div class="settings-vpn-item">
+              <div class="settings-vpn-item-top">
+                <span>${escapeHtml(nic.name)}${escapeHtml(desc)}</span>
+                <span class="settings-vpn-item-ip">${escapeHtml(`${nic.ip}${cidr}`)}</span>
+              </div>
+              ${routesHtml}
+            </div>
+          `;
+        }).join("");
+      }
+    }
+    if (el.settingsLocalIps) {
+      el.settingsLocalIps.textContent = (state.self.local_ips || []).join(" / ") || "--";
+    }
+    if (el.settingsPorts) {
+      el.settingsPorts.textContent = `TCP ${state.self.tcp_port} · UDP ${state.self.discovery_port}`;
+    }
+    renderFirewallStatus();
+  }
+
+  function renderFirewallStatus(forceShowCmd = false) {
+    if (!el.settingsFwCard) return;
+    const fw = state.firewallStatus;
+    if (!fw) {
+      if (el.settingsFwBadge) {
+        el.settingsFwBadge.className = "settings-vpn-pill";
+        el.settingsFwBadge.textContent = t("settings.fwChecking");
+      }
+      if (el.settingsFwDetail) {
+        el.settingsFwDetail.textContent = t("settings.fwChecking");
+      }
+      if (el.settingsFwCmdRow) el.settingsFwCmdRow.classList.add("hidden");
+      return;
+    }
+    el.settingsFwCard.classList.toggle("hidden", fw.supported === false);
+    if (fw.supported === false) return;
+
+    const pillCls = (fw.status === "ok" || fw.status === "inactive")
+      ? "active"
+      : (fw.status === "needs_repair" || fw.status === "unknown")
+        ? "warn"
+        : "";
+    const pillKey = fw.status === "ok"
+      ? "settings.fwOk"
+      : fw.status === "needs_repair"
+        ? "settings.fwNeedsRepair"
+        : fw.status === "inactive"
+          ? "settings.fwInactive"
+          : "settings.fwUnknown";
+    if (el.settingsFwBadge) {
+      el.settingsFwBadge.className = `settings-vpn-pill ${pillCls}`.trim();
+      el.settingsFwBadge.textContent = t(pillKey);
+    }
+
+    const backend = fw.backend === "none" ? "Firewall" : fw.backend;
+    if (el.settingsFwDetail) {
+      if (fw.status === "inactive") {
+        el.settingsFwDetail.textContent = t("settings.fwDetailInactive", { backend });
+      } else if (fw.has_block_rule) {
+        el.settingsFwDetail.textContent = t("settings.fwDetailBlock", { backend });
+      } else if (fw.status === "unknown") {
+        el.settingsFwDetail.textContent = t("settings.fwDetailUnknown", { backend });
+      } else {
+        el.settingsFwDetail.textContent = t("settings.fwDetailPorts", {
+          backend,
+          tcp: fw.tcp_port,
+          tcpSt: fw.tcp_allowed ? t("settings.fwAllowed") : t("settings.fwBlocked"),
+          udp: fw.udp_port,
+          udpSt: fw.udp_allowed ? t("settings.fwAllowed") : t("settings.fwBlocked"),
+        });
+      }
+    }
+
+    const showCmd = Boolean(fw.manual_cmd) && (forceShowCmd || fw.status === "needs_repair" || fw.status === "unknown");
+    if (el.settingsFwCmdRow && el.settingsFwCmd) {
+      el.settingsFwCmd.textContent = fw.manual_cmd || "";
+      el.settingsFwCmdRow.classList.toggle("hidden", !showCmd);
+    }
+  }
+
+  async function refreshFirewallStatus() {
+    if (!el.settingsFwCard) return;
+    if (el.btnFirewallCheck) el.btnFirewallCheck.disabled = true;
+    try {
+      state.firewallStatus = await invoke("check_firewall_status");
+      renderFirewallStatus();
+    } catch (err) {
+      if (el.settingsFwBadge) {
+        el.settingsFwBadge.className = "settings-vpn-pill warn";
+        el.settingsFwBadge.textContent = t("settings.fwUnknown");
+      }
+      if (el.settingsFwDetail) el.settingsFwDetail.textContent = String(err);
+    } finally {
+      if (el.btnFirewallCheck) el.btnFirewallCheck.disabled = false;
+    }
   }
 
   function renderSelf() {
@@ -1197,13 +1444,17 @@
     el.saveDirText.title = state.self.save_dir;
     el.btnOpenSaveDirMain.title = t("dir.openTitle", { dir: state.self.save_dir });
     if (el.configPathText) {
-      el.configPathText.textContent = t("settings.configPath", { path: state.self.config_path || "--" });
+      el.configPathText.textContent = state.self.config_path || "--";
       el.configPathText.title = state.self.config_path || "";
     }
     if (el.versionText && state.self.version) {
       el.versionText.textContent = `v${state.self.version}`;
     }
+    if (el.settingsNavVer && state.self.version) {
+      el.settingsNavVer.textContent = `v${state.self.version}`;
+    }
     renderNicOptions();
+    renderSettingsNetwork();
   }
 
   function renderBadge(roomId) {
@@ -1215,8 +1466,8 @@
   }
 
   function renderPeers() {
-    const online = Array.from(state.peers.values());
-    const customGroups = Array.from(state.groups.values());
+    const online = sortByRecentActivity(Array.from(state.peers.values()), (p) => p.id, (p) => p.name);
+    const customGroups = sortByRecentActivity(Array.from(state.groups.values()), (g) => GROUP_PREFIX + g.id, (g) => g.name);
     el.peerCount.textContent = String(online.length);
 
     const offlineWithHistory = [];
@@ -1225,6 +1476,7 @@
       const info = state.knownPeers.get(id) || { id, name: t("common.offlineDevice"), os: "", ip: "", tcp_port: 0 };
       offlineWithHistory.push(info);
     }
+    sortByRecentActivity(offlineWithHistory, (p) => p.id, (p) => p.name);
 
     const parts = [];
 
@@ -1361,7 +1613,7 @@
 
   function renderWelcomeQuick() {
     if (state.activeId !== null) return;
-    const online = Array.from(state.peers.values());
+    const online = sortByRecentActivity(Array.from(state.peers.values()), (p) => p.id, (p) => p.name);
     const btns = online.slice(0, 5).map((p) => `
       <button class="quick-chip" data-quick="${escapeHtml(p.id)}">
         <span class="quick-dot"></span>
@@ -2293,6 +2545,7 @@
         };
         room.items.push(bundle);
         room.itemIndex.set(key, bundle);
+        touchRoomActivity(roomId);
         if ((!isActive || !isWindowActive()) && !bundle.outgoing) {
           room.unread += 1;
           syncUnread();
@@ -2375,6 +2628,7 @@
         };
         room.items.push(item);
         room.itemIndex.set(key, item);
+        touchRoomActivity(roomId);
       } else {
         item.target_count = Math.max(item.target_count, Number(tr.target_count) || 1);
       }
@@ -2444,6 +2698,7 @@
 
     room.items.push(item);
     room.itemIndex.set(item.id, item);
+    touchRoomActivity(roomId);
 
     if ((!isActive || !isWindowActive()) && !item.outgoing) {
       room.unread += 1;
@@ -2739,9 +2994,37 @@
   }
 
   // Settings Modal
+  const SETTINGS_TABS = ["general", "transfer", "network", "about"];
+
+  function selectSettingsTab(tab) {
+    const next = SETTINGS_TABS.includes(tab) ? tab : "general";
+    state.settingsTab = next;
+    document.querySelectorAll(".settings-nav-item").forEach((btn) => {
+      const active = btn.dataset.settingsTab === next;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll(".settings-pane").forEach((pane) => {
+      pane.classList.toggle("active", pane.dataset.settingsPane === next);
+    });
+    if (el.settingsPaneTitle) {
+      el.settingsPaneTitle.textContent = t(`settings.nav.${next}`);
+    }
+    if (next === "network") {
+      refreshFirewallStatus();
+    }
+  }
+
   function openSettingsModal() {
+    selectSettingsTab(state.settingsTab);
     renderSelf();
     el.settingsModal.classList.remove("hidden");
+    invoke("get_self_info")
+      .then((info) => {
+        state.self = info;
+        renderSelf();
+      })
+      .catch(() => {});
   }
 
   function closeSettingsModal() {
@@ -2932,11 +3215,12 @@
 
   el.btnCopyAddr.addEventListener("click", copyAddress);
 
-  el.nicSelect.addEventListener("change", async () => {
-    const chosen = el.nicSelect.value || null;
-    el.nicSelect.disabled = true;
+  async function handleSelectInterface(chosen) {
+    for (const selEl of [el.nicSelect, el.settingsNicSelect]) {
+      if (selEl) selEl.disabled = true;
+    }
     try {
-      state.self = await invoke("select_interface", { ip: chosen });
+      state.self = await invoke("select_interface", { ip: chosen || null });
       renderSelf();
       applyPeers(await invoke("get_peers"));
       if (state.self.selected_nic) {
@@ -2952,9 +3236,90 @@
         renderSelf();
       } catch {}
     } finally {
-      el.nicSelect.disabled = false;
+      for (const selEl of [el.nicSelect, el.settingsNicSelect]) {
+        if (selEl) selEl.disabled = false;
+      }
     }
+  }
+
+  el.nicSelect.addEventListener("change", () => handleSelectInterface(el.nicSelect.value));
+  if (el.settingsNicSelect) {
+    el.settingsNicSelect.addEventListener("change", () => handleSelectInterface(el.settingsNicSelect.value));
+  }
+  document.querySelectorAll(".settings-nav-item").forEach((btn) => {
+    btn.addEventListener("click", () => selectSettingsTab(btn.dataset.settingsTab));
   });
+  if (el.btnSettingsRescan) {
+    el.btnSettingsRescan.addEventListener("click", async () => {
+      el.btnSettingsRescan.disabled = true;
+      try {
+        await invoke("refresh_peers");
+        state.self = await invoke("get_self_info");
+        renderSelf();
+        toast(t("toast.refreshed"), "info", 1500);
+      } catch (err) {
+        toast(String(err), "error");
+      } finally {
+        el.btnSettingsRescan.disabled = false;
+      }
+    });
+  }
+  if (el.btnFirewallCheck) {
+    el.btnFirewallCheck.addEventListener("click", () => refreshFirewallStatus());
+  }
+  if (el.btnFirewallRepair) {
+    el.btnFirewallRepair.addEventListener("click", async () => {
+      el.btnFirewallRepair.disabled = true;
+      if (el.btnFirewallCheck) el.btnFirewallCheck.disabled = true;
+      el.btnFirewallRepair.textContent = t("settings.fwRepairing");
+      try {
+        state.firewallStatus = await invoke("repair_firewall");
+        renderFirewallStatus();
+        await invoke("refresh_peers").catch(() => {});
+        try {
+          state.self = await invoke("get_self_info");
+          renderSelf();
+        } catch {}
+        toast(t("toast.fwRepaired"), "success", 2600);
+      } catch (err) {
+        const msg = String(err || "");
+        if (msg === "CANCELLED" || msg.includes("CANCELLED")) {
+          toast(t("toast.fwCancelled"), "info", 2400);
+        } else if (msg === "NO_PKEXEC" || msg.includes("NO_PKEXEC")) {
+          toast(t("toast.fwNoPkexec"), "warn", 3800);
+          renderFirewallStatus(true);
+        } else {
+          toast(msg, "error", 3800);
+          renderFirewallStatus(true);
+        }
+      } finally {
+        el.btnFirewallRepair.disabled = false;
+        if (el.btnFirewallCheck) el.btnFirewallCheck.disabled = false;
+        el.btnFirewallRepair.textContent = t("settings.fwRepair");
+      }
+    });
+  }
+  if (el.btnCopyFwCmd) {
+    el.btnCopyFwCmd.addEventListener("click", async () => {
+      const cmd = (state.firewallStatus && state.firewallStatus.manual_cmd) || "";
+      if (!cmd) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(cmd);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = cmd;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        toast(t("toast.fwCopied"), "success", 1800);
+      } catch {
+        toast(cmd, "info", 3200);
+      }
+    });
+  }
 
   el.btnCreateGroup.addEventListener("click", () => openGroupModal(null));
   el.btnAddPeer.addEventListener("click", openAddModal);
@@ -3141,7 +3506,7 @@
   el.btnSend.addEventListener("click", handleSendText);
   el.btnClearChat.addEventListener("click", () => {
     if (!state.activeId) return;
-    state.rooms.set(state.activeId, { items: [], itemIndex: new Map(), unread: 0 });
+    state.rooms.set(state.activeId, { items: [], itemIndex: new Map(), unread: 0, lastActivity: 0 });
     renderMessages(true);
     renderPeers();
     syncUnread();
@@ -3355,16 +3720,19 @@
 
     await listen("hidden-to-tray", () => {
       state.hidden = true;
+      state.windowFocused = false;
     });
 
     await listen("open-room", (e) => {
       state.hidden = false;
+      state.windowFocused = true;
       const roomId = e.payload && e.payload.roomId;
       if (roomId) selectRoom(roomId);
     });
 
     const clearActiveUnread = () => {
       state.hidden = false;
+      state.windowFocused = true;
       if (!state.activeId) return;
       const room = state.rooms.get(state.activeId);
       if (room && room.unread > 0) {
@@ -3374,7 +3742,13 @@
       }
     };
     await listen("window-focused", clearActiveUnread);
+    await listen("window-blurred", () => {
+      state.windowFocused = false;
+    });
     window.addEventListener("focus", clearActiveUnread);
+    window.addEventListener("blur", () => {
+      state.windowFocused = false;
+    });
 
     await listen("app-drag-enter", (e) => {
       const count = (e.payload && e.payload.count) || 1;

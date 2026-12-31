@@ -674,6 +674,377 @@ button, input, textarea {
   padding-right: 4px;
 }
 
+/* Two-pane Settings Modal */
+.settings-nav {
+  width: 172px;
+  min-height: 0;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 10px 12px;
+}
+
+.settings-nav-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  padding: 0 10px 12px;
+}
+
+.settings-nav-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+}
+
+.settings-nav-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 10px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  transition: background 0.14s, color 0.14s;
+}
+
+.settings-nav-item:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.settings-nav-item.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.settings-nav-item svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.settings-nav-item span:not(.settings-nav-dot) {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-nav-dot {
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+}
+
+.settings-nav-foot {
+  padding: 10px 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.settings-main-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.settings-main-header h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.settings-panes {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 6px 20px 16px;
+}
+
+.settings-pane {
+  display: none;
+}
+
+.settings-pane.active {
+  display: block;
+}
+
+.settings-pane .setting-item:last-child,
+.settings-pane .setting-about:last-child {
+  border-bottom: none;
+}
+
+.setting-item-col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.settings-nic-select {
+  width: 100%;
+  height: 34px;
+  font-size: 12.5px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+
+.settings-vpn-card {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-vpn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-vpn-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settings-vpn-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.settings-vpn-pill.active {
+  background: var(--success-soft);
+  color: #059669;
+}
+
+.settings-vpn-pill.warn {
+  background: var(--warning-soft);
+  color: #d97706;
+}
+
+.settings-fw-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.settings-fw-detail {
+  font-size: 12px;
+  color: var(--text-2);
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  line-height: 1.45;
+  user-select: text;
+}
+
+.settings-fw-cmd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-fw-cmd code {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow-x: auto;
+  user-select: text;
+}
+
+.settings-vpn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-vpn-item {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.settings-vpn-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-vpn-item-ip {
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+.settings-vpn-item-routes {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  word-break: break-all;
+  user-select: text;
+}
+
+.settings-vpn-empty {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.settings-net-meta {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.settings-net-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-net-row:last-child {
+  border-bottom: none;
+}
+
+.settings-net-label {
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+
+.settings-net-val {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  word-break: break-all;
+  user-select: text;
+}
+
+.about-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px;
+  margin-top: 6px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.about-hero-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.about-hero-logo svg {
+  width: 22px;
+  height: 22px;
+}
+
+.about-hero-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.about-hero-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.about-hero-ver {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-main-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 11px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+@media (max-width: 620px) {
+  .settings-nav { width: 136px; }
+}
+
 .setting-about {
   padding: 12px 0 4px;
   border-bottom: 1px solid var(--border);
@@ -1527,11 +1898,6 @@ button, input, textarea {
   padding-left: 14px;
 }
 
-.modal-lg {
-  width: 560px;
-  max-width: calc(100vw - 32px);
-}
-
 .bundle-modal-heading {
   min-width: 0;
 }
@@ -1818,6 +2184,21 @@ button, input, textarea {
   width: 440px;
 }
 
+.modal.modal-lg {
+  width: 560px;
+  max-width: calc(100vw - 32px);
+}
+
+.modal.modal-settings {
+  width: 680px;
+  max-width: calc(100vw - 32px);
+  height: 500px;
+  max-height: calc(100vh - 44px);
+  padding: 0;
+  display: flex;
+  overflow: hidden;
+}
+
 .modal-footer-split {
   justify-content: space-between;
   align-items: center;
@@ -2087,8 +2468,25 @@ html[data-theme="dark"] .toast.error { background: #b91c1c; border-color: #b91c1
 html[data-theme="dark"] .toast.success { background: #047857; border-color: #047857; }
 html[data-theme="dark"] .bundle-preview-list,
 html[data-theme="dark"] .bundle-item-row,
-html[data-theme="dark"] .about-link-row {
+html[data-theme="dark"] .about-link-row,
+html[data-theme="dark"] .settings-vpn-card,
+html[data-theme="dark"] .about-hero {
   background: #162033;
+}
+
+html[data-theme="dark"] .settings-vpn-item,
+html[data-theme="dark"] .settings-vpn-empty,
+html[data-theme="dark"] .settings-fw-detail,
+html[data-theme="dark"] .settings-fw-cmd code {
+  background: #111a2c;
+}
+
+html[data-theme="dark"] .settings-vpn-pill.active {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .settings-vpn-pill.warn {
+  color: #fbbf24;
 }
 
 html[data-theme="dark"] .toast.warn { background: #b45309; border-color: #b45309; }

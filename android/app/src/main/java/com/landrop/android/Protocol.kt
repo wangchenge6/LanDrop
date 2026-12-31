@@ -31,7 +31,9 @@ data class NetInterface(
     val netmask: String,
     val prefixLen: Int,
     val broadcast: String?,
-    val isVirtual: Boolean
+    val isVirtual: Boolean,
+    val isVpn: Boolean = false,
+    val routes: List<String> = emptyList()
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("name", name)
@@ -41,6 +43,8 @@ data class NetInterface(
         put("prefix_len", prefixLen)
         if (broadcast != null) put("broadcast", broadcast) else put("broadcast", JSONObject.NULL)
         put("is_virtual", isVirtual)
+        put("is_vpn", isVpn)
+        put("routes", JSONArray(routes))
     }
 }
 

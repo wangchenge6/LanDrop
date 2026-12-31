@@ -43,9 +43,9 @@ pub fn build_toast_xml(title: &str, body: &str, silent: bool) -> String {
     )
 }
 
-/// Linux 端未做系统通知（notify-send 无法点击跳转且发行版差异大），设置里直接隐藏消息通知。
+/// Windows（Toast）与 Linux（Freedesktop D-Bus / notify-send）均支持系统通知。
 pub fn supports_notifications() -> bool {
-    cfg!(windows)
+    cfg!(any(windows, target_os = "linux"))
 }
 
 #[cfg(windows)]
@@ -148,7 +148,154 @@ where
 }
 
 #[cfg(target_os = "linux")]
-pub fn show_notification<F>(title: String, body: String, silent: bool, _on_activate: F)
+type LinuxNotifyCb = Box<dyn FnOnce() + Send + 'static>;
+
+#[cfg(target_os = "linux")]
+fn linux_callbacks() -> &'static std::sync::Mutex<std::collections::HashMap<u32, LinuxNotifyCb>> {
+    static CBS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<u32, LinuxNotifyCb>>> =
+        std::sync::OnceLock::new();
+    CBS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+#[cfg(target_os = "linux")]
+fn linux_dbus_conn_cell() -> &'static std::sync::Mutex<Option<zbus::blocking::Connection>> {
+    static CONN: std::sync::OnceLock<std::sync::Mutex<Option<zbus::blocking::Connection>>> =
+        std::sync::OnceLock::new();
+    CONN.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+#[cfg(target_os = "linux")]
+fn linux_listener_started() -> &'static std::sync::atomic::AtomicBool {
+    static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    &STARTED
+}
+
+#[cfg(target_os = "linux")]
+fn linux_dbus_conn() -> Result<zbus::blocking::Connection, String> {
+    use std::sync::atomic::Ordering;
+
+    let mut guard = linux_dbus_conn_cell()
+        .lock()
+        .map_err(|_| "DBus 连接锁异常".to_string())?;
+    let conn = if let Some(existing) = guard.as_ref() {
+        existing.clone()
+    } else {
+        let created = zbus::blocking::Connection::session()
+            .map_err(|e| format!("连接会话 DBus 失败: {e}"))?;
+        *guard = Some(created.clone());
+        created
+    };
+    drop(guard);
+
+    let started = linux_listener_started();
+    if started
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_ok()
+    {
+        let listen_conn = conn.clone();
+        std::thread::spawn(move || {
+            let res = (|| -> zbus::Result<()> {
+                let proxy = zbus::blocking::Proxy::new(
+                    &listen_conn,
+                    "org.freedesktop.Notifications",
+                    "/org/freedesktop/Notifications",
+                    "org.freedesktop.Notifications",
+                )?;
+                let mut iter = proxy.receive_all_signals()?;
+                for msg in iter.by_ref() {
+                    let Some(member) = msg.header().member().map(|m| m.as_str().to_string()) else {
+                        continue;
+                    };
+                    if member == "ActionInvoked" {
+                        if let Ok((id, _action)) = msg.body().deserialize::<(u32, String)>() {
+                            let cb = linux_callbacks().lock().ok().and_then(|mut m| m.remove(&id));
+                            if let Some(f) = cb {
+                                f();
+                            }
+                        }
+                    } else if member == "NotificationClosed" {
+                        if let Ok((id, _reason)) = msg.body().deserialize::<(u32, u32)>() {
+                            if let Ok(mut m) = linux_callbacks().lock() {
+                                m.remove(&id);
+                            }
+                        }
+                    }
+                }
+                Ok(())
+            })();
+            let _ = res;
+            if let Ok(mut g) = linux_dbus_conn_cell().lock() {
+                *g = None;
+            }
+            linux_listener_started().store(false, Ordering::SeqCst);
+        });
+    }
+
+    Ok(conn)
+}
+
+#[cfg(target_os = "linux")]
+fn send_linux_dbus_notification(
+    title: &str,
+    body: &str,
+    on_activate: LinuxNotifyCb,
+) -> Result<(), String> {
+    use std::collections::HashMap;
+    use zbus::zvariant::Value;
+
+    let conn = linux_dbus_conn()?;
+    let proxy = zbus::blocking::Proxy::new(
+        &conn,
+        "org.freedesktop.Notifications",
+        "/org/freedesktop/Notifications",
+        "org.freedesktop.Notifications",
+    )
+    .map_err(|e| format!("创建通知代理失败: {e}"))?;
+
+    let app_icon = LINUX_ICON_PATH
+        .get()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|| "lan-drop".to_string());
+    let actions: Vec<&str> = vec!["default", "打开"];
+    let mut hints: HashMap<&str, Value<'_>> = HashMap::new();
+    hints.insert("desktop-entry", Value::from("lan-drop"));
+    hints.insert("urgency", Value::from(1u8));
+    hints.insert("category", Value::from("im.received"));
+
+    let notif_id: u32 = proxy
+        .call(
+            "Notify",
+            &(
+                "LanDrop",
+                0u32,
+                app_icon.as_str(),
+                title,
+                body,
+                actions,
+                hints,
+                5000i32,
+            ),
+        )
+        .map_err(|e| {
+            if let Ok(mut g) = linux_dbus_conn_cell().lock() {
+                *g = None;
+            }
+            format!("发送 DBus 通知失败: {e}")
+        })?;
+
+    if notif_id != 0 {
+        if let Ok(mut map) = linux_callbacks().lock() {
+            if map.len() > 64 {
+                map.clear();
+            }
+            map.insert(notif_id, on_activate);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+pub fn show_notification<F>(title: String, body: String, silent: bool, on_activate: F)
 where
     F: Fn() + Send + Sync + 'static,
 {
@@ -156,13 +303,15 @@ where
         use std::process::Command;
         let t = truncate_chars(&title, 80);
         let b = truncate_chars(&body, 160);
-        let mut cmd = Command::new("notify-send");
-        cmd.arg("--app-name=LanDrop").arg("--urgency=normal");
-        if let Some(icon) = LINUX_ICON_PATH.get() {
-            cmd.arg("--icon").arg(icon);
+        if send_linux_dbus_notification(&t, &b, Box::new(on_activate)).is_err() {
+            let mut cmd = Command::new("notify-send");
+            cmd.arg("--app-name=LanDrop").arg("--urgency=normal");
+            if let Some(icon) = LINUX_ICON_PATH.get() {
+                cmd.arg("--icon").arg(icon);
+            }
+            cmd.arg("--").arg(t).arg(b);
+            let _ = cmd.status();
         }
-        cmd.arg("--").arg(t).arg(b);
-        let _ = cmd.status();
         if !silent {
             play_subtle_beep();
         }
@@ -194,10 +343,24 @@ pub fn play_subtle_beep() {
             .status()
             .map(|s| s.success())
             .unwrap_or(false);
-        if !ok {
-            let _ = Command::new("paplay")
-                .arg("/usr/share/sounds/freedesktop/stereo/message-new-instant.oga")
-                .status();
+        if ok {
+            return;
+        }
+        const SOUNDS: &[&str] = &[
+            "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
+            "/usr/share/sounds/freedesktop/stereo/message.oga",
+            "/usr/share/sounds/freedesktop/stereo/bell.oga",
+        ];
+        let Some(sound) = SOUNDS.iter().find(|p| Path::new(p).exists()) else {
+            return;
+        };
+        let pa_ok = Command::new("paplay")
+            .arg(sound)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !pa_ok {
+            let _ = Command::new("pw-play").arg(sound).status();
         }
     });
 }

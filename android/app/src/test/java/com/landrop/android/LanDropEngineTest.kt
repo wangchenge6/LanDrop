@@ -323,4 +323,54 @@ class LanDropEngineTest {
             dirA.deleteRecursively(); dirB.deleteRecursively(); dirC.deleteRecursively()
         }
     }
+
+    @Test
+    fun testVpnWireGuardDetectionAndTcpProbe() = runBlocking {
+        assertTrue(NetworkUtils.looksVpnTunnel("wcg", "WireGuard Tunnel", "10.8.0.13", false))
+        assertTrue(NetworkUtils.looksVpnTunnel("wg0", "wg0", "10.8.0.8", true))
+        assertTrue(NetworkUtils.looksVpnTunnel("tun0", "tun0", "100.64.0.2", true))
+        assertFalse(NetworkUtils.looksVpnTunnel("tun0", "Clash Meta", "198.18.0.1", true))
+        assertFalse(NetworkUtils.looksVpnTunnel("rmnet_data0", "rmnet", "10.12.3.4", true))
+        assertFalse(NetworkUtils.looksVpnTunnel("docker0", "docker0", "172.17.0.1", false))
+
+        val wg = NetInterface(
+            name = "VPN (wg0)",
+            description = "WireGuard Tunnel",
+            ip = "10.8.0.13",
+            netmask = "255.255.255.255",
+            prefixLen = 32,
+            broadcast = null,
+            isVirtual = true,
+            isVpn = true,
+            routes = listOf("192.168.1.248/32", "192.168.50.0/24")
+        )
+        assertTrue(NetworkUtils.sameSubnet("10.8.0.14", wg))
+        assertTrue(NetworkUtils.sameSubnet("192.168.1.248", wg))
+        assertTrue(NetworkUtils.sameSubnet("192.168.50.10", wg))
+        assertFalse(NetworkUtils.sameSubnet("192.168.2.10", wg))
+
+        val targets = NetworkUtils.vpnProbeTargets(wg, setOf("10.8.0.13"))
+        assertFalse(targets.contains("10.8.0.13"))
+        assertTrue(targets.contains("10.8.0.8"))
+        assertTrue(targets.contains("192.168.1.248"))
+        assertTrue(targets.contains("192.168.50.1"))
+
+        val dirA = tempDir("vpna")
+        val dirB = tempDir("vpnb")
+        val a = LanDropEngine("va", "NodeA", "Android", 0, 0, false, true, null, emptyList(), TempStorageBridge(dirA))
+        val b = LanDropEngine("vb", "NodeB", "Windows", 0, 0, false, true, null, emptyList(), TempStorageBridge(dirB))
+        a.start(false); b.start(false)
+        try {
+            val found = a.probePeerTcp("127.0.0.1", b.tcpPort, null)
+            assertTrue(found)
+            val peerB = a.getPeer("vb")
+            assertNotNull(peerB)
+            assertFalse(peerB!!.manual)
+            assertEquals("127.0.0.1", peerB.verifiedIp)
+            assertNotNull(b.getPeer("va"))
+        } finally {
+            a.stop(); b.stop()
+            dirA.deleteRecursively(); dirB.deleteRecursively()
+        }
+    }
 }

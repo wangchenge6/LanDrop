@@ -24,6 +24,17 @@
       "files.openDir": "打开目录",
       "files.phoneDir": "手机下载目录",
       "settings.title": "设置",
+      "settings.nav.general": "通用",
+      "settings.nav.transfer": "传输",
+      "settings.nav.network": "网络",
+      "settings.nav.about": "关于",
+      "settings.vpnTitle": "VPN / WireGuard",
+      "settings.vpnActive": "已启用 · {n} 个",
+      "settings.vpnIdle": "未检测到隧道",
+      "settings.vpnEmpty": "暂未检测到 WireGuard / ZeroTier / Tailscale 等 VPN 虚拟网卡，连接后点“立即扫描”。",
+      "settings.vpnRescan": "立即扫描",
+      "settings.vpnRoutes": "路由：{routes}",
+      "settings.aboutTagline": "去中心化局域网与异地组网快传",
       "settings.theme": "外观模式",
       "settings.themeDesc": "浅色、深色或自动跟随系统外观",
       "settings.language": "显示语言",
@@ -97,6 +108,7 @@
       "nic.autoItemSub": "同时扫描并显示 {n} 个活跃网卡上的在线设备",
       "nic.kind.hotspot": "热点",
       "nic.kind.vpn": "VPN / 虚拟",
+      "nic.vpnBadge": "VPN",
       "nic.kind.wifi": "Wi-Fi",
       "nic.kind.eth": "有线 / USB",
       "nic.kind.cell": "移动网络",
@@ -253,6 +265,17 @@
       "files.openDir": "Open Folder",
       "files.phoneDir": "Phone download folder",
       "settings.title": "Settings",
+      "settings.nav.general": "General",
+      "settings.nav.transfer": "Transfer",
+      "settings.nav.network": "Network",
+      "settings.nav.about": "About",
+      "settings.vpnTitle": "VPN / WireGuard",
+      "settings.vpnActive": "Active · {n}",
+      "settings.vpnIdle": "No tunnel",
+      "settings.vpnEmpty": "No WireGuard / ZeroTier / Tailscale VPN adapter detected yet. Connect and tap Rescan.",
+      "settings.vpnRescan": "Rescan",
+      "settings.vpnRoutes": "Routes: {routes}",
+      "settings.aboutTagline": "Decentralized LAN & VPN transfer",
       "settings.theme": "Appearance",
       "settings.themeDesc": "Light, dark, or automatically follow the system",
       "settings.language": "Language",
@@ -326,6 +349,7 @@
       "nic.autoItemSub": "Scan and show devices on all {n} active adapters",
       "nic.kind.hotspot": "Hotspot",
       "nic.kind.vpn": "VPN / Virtual",
+      "nic.vpnBadge": "VPN",
       "nic.kind.wifi": "Wi-Fi",
       "nic.kind.eth": "Wired / USB",
       "nic.kind.cell": "Cellular",
@@ -625,6 +649,8 @@
     received: [],
     activeId: null,
     activeTab: "tabDevices",
+    settingsTab: "general",
+    activitySeq: 0,
     editingGroupId: null,
     ready: false,
     openBundleModal: null,
@@ -654,6 +680,11 @@
     settingAddrVal: $("settingAddrVal"),
     settingSaveDir: $("settingSaveDir"),
     versionTag: $("versionTag"),
+    aboutVersionText: $("aboutVersionText"),
+    settingsAboutDot: $("settingsAboutDot"),
+    settingsVpnBadge: $("settingsVpnBadge"),
+    settingsVpnStatus: $("settingsVpnStatus"),
+    btnSettingsRescan: $("btnSettingsRescan"),
     chkAutoAccept: $("chkAutoAccept"),
     chkNotify: $("chkNotify"),
     navUnreadBadge: $("navUnreadBadge"),
@@ -763,10 +794,30 @@
   function ensureRoom(id) {
     let r = state.rooms.get(id);
     if (!r) {
-      r = { items: [], idx: new Map(), unread: 0 };
+      r = { items: [], idx: new Map(), unread: 0, lastActivity: 0 };
       state.rooms.set(id, r);
     }
     return r;
+  }
+
+  function touchRoomActivity(id) {
+    const r = ensureRoom(id);
+    r.lastActivity = ++state.activitySeq;
+  }
+
+  function roomLastActivity(id) {
+    const r = state.rooms.get(id);
+    return (r && r.lastActivity) || 0;
+  }
+
+  function sortByRecentActivity(list, roomIdOf, nameOf) {
+    return list.sort((a, b) => {
+      const actDiff = roomLastActivity(roomIdOf(b)) - roomLastActivity(roomIdOf(a));
+      if (actDiff !== 0) return actDiff;
+      const na = String(nameOf(a) || "").toLowerCase();
+      const nb = String(nameOf(b) || "").toLowerCase();
+      return na.localeCompare(nb) || String(a.id || "").localeCompare(String(b.id || ""));
+    });
   }
 
   function roomPending(id) {
@@ -806,6 +857,9 @@
   }
 
   function nicMeta(nic) {
+    if (nic?.is_vpn) {
+      return { kind: "vpn", label: t("nic.vpnBadge") };
+    }
     const raw = `${nic?.name || ""} ${nic?.description || ""}`.toLowerCase();
     if (/^(ap|swlan|softap|wlan\d*ap)|hotspot|tether/.test(raw)) {
       return { kind: "hotspot", label: t("nic.kind.hotspot") };
@@ -930,6 +984,39 @@
     el.nicModal.classList.remove("hidden");
   }
 
+  function renderSettingsNetwork() {
+    if (!state.self) return;
+    const vpnIfaces = (state.self.interfaces || []).filter((i) => i.is_vpn);
+    if (el.settingsVpnBadge) {
+      el.settingsVpnBadge.classList.toggle("active", vpnIfaces.length > 0);
+      el.settingsVpnBadge.textContent = vpnIfaces.length > 0
+        ? t("settings.vpnActive", { n: vpnIfaces.length })
+        : t("settings.vpnIdle");
+    }
+    if (el.settingsVpnStatus) {
+      if (vpnIfaces.length === 0) {
+        el.settingsVpnStatus.innerHTML = `<div class="m-vpn-empty">${esc(t("settings.vpnEmpty"))}</div>`;
+      } else {
+        el.settingsVpnStatus.innerHTML = vpnIfaces.map((nic) => {
+          const cidr = nic.prefix_len ? `/${nic.prefix_len}` : "";
+          const routes = (nic.routes || []).filter(Boolean);
+          const routesHtml = routes.length > 0
+            ? `<div class="m-vpn-item-routes">${esc(t("settings.vpnRoutes", { routes: routes.join(", ") }))}</div>`
+            : "";
+          return `
+            <div class="m-vpn-item">
+              <div class="m-vpn-item-top">
+                <span>${esc(nic.name || "VPN")}</span>
+                <span class="m-vpn-item-ip">${esc(`${nic.ip}${cidr}`)}</span>
+              </div>
+              ${routesHtml}
+            </div>
+          `;
+        }).join("");
+      }
+    }
+  }
+
   function renderSelf() {
     if (!state.self) return;
     el.selfName.textContent = state.self.name;
@@ -938,10 +1025,13 @@
     el.settingAddrVal.textContent = `${state.self.primary_ip}:${state.self.tcp_port}`;
     el.settingSaveDir.textContent = state.self.save_dir || "Download/LanDrop";
     el.filesDirText.textContent = state.self.save_dir || "Download/LanDrop";
-    el.versionTag.textContent = `v${state.self.version || "0.4.6"}`;
+    const verStr = `v${state.self.version || "0.4.6"}`;
+    el.versionTag.textContent = verStr;
+    if (el.aboutVersionText) el.aboutVersionText.textContent = verStr;
     el.chkAutoAccept.checked = !!state.self.auto_accept;
     el.chkNotify.checked = state.self.notify_enabled !== false;
     renderNicControls();
+    renderSettingsNetwork();
   }
 
   function renderBadgeHtml(roomId) {
@@ -953,8 +1043,8 @@
   }
 
   function renderPeers() {
-    const online = Array.from(state.peers.values());
-    const groups = Array.from(state.groups.values());
+    const online = sortByRecentActivity(Array.from(state.peers.values()), (p) => p.id, (p) => p.name);
+    const groups = sortByRecentActivity(Array.from(state.groups.values()), (g) => GROUP_PREFIX + g.id, (g) => g.name);
     const parts = [];
 
     const allPrev = roomPreview(GROUP_ALL_ID);
@@ -1040,6 +1130,7 @@
       if (isGroupRoom(id) || state.peers.has(id) || r.items.length === 0) continue;
       offline.push(state.knownPeers.get(id) || { id, name: t("common.offlineDevice") });
     }
+    sortByRecentActivity(offline, (p) => p.id, (p) => p.name);
     if (offline.length > 0) {
       parts.push(`<div class="m-section">${esc(t("offline.title"))}</div>`);
       for (const p of offline) {
@@ -1603,6 +1694,7 @@
         };
         r.items.push(bundle);
         r.idx.set(key, bundle);
+        touchRoomActivity(roomId);
         if (!active && !bundle.outgoing) r.unread += 1;
       } else {
         bundle.batch_total = Math.max(bundle.batch_total, batchTotal);
@@ -1673,6 +1765,7 @@
         item = { ...tr, kind: "file", isGroupAgg: true, id: key, batch_id: tr.batch_id, target_count: Number(tr.target_count) || 1, peerTransfers: new Map() };
         r.items.push(item);
         r.idx.set(key, item);
+        touchRoomActivity(roomId);
       } else {
         item.target_count = Math.max(item.target_count, Number(tr.target_count) || 1);
       }
@@ -1738,6 +1831,7 @@
     }
     r.items.push(item);
     r.idx.set(item.id, item);
+    touchRoomActivity(roomId);
     if (!active && !item.outgoing) r.unread += 1;
     if (active) {
       el.messages.querySelector(".m-msg-empty")?.remove();
@@ -1900,6 +1994,10 @@
     document.querySelectorAll(".tab-page").forEach((p) => p.classList.toggle("active", p.id === tabId));
     document.querySelectorAll(".m-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
     if (tabId === "tabFiles") renderReceived();
+    if (tabId === "tabSettings") {
+      selectSettingsTab(state.settingsTab);
+      callNative("get_self_info").then((info) => { state.self = info; renderSelf(); }).catch(() => {});
+    }
   }
 
   async function sendText() {
@@ -1995,6 +2093,7 @@
     const dot = $("settingsUpdateDot");
     if (btnUpdate) btnUpdate.classList.toggle("hidden", !show);
     if (dot) dot.classList.toggle("hidden", !show);
+    if (el.settingsAboutDot) el.settingsAboutDot.classList.toggle("hidden", !show);
     if (el.versionTag) el.versionTag.classList.toggle("has-update", show);
   }
 
@@ -2127,10 +2226,12 @@
   // ---------- 从系统分享进来 ----------
   function collectShareTargets() {
     const targets = [{ id: GROUP_ALL_ID, name: t("allRoom.name"), sub: t("allRoom.onlineTagMobile", { n: state.peers.size }) }];
-    for (const p of state.peers.values()) {
+    const peersSorted = sortByRecentActivity(Array.from(state.peers.values()), (p) => p.id, (p) => p.name);
+    for (const p of peersSorted) {
       targets.push({ id: p.id, name: p.name, sub: p.ip ? `${p.ip}:${p.tcp_port || ""}`.replace(/:$/, "") : "" });
     }
-    for (const g of state.groups.values()) {
+    const groupsSorted = sortByRecentActivity(Array.from(state.groups.values()), (g) => GROUP_PREFIX + g.id, (g) => g.name);
+    for (const g of groupsSorted) {
       const onlineOthers = (g.members || []).filter((m) => m !== state.self?.id && state.peers.has(m)).length;
       const selfInGroup = Boolean(state.self?.id) && (g.members || []).includes(state.self.id);
       const onlineTotal = onlineOthers + (selfInGroup ? 1 : 0);
@@ -2275,10 +2376,38 @@
     openShareSheet(items, text);
   }
 
+  const SETTINGS_TABS = ["general", "transfer", "network", "about"];
+  function selectSettingsTab(tab) {
+    const next = SETTINGS_TABS.includes(tab) ? tab : "general";
+    state.settingsTab = next;
+    document.querySelectorAll(".m-settings-nav-btn").forEach((b) => {
+      const active = b.dataset.settingsTab === next;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll(".m-settings-pane").forEach((p) => {
+      p.classList.toggle("active", p.dataset.settingsPane === next);
+    });
+  }
+
   // Bind UI
   document.querySelectorAll("#themeSeg .m-seg-btn").forEach((b) => b.addEventListener("click", () => setThemePref(b.dataset.themeOpt)));
   document.querySelectorAll("#langSeg .m-seg-btn").forEach((b) => b.addEventListener("click", () => setLanguage(b.dataset.langOpt)));
   document.querySelectorAll(".m-tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  document.querySelectorAll(".m-settings-nav-btn").forEach((b) => b.addEventListener("click", () => selectSettingsTab(b.dataset.settingsTab)));
+  el.btnSettingsRescan?.addEventListener("click", async () => {
+    el.btnSettingsRescan.disabled = true;
+    try {
+      state.self = await callNative("refresh_peers");
+      renderSelf();
+      applyPeers(await callNative("get_peers"));
+      toast(t("toast.scanned"), "info", 1500);
+    } catch (e) {
+      toast(String(e), "error");
+    } finally {
+      el.btnSettingsRescan.disabled = false;
+    }
+  });
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => $(b.dataset.close).classList.add("hidden")));
   document.querySelectorAll(".m-modal-bg").forEach((bg) => bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.add("hidden"); }));
 
@@ -2407,7 +2536,7 @@
   });
   $("btnClearChat").addEventListener("click", () => {
     if (!state.activeId) return;
-    state.rooms.set(state.activeId, { items: [], idx: new Map(), unread: 0 });
+    state.rooms.set(state.activeId, { items: [], idx: new Map(), unread: 0, lastActivity: 0 });
     renderMessages(true);
     renderPeers();
   });

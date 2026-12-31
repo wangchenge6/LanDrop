@@ -2,6 +2,7 @@ pub mod autostart;
 pub mod cli;
 pub mod clipboard;
 pub mod config;
+pub mod firewall;
 pub mod network;
 pub mod notify;
 pub mod ops;
@@ -99,6 +100,7 @@ mod tests {
         let cfg = DiscoveryConfig {
             port: disc_port,
             enable_broadcast: false,
+            enable_vpn_scan: false,
             announce_interval: Duration::from_millis(200),
             peer_ttl: Duration::from_secs(3),
             ..DiscoveryConfig::with_port(disc_port)
@@ -156,6 +158,10 @@ mod tests {
         let xml = build_toast_xml("王 <测试>", "你好 & 世界\n第二行", false);
         assert!(xml.contains("王 &lt;测试&gt;"));
         assert!(xml.contains("Notification.IM"));
+        #[cfg(any(windows, target_os = "linux"))]
+        assert!(crate::notify::supports_notifications());
+        assert_eq!(crate::notify::truncate_chars("你好\n世界", 10), "你好 世界");
+        assert_eq!(crate::notify::truncate_chars("1234567890", 5), "1234…");
 
         let dir = temp_dir("uniq");
         let p1 = unique_dest_path(&dir, "demo.bin");
@@ -198,6 +204,8 @@ mod tests {
             prefix_len: 24,
             broadcast: Some("192.168.0.255".to_string()),
             is_virtual: false,
+            is_vpn: false,
+            routes: Vec::new(),
         };
         let iface_b = NetInterface {
             name: "以太网".to_string(),
@@ -207,6 +215,8 @@ mod tests {
             prefix_len: 24,
             broadcast: Some("192.168.1.255".to_string()),
             is_virtual: false,
+            is_vpn: false,
+            routes: Vec::new(),
         };
         let mk_peer = |id: &str, ip: &str, ips: Vec<&str>| PeerInfo {
             id: id.to_string(),
@@ -665,5 +675,169 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir_a);
         let _ = std::fs::remove_dir_all(&dir_b);
         let _ = std::fs::remove_dir_all(&dir_c);
+    }
+
+    #[test]
+    fn test_vpn_wireguard_detection_routes_and_targets() {
+        use crate::network::{looks_vpn_tunnel, same_subnet, vpn_probe_targets, NetInterface};
+        use std::collections::HashSet;
+        use std::net::Ipv4Addr;
+
+        // WireGuard & TUN accepted
+        assert!(looks_vpn_tunnel(
+            "wcg",
+            "WireGuard Tunnel",
+            "10.8.0.13".parse().unwrap(),
+            false
+        ));
+        assert!(looks_vpn_tunnel("wg0", "", "10.8.0.8".parse().unwrap(), true));
+        assert!(looks_vpn_tunnel("tun0", "", "100.64.0.2".parse().unwrap(), true));
+
+        // Proxy / VM NICs rejected
+        assert!(!looks_vpn_tunnel(
+            "Clash",
+            "Meta",
+            "198.18.0.1".parse().unwrap(),
+            false
+        ));
+        assert!(!looks_vpn_tunnel(
+            "Mihomo",
+            "wintun",
+            "10.0.0.1".parse().unwrap(),
+            false
+        ));
+        assert!(!looks_vpn_tunnel(
+            "VMnet8",
+            "VMware",
+            "192.168.184.1".parse().unwrap(),
+            false
+        ));
+
+        // /32 WireGuard fallback + routed CIDRs
+        let wg_iface = NetInterface {
+            name: "wcg".to_string(),
+            description: "WireGuard Tunnel".to_string(),
+            ip: "10.8.0.13".to_string(),
+            netmask: "255.255.255.255".to_string(),
+            prefix_len: 32,
+            broadcast: None,
+            is_virtual: true,
+            is_vpn: true,
+            routes: vec!["192.168.1.248/32".to_string(), "192.168.50.0/24".to_string()],
+        };
+        assert!(same_subnet("10.8.0.14".parse().unwrap(), &wg_iface));
+        assert!(same_subnet("192.168.1.248".parse().unwrap(), &wg_iface));
+        assert!(same_subnet("192.168.50.10".parse().unwrap(), &wg_iface));
+        assert!(!same_subnet("192.168.2.10".parse().unwrap(), &wg_iface));
+
+        let mut local_ips = HashSet::new();
+        local_ips.insert("10.8.0.13".parse::<Ipv4Addr>().unwrap());
+        let targets = vpn_probe_targets(&wg_iface, &local_ips);
+        assert!(!targets.contains(&"10.8.0.13".parse::<Ipv4Addr>().unwrap()));
+        assert!(targets.contains(&"10.8.0.8".parse::<Ipv4Addr>().unwrap()));
+        assert!(targets.contains(&"192.168.1.248".parse::<Ipv4Addr>().unwrap()));
+        assert!(targets.contains(&"192.168.50.1".parse::<Ipv4Addr>().unwrap()));
+    }
+
+    #[tokio::test]
+    async fn test_vpn_tcp_probe_discovers_peer_without_multicast() {
+        use std::net::Ipv4Addr;
+
+        let dir_a = temp_dir("vpna");
+        let dir_b = temp_dir("vpnb");
+        let (a, _, _) = spawn_node("NodeA", dir_a.clone(), false, 0).await;
+        let (b, _, _) = spawn_node("NodeB", dir_b.clone(), false, 0).await;
+
+        let found = crate::transfer::probe_peer_tcp(
+            a.clone(),
+            Ipv4Addr::LOCALHOST,
+            b.tcp_port,
+            None,
+        )
+        .await;
+        assert!(found);
+
+        let peer_b = a.get_peer(&b.id).expect("A should discover B via TCP probe");
+        assert!(!peer_b.manual);
+        assert_eq!(peer_b.verified_ip.as_deref(), Some("127.0.0.1"));
+
+        let peer_a = b.get_peer(&a.id).expect("B should also discover A from incoming Hello");
+        assert_eq!(peer_a.id, a.id);
+
+        a.stop();
+        b.stop();
+        let _ = std::fs::remove_dir_all(&dir_a);
+        let _ = std::fs::remove_dir_all(&dir_b);
+    }
+
+    #[test]
+    fn test_firewall_helpers_and_status() {
+        use crate::firewall::{
+            build_windows_repair_script, check_firewall_status, parse_firewalld_ports,
+            parse_netsh_has_inbound_block, parse_netsh_profiles_active, parse_netsh_rule_allowed,
+            parse_ufw_conf_enabled,
+        };
+
+        assert!(parse_netsh_profiles_active("State ON\n"));
+        assert!(parse_netsh_profiles_active("状态 启用\n"));
+        assert!(!parse_netsh_profiles_active("State OFF\n状态 关闭\n"));
+
+        let rule_en = "\
+Rule Name: LanDrop TCP\n\
+Enabled: Yes\n\
+Direction: In\n\
+Profiles: Domain,Private,Public\n\
+LocalPort: 45455\n\
+Action: Allow\n";
+        assert!(parse_netsh_rule_allowed(rule_en, 45455));
+        assert!(!parse_netsh_rule_allowed(rule_en, 45454));
+
+        let rule_zh = "\
+规则名称: LanDrop UDP\n\
+已启用: 是\n\
+方向: 入站\n\
+配置文件: 任何\n\
+本地端口: 45454\n\
+操作: 允许\n";
+        assert!(parse_netsh_rule_allowed(rule_zh, 45454));
+
+        let block_en = "\
+Rule Name: LanDrop\n\
+Enabled: Yes\n\
+Direction: In\n\
+Profiles: Public\n\
+Action: Block\n";
+        assert!(parse_netsh_has_inbound_block(block_en));
+        let block_zh = "\
+规则名称: LanDrop\n\
+已启用: 是\n\
+方向: 入站\n\
+操作: 阻止\n";
+        assert!(parse_netsh_has_inbound_block(block_zh));
+        assert!(!parse_netsh_has_inbound_block(rule_en));
+        assert!(!parse_netsh_has_inbound_block("Enabled: No\nDirection: In\nAction: Block\n"));
+
+        let ps = build_windows_repair_script(Some(r"C:\Program Files\O'Neil\测试\LanDrop.exe"), 46000, 45454);
+        assert!(ps.contains("delete rule name=\"LanDrop\""));
+        assert!(ps.contains("delete rule name=all dir=in"));
+        assert!(ps.contains("localport=45455,46000"));
+        assert!(ps.contains("localport=45454"));
+        assert!(ps.contains("profile=any"));
+
+        assert!(parse_ufw_conf_enabled("# comment\nENABLED=yes\n"));
+        assert!(!parse_ufw_conf_enabled("ENABLED=no\n"));
+
+        assert_eq!(parse_firewalld_ports("45455/tcp 45454/udp", 45455, 45454), (true, true));
+        assert_eq!(parse_firewalld_ports("45455/tcp", 45455, 45454), (true, false));
+
+        #[cfg(any(windows, target_os = "linux"))]
+        {
+            let t0 = Instant::now();
+            let st = check_firewall_status(45455, 45454);
+            let elapsed = t0.elapsed();
+            assert!(st.supported);
+            assert!(!st.backend.is_empty());
+            assert!(elapsed < Duration::from_secs(3), "check_firewall_status took {elapsed:?}");
+        }
     }
 }

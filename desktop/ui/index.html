@@ -240,104 +240,218 @@
 
   <!-- Settings Modal -->
   <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
-    <div class="modal modal-md">
-      <div class="modal-header">
-        <h3 id="settingsHeading" data-i18n="settings.title">设置</h3>
-        <button class="icon-btn" id="btnCloseSettings" data-i18n-aria-label="common.close" aria-label="关闭">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="settings-body">
-        <div class="setting-item setting-item-static">
-          <div class="setting-info">
-            <div class="setting-title" data-i18n="settings.theme">外观模式</div>
-            <div class="setting-desc" data-i18n="settings.themeDesc">浅色、深色或自动跟随系统外观</div>
-          </div>
-          <div class="segmented" id="themeSeg" role="radiogroup" data-i18n-aria-label="settings.theme" aria-label="外观模式">
-            <button type="button" class="seg-btn" data-theme-opt="light" data-i18n="theme.light">浅色</button>
-            <button type="button" class="seg-btn" data-theme-opt="dark" data-i18n="theme.dark">深色</button>
-            <button type="button" class="seg-btn" data-theme-opt="auto" data-i18n="theme.auto">自动</button>
-          </div>
+    <div class="modal modal-settings">
+      <aside class="settings-nav">
+        <div class="settings-nav-title" id="settingsHeading" data-i18n="settings.title">设置</div>
+        <nav class="settings-nav-list" role="tablist" aria-orientation="vertical">
+          <button type="button" class="settings-nav-item active" role="tab" aria-selected="true" data-settings-tab="general">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span data-i18n="settings.nav.general">通用</span>
+          </button>
+          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" data-settings-tab="transfer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span data-i18n="settings.nav.transfer">传输与存储</span>
+          </button>
+          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" data-settings-tab="network">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
+            </svg>
+            <span data-i18n="settings.nav.network">网络与组网</span>
+          </button>
+          <button type="button" class="settings-nav-item" role="tab" aria-selected="false" data-settings-tab="about">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span data-i18n="settings.nav.about">关于</span>
+            <span class="settings-nav-dot hidden" id="settingsAboutDot"></span>
+          </button>
+        </nav>
+        <div class="settings-nav-foot">
+          <span id="settingsNavVer">v0.4.6</span>
         </div>
-        <div class="setting-item setting-item-static">
-          <div class="setting-info">
-            <div class="setting-title" data-i18n="settings.language">显示语言</div>
-            <div class="setting-desc" data-i18n="settings.languageDesc">切换界面显示语言</div>
-          </div>
-          <div class="segmented" id="langSeg" role="radiogroup" data-i18n-aria-label="settings.language" aria-label="显示语言">
-            <button type="button" class="seg-btn" data-lang-opt="zh" lang="zh-CN">中文</button>
-            <button type="button" class="seg-btn" data-lang-opt="en" lang="en">English</button>
-          </div>
+      </aside>
+      <div class="settings-main">
+        <div class="settings-main-header">
+          <h3 id="settingsPaneTitle" data-i18n="settings.nav.general">通用</h3>
+          <button class="icon-btn" id="btnCloseSettings" data-i18n-aria-label="common.close" aria-label="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
-        <label class="setting-item">
-          <div class="setting-info">
-            <div class="setting-title" data-i18n="settings.autoAccept">自动接收文件</div>
-            <div class="setting-desc" data-i18n="settings.autoAcceptDesc">开启后收到文件或文件夹将直接保存，无需点击确认</div>
-          </div>
-          <input type="checkbox" id="chkAutoAccept" />
-          <span class="switch"></span>
-        </label>
-        <label class="setting-item">
-          <div class="setting-info">
-            <div class="setting-title" data-i18n="settings.notify">消息通知</div>
-            <div class="setting-desc" data-i18n="settings.notifyDesc">窗口在后台或托盘时，收到新消息/文件弹出系统通知与提示音</div>
-          </div>
-          <input type="checkbox" id="chkNotify" checked />
-          <span class="switch"></span>
-        </label>
-        <label class="setting-item">
-          <div class="setting-info">
-            <div class="setting-title" data-i18n="settings.closeToTray">关闭到托盘</div>
-            <div class="setting-desc" data-i18n="settings.closeToTrayDesc">点击右上角关闭按钮时隐藏到系统托盘后台运行，右键托盘可退出</div>
-          </div>
-          <input type="checkbox" id="chkCloseToTray" checked />
-          <span class="switch"></span>
-        </label>
-        <label class="setting-item">
-          <div class="setting-info">
-            <div class="setting-title" data-i18n="settings.autoStart">开机自启</div>
-            <div class="setting-desc" data-i18n="settings.autoStartDesc">开机登录后自动启动 LanDrop（开启“关闭到托盘”时将静默在后台运行）</div>
-          </div>
-          <input type="checkbox" id="chkAutoStart" />
-          <span class="switch"></span>
-        </label>
-        <div class="setting-dir">
-          <div class="setting-title" data-i18n="settings.saveDir">接收文件夹</div>
-          <div class="setting-dir-box">
-            <span class="setting-dir-path" id="saveDirText">--</span>
-            <button class="btn btn-ghost btn-xs" id="btnOpenSaveDir" data-i18n="settings.open">打开</button>
-            <button class="btn btn-primary btn-xs" id="btnChangeSaveDir" data-i18n="settings.change">更改</button>
-          </div>
+        <div class="settings-panes">
+          <!-- General -->
+          <section class="settings-pane active" data-settings-pane="general" role="tabpanel">
+            <div class="setting-item setting-item-static">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.theme">外观模式</div>
+                <div class="setting-desc" data-i18n="settings.themeDesc">浅色、深色或自动跟随系统外观</div>
+              </div>
+              <div class="segmented" id="themeSeg" role="radiogroup" data-i18n-aria-label="settings.theme" aria-label="外观模式">
+                <button type="button" class="seg-btn" data-theme-opt="light" data-i18n="theme.light">浅色</button>
+                <button type="button" class="seg-btn" data-theme-opt="dark" data-i18n="theme.dark">深色</button>
+                <button type="button" class="seg-btn" data-theme-opt="auto" data-i18n="theme.auto">自动</button>
+              </div>
+            </div>
+            <div class="setting-item setting-item-static">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.language">显示语言</div>
+                <div class="setting-desc" data-i18n="settings.languageDesc">切换界面显示语言</div>
+              </div>
+              <div class="segmented" id="langSeg" role="radiogroup" data-i18n-aria-label="settings.language" aria-label="显示语言">
+                <button type="button" class="seg-btn" data-lang-opt="zh" lang="zh-CN">中文</button>
+                <button type="button" class="seg-btn" data-lang-opt="en" lang="en">English</button>
+              </div>
+            </div>
+            <label class="setting-item">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.notify">消息通知</div>
+                <div class="setting-desc" data-i18n="settings.notifyDesc">窗口在后台或托盘时，收到新消息/文件弹出系统通知与提示音</div>
+              </div>
+              <input type="checkbox" id="chkNotify" checked />
+              <span class="switch"></span>
+            </label>
+            <label class="setting-item">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.closeToTray">关闭到托盘</div>
+                <div class="setting-desc" data-i18n="settings.closeToTrayDesc">点击右上角关闭按钮时隐藏到系统托盘后台运行，右键托盘可退出</div>
+              </div>
+              <input type="checkbox" id="chkCloseToTray" checked />
+              <span class="switch"></span>
+            </label>
+            <label class="setting-item">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.autoStart">开机自启</div>
+                <div class="setting-desc" data-i18n="settings.autoStartDesc">开机登录后自动启动 LanDrop（开启“关闭到托盘”时将静默在后台运行）</div>
+              </div>
+              <input type="checkbox" id="chkAutoStart" />
+              <span class="switch"></span>
+            </label>
+          </section>
+
+          <!-- Transfer & Storage -->
+          <section class="settings-pane" data-settings-pane="transfer" role="tabpanel">
+            <label class="setting-item">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.autoAccept">自动接收文件</div>
+                <div class="setting-desc" data-i18n="settings.autoAcceptDesc">开启后收到文件或文件夹将直接保存，无需点击确认</div>
+              </div>
+              <input type="checkbox" id="chkAutoAccept" />
+              <span class="switch"></span>
+            </label>
+            <div class="setting-dir">
+              <div class="setting-title" data-i18n="settings.saveDir">接收文件夹</div>
+              <div class="setting-dir-box">
+                <span class="setting-dir-path" id="saveDirText">--</span>
+                <button class="btn btn-ghost btn-xs" id="btnOpenSaveDir" data-i18n="settings.open">打开</button>
+                <button class="btn btn-primary btn-xs" id="btnChangeSaveDir" data-i18n="settings.change">更改</button>
+              </div>
+            </div>
+            <div class="setting-dir">
+              <div class="setting-title" data-i18n="settings.configPathLabel">配置文件路径</div>
+              <div class="setting-dir-box">
+                <span class="setting-dir-path" id="configPathText" title="">--</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Network & Mesh -->
+          <section class="settings-pane" data-settings-pane="network" role="tabpanel">
+            <div class="setting-item setting-item-static setting-item-col">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.nic">网卡选择</div>
+                <div class="setting-desc" data-i18n="settings.nicDesc">自动模式扫描全部物理网卡与 VPN 虚拟网卡；锁定后仅与所选网段及路由互通</div>
+              </div>
+              <select class="nic-select settings-nic-select" id="settingsNicSelect" data-i18n-aria-label="nic.selectAria" aria-label="选择网卡"></select>
+            </div>
+            <div class="settings-vpn-card">
+              <div class="settings-vpn-head">
+                <div class="settings-vpn-head-left">
+                  <span class="setting-title" data-i18n="settings.vpnTitle">VPN / WireGuard 异地组网</span>
+                  <span class="settings-vpn-pill" id="settingsVpnBadge">--</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-xs" id="btnSettingsRescan" data-i18n="settings.vpnRescan">立即扫描</button>
+              </div>
+              <div class="setting-desc" data-i18n="settings.vpnDesc">三层 TUN 隧道会丢弃组播/广播，LanDrop 将自动通过 UDP 单播与 TCP 45455 探测对端并保持在线。</div>
+              <div class="settings-vpn-list" id="settingsVpnStatus"></div>
+            </div>
+            <div class="settings-vpn-card settings-fw-card" id="settingsFwCard">
+              <div class="settings-vpn-head">
+                <div class="settings-vpn-head-left">
+                  <span class="setting-title" data-i18n="settings.fwTitle">系统防火墙</span>
+                  <span class="settings-vpn-pill" id="settingsFwBadge">--</span>
+                </div>
+                <div class="settings-fw-actions">
+                  <button type="button" class="btn btn-ghost btn-xs" id="btnFirewallCheck" data-i18n="settings.fwRecheck">重新检测</button>
+                  <button type="button" class="btn btn-primary btn-xs" id="btnFirewallRepair" data-i18n="settings.fwRepair">一键修复</button>
+                </div>
+              </div>
+              <div class="setting-desc" data-i18n="settings.fwDesc">放行 TCP 45455 / UDP 45454 入站规则（覆盖公用/专用/WireGuard 网络），解决扫不到设备或无法连接的问题。</div>
+              <div class="settings-fw-detail" id="settingsFwDetail"></div>
+              <div class="settings-fw-cmd hidden" id="settingsFwCmdRow">
+                <code id="settingsFwCmd"></code>
+                <button type="button" class="btn btn-ghost btn-xs" id="btnCopyFwCmd" data-i18n="settings.fwCopyCmd">复制命令</button>
+              </div>
+            </div>
+            <div class="settings-net-meta">
+              <div class="settings-net-row">
+                <span class="settings-net-label" data-i18n="settings.localIps">本机地址</span>
+                <span class="settings-net-val" id="settingsLocalIps">--</span>
+              </div>
+              <div class="settings-net-row">
+                <span class="settings-net-label" data-i18n="settings.ports">监听端口</span>
+                <span class="settings-net-val" id="settingsPorts">--</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- About -->
+          <section class="settings-pane" data-settings-pane="about" role="tabpanel">
+            <div class="about-hero">
+              <div class="about-hero-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <div class="about-hero-meta">
+                <div class="about-hero-title">
+                  <span>LanDrop</span>
+                  <span class="about-hero-ver" id="versionText">v0.4.6</span>
+                </div>
+                <div class="setting-desc" data-i18n="settings.aboutTagline">去中心化局域网与异地组网快传工具</div>
+              </div>
+            </div>
+            <div class="setting-item setting-item-static">
+              <div class="setting-info">
+                <div class="setting-title" data-i18n="settings.update">版本更新</div>
+                <div class="setting-desc" id="updateDesc" data-i18n="settings.updateDesc">从 GitHub 检查是否有新版本</div>
+              </div>
+              <button class="btn btn-ghost btn-xs" id="btnCheckUpdate" data-i18n="settings.checkUpdate">检查更新</button>
+            </div>
+            <div class="setting-about">
+              <div class="setting-title" data-i18n="settings.about">关于</div>
+              <div class="about-links">
+                <button type="button" class="about-link-row" id="btnAboutWebsite">
+                  <span class="about-link-label" data-i18n="settings.website">官网</span>
+                  <span class="about-link-url">https://landrop.wcg678.ccwu.cc</span>
+                  <span class="about-link-action" data-i18n="settings.visit">访问</span>
+                </button>
+                <button type="button" class="about-link-row" id="btnAboutGithub">
+                  <span class="about-link-label" data-i18n="settings.github">GitHub</span>
+                  <span class="about-link-url">https://github.com/wangchenge6/LanDrop</span>
+                  <span class="about-link-action" data-i18n="settings.visit">访问</span>
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
-        <div class="setting-item setting-item-static">
-          <div class="setting-info">
-            <div class="setting-title" data-i18n="settings.update">版本更新</div>
-            <div class="setting-desc" id="updateDesc" data-i18n="settings.updateDesc">从 GitHub 检查是否有新版本</div>
-          </div>
-          <button class="btn btn-ghost btn-xs" id="btnCheckUpdate" data-i18n="settings.checkUpdate">检查更新</button>
+        <div class="settings-main-footer">
+          <button class="btn btn-primary btn-sm" id="btnDoneSettings" data-i18n="settings.done">完成</button>
         </div>
-        <div class="setting-about">
-          <div class="setting-title" data-i18n="settings.about">关于</div>
-          <div class="about-links">
-            <button type="button" class="about-link-row" id="btnAboutWebsite">
-              <span class="about-link-label" data-i18n="settings.website">官网</span>
-              <span class="about-link-url">https://landrop.wcg678.ccwu.cc</span>
-              <span class="about-link-action" data-i18n="settings.visit">访问</span>
-            </button>
-            <button type="button" class="about-link-row" id="btnAboutGithub">
-              <span class="about-link-label" data-i18n="settings.github">GitHub</span>
-              <span class="about-link-url">https://github.com/wangchenge6/LanDrop</span>
-              <span class="about-link-action" data-i18n="settings.visit">访问</span>
-            </button>
-          </div>
-        </div>
-        <div class="setting-meta">
-          <span id="configPathText" title="">配置路径：--</span>
-          <span id="versionText">v0.4.6</span>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-primary btn-sm" id="btnDoneSettings" data-i18n="settings.done">完成</button>
       </div>
     </div>
   </div>

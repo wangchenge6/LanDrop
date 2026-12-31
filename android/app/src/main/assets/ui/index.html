@@ -121,134 +121,208 @@
           <div class="m-page-title" data-i18n="settings.title">设置</div>
           <span class="m-version" id="versionTag">v0.4.6</span>
         </header>
-        <div class="m-scroll m-settings-scroll">
-          <div class="m-group-card">
-            <div class="m-setting-row m-setting-col">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.theme">外观模式</div>
-                <div class="m-setting-desc" data-i18n="settings.themeDesc">浅色、深色或自动跟随系统外观</div>
+        <div class="m-settings-layout">
+          <nav class="m-settings-nav" role="tablist" aria-orientation="vertical">
+            <button type="button" class="m-settings-nav-btn active" role="tab" aria-selected="true" data-settings-tab="general">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+              <span data-i18n="settings.nav.general">通用</span>
+            </button>
+            <button type="button" class="m-settings-nav-btn" role="tab" aria-selected="false" data-settings-tab="transfer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span data-i18n="settings.nav.transfer">传输</span>
+            </button>
+            <button type="button" class="m-settings-nav-btn" role="tab" aria-selected="false" data-settings-tab="network">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
+              </svg>
+              <span data-i18n="settings.nav.network">网络</span>
+            </button>
+            <button type="button" class="m-settings-nav-btn" role="tab" aria-selected="false" data-settings-tab="about">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+              <span data-i18n="settings.nav.about">关于</span>
+              <span class="m-settings-dot hidden" id="settingsAboutDot"></span>
+            </button>
+          </nav>
+
+          <div class="m-settings-content">
+            <!-- General -->
+            <div class="m-settings-pane active" data-settings-pane="general" role="tabpanel">
+              <div class="m-group-card">
+                <div class="m-setting-row m-setting-col">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.theme">外观模式</div>
+                    <div class="m-setting-desc" data-i18n="settings.themeDesc">浅色、深色或自动跟随系统外观</div>
+                  </div>
+                  <div class="m-seg" id="themeSeg" role="radiogroup" data-i18n-aria-label="settings.theme" aria-label="外观模式">
+                    <button type="button" class="m-seg-btn" data-theme-opt="light" data-i18n="theme.light">浅色</button>
+                    <button type="button" class="m-seg-btn" data-theme-opt="dark" data-i18n="theme.dark">深色</button>
+                    <button type="button" class="m-seg-btn" data-theme-opt="auto" data-i18n="theme.auto">自动</button>
+                  </div>
+                </div>
+                <div class="m-setting-row m-setting-col">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.language">显示语言</div>
+                    <div class="m-setting-desc" data-i18n="settings.languageDesc">切换界面显示语言</div>
+                  </div>
+                  <div class="m-seg" id="langSeg" role="radiogroup" data-i18n-aria-label="settings.language" aria-label="显示语言">
+                    <button type="button" class="m-seg-btn" data-lang-opt="zh" lang="zh-CN">中文</button>
+                    <button type="button" class="m-seg-btn" data-lang-opt="en" lang="en">English</button>
+                  </div>
+                </div>
               </div>
-              <div class="m-seg" id="themeSeg" role="radiogroup" data-i18n-aria-label="settings.theme" aria-label="外观模式">
-                <button type="button" class="m-seg-btn" data-theme-opt="light" data-i18n="theme.light">浅色</button>
-                <button type="button" class="m-seg-btn" data-theme-opt="dark" data-i18n="theme.dark">深色</button>
-                <button type="button" class="m-seg-btn" data-theme-opt="auto" data-i18n="theme.auto">自动</button>
+
+              <div class="m-group-card">
+                <button class="m-setting-row" id="btnSetName">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.name">本机名称</div>
+                    <div class="m-setting-desc" id="settingNameVal">--</div>
+                  </div>
+                  <span class="m-chevron">›</span>
+                </button>
+                <label class="m-setting-row">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.notify">消息通知</div>
+                    <div class="m-setting-desc" data-i18n="settings.notifyDescMobile">应用在后台时弹出系统通知提醒</div>
+                  </div>
+                  <input type="checkbox" id="chkNotify" checked />
+                  <span class="m-switch"></span>
+                </label>
+              </div>
+
+              <div class="m-group-card">
+                <div class="m-setting-row">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.backgroundService">后台服务</div>
+                    <div class="m-setting-desc" data-i18n="settings.backgroundServiceDesc">保持常驻接收，支持息屏与切后台</div>
+                  </div>
+                  <span class="m-status-on" data-i18n="settings.running">运行中</span>
+                </div>
+                <button class="m-setting-row m-danger-row" id="btnQuitApp">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.quitApp">退出 LanDrop</div>
+                    <div class="m-setting-desc" data-i18n="settings.quitAppDesc">停止后台服务并广播下线</div>
+                  </div>
+                </button>
               </div>
             </div>
-            <div class="m-setting-row m-setting-col">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.language">显示语言</div>
-                <div class="m-setting-desc" data-i18n="settings.languageDesc">切换界面显示语言</div>
+
+            <!-- Transfer -->
+            <div class="m-settings-pane" data-settings-pane="transfer" role="tabpanel">
+              <div class="m-group-card">
+                <label class="m-setting-row">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.autoAccept">自动接收文件</div>
+                    <div class="m-setting-desc" data-i18n="settings.autoAcceptDescMobile">收到文件或文件夹后直接保存到下载目录</div>
+                  </div>
+                  <input type="checkbox" id="chkAutoAccept" />
+                  <span class="m-switch"></span>
+                </label>
+                <button class="m-setting-row" id="btnOpenDirSettings">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.saveLocation">保存位置</div>
+                    <div class="m-setting-desc" id="settingSaveDir">Download/LanDrop</div>
+                  </div>
+                  <span class="m-action-txt" data-i18n="settings.open">打开</span>
+                </button>
               </div>
-              <div class="m-seg" id="langSeg" role="radiogroup" data-i18n-aria-label="settings.language" aria-label="显示语言">
-                <button type="button" class="m-seg-btn" data-lang-opt="zh" lang="zh-CN">中文</button>
-                <button type="button" class="m-seg-btn" data-lang-opt="en" lang="en">English</button>
+            </div>
+
+            <!-- Network -->
+            <div class="m-settings-pane" data-settings-pane="network" role="tabpanel">
+              <div class="m-group-card">
+                <button class="m-setting-row" id="btnCopyAddr">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.addr">本机局域网地址</div>
+                    <div class="m-setting-desc" id="settingAddrVal">--</div>
+                  </div>
+                  <span class="m-action-txt" data-i18n="settings.copy">复制</span>
+                </button>
+                <button type="button" class="m-setting-row" id="btnOpenNicSheetSettings" aria-haspopup="dialog" aria-controls="nicModal">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.nic">网卡选择</div>
+                    <div class="m-setting-desc" id="settingNicDesc">自动（全部网卡）</div>
+                  </div>
+                  <span class="m-setting-right">
+                    <span class="m-action-txt" data-i18n="settings.switch">切换</span>
+                    <span class="m-chevron">›</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="m-group-card m-vpn-card">
+                <div class="m-vpn-head">
+                  <div class="m-vpn-head-left">
+                    <div class="m-setting-title" data-i18n="settings.vpnTitle">VPN / WireGuard</div>
+                    <span class="m-vpn-pill" id="settingsVpnBadge">--</span>
+                  </div>
+                  <button type="button" class="m-btn-xs" id="btnSettingsRescan" data-i18n="settings.vpnRescan">立即扫描</button>
+                </div>
+                <div class="m-vpn-list" id="settingsVpnStatus"></div>
+              </div>
+
+              <p class="m-hint-foot" data-i18n="settings.hintFoot">提示：若同一 Wi-Fi 下无法自动发现对方，请点击右上角「+」手动输入电脑上显示的 IP 地址直连，并确认路由器未开启 AP 隔离。</p>
+            </div>
+
+            <!-- About -->
+            <div class="m-settings-pane" data-settings-pane="about" role="tabpanel">
+              <div class="m-about-hero">
+                <div class="m-about-logo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </div>
+                <div class="m-about-meta">
+                  <div class="m-about-title">
+                    <span>LanDrop</span>
+                    <span class="m-about-ver" id="aboutVersionText">v0.4.6</span>
+                  </div>
+                  <div class="m-setting-desc" data-i18n="settings.aboutTagline">去中心化局域网与异地组网快传</div>
+                </div>
+              </div>
+
+              <div class="m-group-card">
+                <button class="m-setting-row" id="btnCheckUpdate">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.update">版本更新</div>
+                    <div class="m-setting-desc" id="updateDesc" data-i18n="settings.updateDesc">从 GitHub 检查是否有新版本</div>
+                  </div>
+                  <span class="m-action-txt" id="updateAction" data-i18n="settings.checkUpdate">检查更新</span>
+                </button>
+              </div>
+
+              <div class="m-group-card">
+                <div class="m-card-label" data-i18n="settings.about">关于</div>
+                <button type="button" class="m-setting-row" id="btnAboutWebsite">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.website">官网</div>
+                    <div class="m-setting-desc m-about-url">https://landrop.wcg678.ccwu.cc</div>
+                  </div>
+                  <span class="m-setting-right">
+                    <span class="m-action-txt" data-i18n="settings.open">打开</span>
+                    <span class="m-chevron">›</span>
+                  </span>
+                </button>
+                <button type="button" class="m-setting-row" id="btnAboutGithub">
+                  <div class="m-setting-info">
+                    <div class="m-setting-title" data-i18n="settings.github">GitHub</div>
+                    <div class="m-setting-desc m-about-url">https://github.com/wangchenge6/LanDrop</div>
+                  </div>
+                  <span class="m-setting-right">
+                    <span class="m-action-txt" data-i18n="settings.open">打开</span>
+                    <span class="m-chevron">›</span>
+                  </span>
+                </button>
               </div>
             </div>
           </div>
-
-          <div class="m-group-card">
-            <button class="m-setting-row" id="btnSetName">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.name">本机名称</div>
-                <div class="m-setting-desc" id="settingNameVal">--</div>
-              </div>
-              <span class="m-chevron">›</span>
-            </button>
-            <button class="m-setting-row" id="btnCopyAddr">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.addr">本机局域网地址</div>
-                <div class="m-setting-desc" id="settingAddrVal">--</div>
-              </div>
-              <span class="m-action-txt" data-i18n="settings.copy">复制</span>
-            </button>
-            <button type="button" class="m-setting-row" id="btnOpenNicSheetSettings" aria-haspopup="dialog" aria-controls="nicModal">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.nic">网卡选择</div>
-                <div class="m-setting-desc" id="settingNicDesc">自动（全部网卡）</div>
-              </div>
-              <span class="m-setting-right">
-                <span class="m-action-txt" data-i18n="settings.switch">切换</span>
-                <span class="m-chevron">›</span>
-              </span>
-            </button>
-          </div>
-
-          <div class="m-group-card">
-            <label class="m-setting-row">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.autoAccept">自动接收文件</div>
-                <div class="m-setting-desc" data-i18n="settings.autoAcceptDescMobile">收到文件或文件夹后直接保存到下载目录</div>
-              </div>
-              <input type="checkbox" id="chkAutoAccept" />
-              <span class="m-switch"></span>
-            </label>
-            <label class="m-setting-row">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.notify">消息通知</div>
-                <div class="m-setting-desc" data-i18n="settings.notifyDescMobile">应用在后台时弹出系统通知提醒</div>
-              </div>
-              <input type="checkbox" id="chkNotify" checked />
-              <span class="m-switch"></span>
-            </label>
-            <button class="m-setting-row" id="btnOpenDirSettings">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.saveLocation">保存位置</div>
-                <div class="m-setting-desc" id="settingSaveDir">Download/LanDrop</div>
-              </div>
-              <span class="m-action-txt" data-i18n="settings.open">打开</span>
-            </button>
-          </div>
-
-          <div class="m-group-card">
-            <button class="m-setting-row" id="btnCheckUpdate">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.update">版本更新</div>
-                <div class="m-setting-desc" id="updateDesc" data-i18n="settings.updateDesc">从 GitHub 检查是否有新版本</div>
-              </div>
-              <span class="m-action-txt" id="updateAction" data-i18n="settings.checkUpdate">检查更新</span>
-            </button>
-          </div>
-
-          <div class="m-group-card">
-            <div class="m-card-label" data-i18n="settings.about">关于</div>
-            <button type="button" class="m-setting-row" id="btnAboutWebsite">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.website">官网</div>
-                <div class="m-setting-desc m-about-url">https://landrop.wcg678.ccwu.cc</div>
-              </div>
-              <span class="m-setting-right">
-                <span class="m-action-txt" data-i18n="settings.open">打开</span>
-                <span class="m-chevron">›</span>
-              </span>
-            </button>
-            <button type="button" class="m-setting-row" id="btnAboutGithub">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.github">GitHub</div>
-                <div class="m-setting-desc m-about-url">https://github.com/wangchenge6/LanDrop</div>
-              </div>
-              <span class="m-setting-right">
-                <span class="m-action-txt" data-i18n="settings.open">打开</span>
-                <span class="m-chevron">›</span>
-              </span>
-            </button>
-          </div>
-
-          <div class="m-group-card">
-            <div class="m-setting-row">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.backgroundService">后台服务</div>
-                <div class="m-setting-desc" data-i18n="settings.backgroundServiceDesc">保持常驻接收，支持息屏与切后台</div>
-              </div>
-              <span class="m-status-on" data-i18n="settings.running">运行中</span>
-            </div>
-            <button class="m-setting-row m-danger-row" id="btnQuitApp">
-              <div class="m-setting-info">
-                <div class="m-setting-title" data-i18n="settings.quitApp">退出 LanDrop</div>
-                <div class="m-setting-desc" data-i18n="settings.quitAppDesc">停止后台服务并广播下线</div>
-              </div>
-            </button>
-          </div>
-          <p class="m-hint-foot" data-i18n="settings.hintFoot">提示：若同一 Wi-Fi 下无法自动发现对方，请点击右上角「+」手动输入电脑上显示的 IP 地址直连，并确认路由器未开启 AP 隔离。</p>
         </div>
       </section>
 

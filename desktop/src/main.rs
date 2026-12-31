@@ -4,6 +4,7 @@ use lan_drop::autostart;
 use lan_drop::cli;
 use lan_drop::clipboard::{self, StagedItem};
 use lan_drop::config::{self, current_os};
+use lan_drop::firewall::{self, FirewallStatus};
 use lan_drop::network::{self, list_interfaces, DiscoveryConfig, NetInterface};
 use lan_drop::notify;
 use lan_drop::ops;
@@ -532,6 +533,27 @@ fn update_unread_count(
 ) {
     flags.unread.store(count, Ordering::Relaxed);
     refresh_tray_and_title(&app);
+}
+
+#[tauri::command]
+async fn check_firewall_status(state: State<'_, Arc<AppState>>) -> Result<FirewallStatus, String> {
+    let tcp_port = state.tcp_port;
+    let udp_port = state.discovery_port;
+    tauri::async_runtime::spawn_blocking(move || firewall::check_firewall_status(tcp_port, udp_port))
+        .await
+        .map_err(|e| format!("检测防火墙失败: {e}"))
+}
+
+#[tauri::command]
+async fn repair_firewall(state: State<'_, Arc<AppState>>) -> Result<FirewallStatus, String> {
+    let tcp_port = state.tcp_port;
+    let udp_port = state.discovery_port;
+    let st = state.inner().clone();
+    let res = tauri::async_runtime::spawn_blocking(move || firewall::repair_firewall(tcp_port, udp_port))
+        .await
+        .map_err(|e| format!("修复防火墙失败: {e}"))??;
+    st.announce_notify.notify_one();
+    Ok(res)
 }
 
 #[tauri::command]
@@ -1275,8 +1297,12 @@ fn main() {
                     let _ = handle.emit("hidden-to-tray", json!({}));
                 }
             }
-            WindowEvent::Focused(true) => {
-                let _ = window.app_handle().emit("window-focused", json!({}));
+            WindowEvent::Focused(focused) => {
+                if *focused {
+                    let _ = window.app_handle().emit("window-focused", json!({}));
+                } else {
+                    let _ = window.app_handle().emit("window-blurred", json!({}));
+                }
             }
             WindowEvent::DragDrop(ev) => {
                 let handle = window.app_handle();
@@ -1315,6 +1341,8 @@ fn main() {
             set_notify_enabled,
             set_auto_start,
             update_unread_count,
+            check_firewall_status,
+            repair_firewall,
             trigger_notification,
             pick_save_dir,
             pick_files,

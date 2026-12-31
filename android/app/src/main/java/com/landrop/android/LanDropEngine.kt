@@ -12,6 +12,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -73,10 +75,13 @@ class LanDropEngine(
     private val interfacesProvider: () -> List<NetInterface> = { NetworkUtils.listInterfaces() },
     private val enableBroadcast: Boolean = true,
     private val announceIntervalMs: Long = 2000L,
-    private val peerTtlMs: Long = 8000L
+    private val peerTtlMs: Long = 8000L,
+    private val enableVpnScan: Boolean = true,
+    private val tcpProbePort: Int = ProtocolConstants.DEFAULT_TCP_PORT
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val stopped = AtomicBoolean(false)
+    private val vpnTcpScanning = AtomicBoolean(false)
     private val rebindSignal = Channel<Unit>(Channel.CONFLATED)
     private val announceSignal = Channel<Unit>(Channel.CONFLATED)
 
@@ -333,6 +338,7 @@ class LanDropEngine(
                     score += when {
                         selNic == iface.ip -> 70
                         !iface.isVirtual -> 60
+                        iface.isVpn -> 40
                         else -> 30
                     }
                     break
@@ -825,8 +831,26 @@ class LanDropEngine(
         } catch (_: Exception) {}
     }
 
+    private fun sendUdpFromRecvOrFallback(targetIp: String, targetPort: Int, payload: ByteArray) {
+        if (payload.isEmpty() || targetPort <= 0) return
+        val recv = currentRecvSocket
+        if (recv != null && !recv.isClosed) {
+            try {
+                recv.send(DatagramPacket(payload, payload.size, InetAddress.getByName(targetIp), targetPort))
+                return
+            } catch (_: Exception) {}
+        }
+        sendUnicastAnnounceSync(targetIp, payload)
+    }
+
     fun sendByeSync() {
-        broadcastPacketSync(makeByeBytes())
+        val bye = makeByeBytes()
+        broadcastPacketSync(bye)
+        if (discoveryPort > 0) {
+            for (p in listPeers()) {
+                sendUdpFromRecvOrFallback(p.ip, discoveryPort, bye)
+            }
+        }
     }
 
     private fun packetMatchesPinnedNic(srcIp: String, advIps: List<String>, selNic: String): Boolean {
@@ -934,7 +958,13 @@ class LanDropEngine(
                             )
                             if (isNew) {
                                 val reply = makeAnnounceBytes()
-                                scope.launch { sendUnicastAnnounceSync(srcIp, reply) }
+                                val srcPort = pkt.port
+                                scope.launch {
+                                    sendUdpFromRecvOrFallback(srcIp, srcPort, reply)
+                                    if (srcPort != discoveryPort) {
+                                        sendUdpFromRecvOrFallback(srcIp, discoveryPort, reply)
+                                    }
+                                }
                                 scope.launch { introduceToPeer(peerId) }
                             }
                         }
@@ -945,19 +975,99 @@ class LanDropEngine(
             }
         }
 
-        // Announce loop
+        // Announce + unicast keepalive + VPN/WireGuard active sweep loop
         scope.launch {
+            var lastVpnUdpMs = 0L
+            var lastVpnTcpMs = 0L
+            var burst = true
             while (isActive && !stopped.get()) {
                 val payload = makeAnnounceBytes()
                 broadcastPacketSync(payload)
-                val burst = withTimeoutOrNull(announceIntervalMs) {
+
+                // 1. Unicast announce keepalive to known peers directly from discovery socket
+                val knownPeers = listPeers()
+                if (knownPeers.isNotEmpty() && discoveryPort > 0) {
+                    val sentIps = mutableSetOf<String>()
+                    for (p in knownPeers) {
+                        for (ip in (listOf(p.ip) + p.ips.take(2))) {
+                            if (ip.isNotBlank() && sentIps.add(ip)) {
+                                sendUdpFromRecvOrFallback(ip, discoveryPort, payload)
+                            }
+                        }
+                    }
+                }
+
+                val now = System.currentTimeMillis()
+                // 2. 1-RTT TCP Hello keepalive for non-manual peers approaching TTL
+                for (p in knownPeers) {
+                    if (!p.manual && now - p.lastSeenMs >= peerTtlMs / 2) {
+                        scope.launch { introduceToPeer(p.id) }
+                    }
+                }
+
+                // 3. VPN / WireGuard active unicast UDP + TCP Hello sweep
+                if (enableVpnScan) {
+                    val doUdp = burst || now - lastVpnUdpMs >= 10_000L
+                    val doTcp = burst || now - lastVpnTcpMs >= 30_000L
+                    if (doUdp || doTcp) {
+                        val vpnIfaces = activeInterfaces().filter { it.isVpn }
+                        if (vpnIfaces.isNotEmpty()) {
+                            val localIps = interfacesProvider().map { it.ip }.toSet()
+                            val targets = mutableListOf<String>()
+                            val seenT = mutableSetOf<String>()
+                            for (iface in vpnIfaces) {
+                                for (ip in NetworkUtils.vpnProbeTargets(iface, localIps)) {
+                                    if (targets.size >= 1024) break
+                                    if (seenT.add(ip)) targets.add(ip)
+                                }
+                            }
+                            if (doUdp && discoveryPort > 0 && targets.isNotEmpty()) {
+                                lastVpnUdpMs = now
+                                val udpTargets = targets.toList()
+                                scope.launch {
+                                    for ((idx, ip) in udpTargets.withIndex()) {
+                                        if (stopped.get()) break
+                                        sendUdpFromRecvOrFallback(ip, discoveryPort, payload)
+                                        if ((idx + 1) % 16 == 0) delay(2)
+                                    }
+                                }
+                            }
+                            if (doTcp && tcpProbePort > 0 && targets.isNotEmpty() &&
+                                vpnTcpScanning.compareAndSet(false, true)
+                            ) {
+                                lastVpnTcpMs = now
+                                val onlineIps = knownPeers.flatMap { listOf(it.ip) + it.ips }.toSet()
+                                val tcpTargets = targets.filter { !onlineIps.contains(it) }
+                                val bindLocal = selectedNic
+                                val probePort = tcpProbePort
+                                scope.launch {
+                                    try {
+                                        val sem = Semaphore(24)
+                                        tcpTargets.map { ip ->
+                                            async {
+                                                sem.withPermit {
+                                                    if (!stopped.get()) {
+                                                        probePeerTcp(ip, probePort, bindLocal)
+                                                    }
+                                                }
+                                            }
+                                        }.awaitAll()
+                                    } finally {
+                                        vpnTcpScanning.set(false)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                burst = withTimeoutOrNull(announceIntervalMs) {
                     announceSignal.receive()
                     true
                 } ?: false
                 if (burst && !stopped.get()) {
                     broadcastPacketSync(makeAnnounceBytes())
                     delay(350)
-                    if (!stopped.get()) broadcastPacketSync(makeAnnounceBytes())
                 }
             }
         }
@@ -1056,6 +1166,51 @@ class LanDropEngine(
         }
         emitPeers()
         return sock to winIp
+    }
+
+    suspend fun probePeerTcp(targetIp: String, port: Int, bindLocal: String?): Boolean {
+        if (port <= 0 || NetworkUtils.ipv4ToInt(targetIp) == null) return false
+        val sock = Socket()
+        return try {
+            sock.tcpNoDelay = true
+            if (bindLocal != null && !NetworkUtils.isLoopback(targetIp)) {
+                try { sock.bind(InetSocketAddress(bindLocal, 0)) } catch (_: Exception) {}
+            }
+            sock.connect(InetSocketAddress(targetIp, port), 550)
+            sock.soTimeout = 1200
+            val hello = JSONObject().apply {
+                put("type", "hello")
+                put("id", id)
+                put("name", name)
+                put("os", osName)
+                put("tcp_port", tcpPort)
+                put("ips", JSONArray(advertisedIps()))
+            }
+            FrameCodec.writeFrame(BufferedOutputStream(sock.getOutputStream()), hello)
+            val ack = FrameCodec.readFrame(BufferedInputStream(sock.getInputStream()))
+            if (ack.optString("type") != "hello_ack") return false
+            val rid = ack.optString("id")
+            if (rid.isEmpty() || rid == id) return false
+            val advIps = jsonStringList(ack.optJSONArray("ips"))
+            val curSel = selectedNic
+            if (curSel != null && !packetMatchesPinnedNic(targetIp, advIps, curSel)) return false
+            val rPort = ack.optInt("tcp_port", port).takeIf { p -> p > 0 } ?: port
+            upsertPeer(
+                peerId = rid,
+                peerName = ack.optString("name", targetIp),
+                peerOs = ack.optString("os", ""),
+                observedIp = targetIp,
+                advertisedIps = advIps,
+                peerTcpPort = rPort,
+                fromManual = false,
+                tcpVerified = true
+            )
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            try { sock.close() } catch (_: Exception) {}
+        }
     }
 
     private suspend fun introduceToPeer(peerId: String) {
