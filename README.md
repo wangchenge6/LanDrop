@@ -10,7 +10,7 @@
 
 [![Release](https://img.shields.io/github/v/release/wangchenge6/LanDrop?label=release)](https://github.com/wangchenge6/LanDrop/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-2f6fed)](#下载)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
 [下载](#下载) · [功能](#功能特性) · [命令行](#命令行cli与-ai-自动化) · [协议与端口](#通信协议与端口) · [构建](#从源码构建) · [常见问题](#常见问题) · [官网](https://landrop.wcg678.ccwu.cc)
 
@@ -207,7 +207,7 @@ gradle --no-daemon assembleRelease    # 产物：app/build/outputs/apk/release/a
 
 ## 开源协议
 
-本项目采用 [MIT License](LICENSE) 开源：可以自由使用、修改、分发和商用，只需保留原始版权声明与许可声明。
+本项目采用 [GNU General Public License v3.0](LICENSE)（GPL-3.0）开源：可以自由使用、修改和分发，但基于本项目的衍生作品也必须以 GPL-3.0 开源并提供完整源代码。
 
 ## 说明
 
