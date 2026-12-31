@@ -10,7 +10,7 @@
 
 [![Release](https://img.shields.io/github/v/release/wangchenge6/LanDrop?label=release)](https://github.com/wangchenge6/LanDrop/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20Android-2f6fed)](#下载)
-[![License](https://img.shields.io/badge/license-未指定-lightgrey)](#说明)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [下载](#下载) · [功能](#功能特性) · [命令行](#命令行cli与-ai-自动化) · [协议与端口](#通信协议与端口) · [构建](#从源码构建) · [常见问题](#常见问题) · [官网](https://landrop.wcg678.ccwu.cc)
 
@@ -205,7 +205,11 @@ gradle --no-daemon assembleRelease    # 产物：app/build/outputs/apk/release/a
 
 ---
 
+## 开源协议
+
+本项目采用 [MIT License](LICENSE) 开源：可以自由使用、修改、分发和商用，只需保留原始版权声明与许可声明。
+
 ## 说明
 
-- 本仓库未附带开源许可证文件，如需商用或二次分发请先与作者联系。
+- 官网源码位于 [`website/`](website/)，基于 Cloudflare Workers + Workers Assets 部署：`cd website && npm install && npm run deploy`。
 - 官网：<https://landrop.wcg678.ccwu.cc> · 发布记录：<https://github.com/wangchenge6/LanDrop/releases>
